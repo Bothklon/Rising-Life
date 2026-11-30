@@ -46,7 +46,19 @@ const MapView = {
   start: null,
   moved: false,
   svg: () => $('#map'),
-  apply() { const v = MapView.vb; MapView.svg().setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); },
+  apply() {
+    const v = MapView.vb;
+    MapView.svg().setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+    MapView.updateZoomClass();
+  },
+  // Semantic zoom: สลับคลาสตามขนาดจริงบนจอ (พิกเซลต่อหน่วยแผนที่) เพื่อไม่ให้ตัวหนังสือตีกัน
+  updateZoomClass() {
+    const svg = MapView.svg();
+    const g = MapView.geom(MapView.vb);
+    if (!g.rect.width) return;
+    const z = g.sc < 0.55 ? 'far' : g.sc >= 1.0 ? 'near' : 'mid';
+    ['far', 'mid', 'near'].forEach(c => svg.classList.toggle(`zoom-${c}`, c === z));
+  },
   geom(vb) {
     const rect = MapView.svg().getBoundingClientRect();
     const sc = Math.min(rect.width / vb.w, rect.height / vb.h);
@@ -134,6 +146,216 @@ const MapView = {
       MapView.start.dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       MapView.start.c = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
     }
+  },
+};
+
+// ---------------------------------------------------------------- โครงแผนที่ (คงที่)
+const SEA_PATH = 'M40 300 C 95 380, 105 560, 100 740 C 100 850, 160 870, 330 872 C 560 875, 700 870, 760 850 C 860 820, 900 760, 960 700 L 960 940 L 40 940 Z';
+
+// เส้นทางถนนและทะเลจาก DATA (คีย์ = คู่เมืองเรียงตามตัวอักษร)
+const ROUTES = (() => {
+  const out = [];
+  DATA.regions.forEach(a => {
+    a.neighbors.forEach(n => { if (a.id < n) { const b = REGION[n]; out.push({ key: `${a.id}|${n}`, sea: false, d: `M${a.x} ${a.y} L${b.x} ${b.y}` }); } });
+    a.seaNeighbors.forEach(n => {
+      if (a.id < n) {
+        const b = REGION[n];
+        out.push({ key: `${a.id}|${n}`, sea: true, d: `M${a.x} ${a.y} C ${a.x - 10} ${a.y + 120}, ${a.x - 120} 905, ${a.x - 260} 905 L 190 905 C 95 905, 72 860, 72 760 L 72 500 C 72 420, ${b.x - 40} ${b.y}, ${b.x} ${b.y}` });
+      }
+    });
+  });
+  return out;
+})();
+
+// เขตแดนแบบ power diagram (Voronoi ถ่วงน้ำหนัก ให้นครบัลลังก์กว้างกว่าเมืองอื่น) ตัดด้วยกรอบแผนที่
+const TERRITORY_PATHS = (() => {
+  const rect = [[56, 56], [944, 56], [944, 924], [56, 924]];
+  const weight = id => (REGION[id].isThrone ? 5200 : 0);
+  const clipHalf = (poly, a, b, c) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const P = poly[i], Q = poly[(i + 1) % poly.length];
+      const pIn = a * P[0] + b * P[1] <= c, qIn = a * Q[0] + b * Q[1] <= c;
+      if (pIn) out.push(P);
+      if (pIn !== qIn) {
+        const t = (c - a * P[0] - b * P[1]) / (a * (Q[0] - P[0]) + b * (Q[1] - P[1]));
+        out.push([P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])]);
+      }
+    }
+    return out;
+  };
+  const paths = {};
+  REGION_IDS.forEach(i => {
+    const pi = REGION[i];
+    let poly = rect;
+    REGION_IDS.forEach(j => {
+      if (i === j) return;
+      const pj = REGION[j];
+      const c = (pj.x * pj.x + pj.y * pj.y - pi.x * pi.x - pi.y * pi.y + weight(i) - weight(j)) / 2;
+      poly = clipHalf(poly, pj.x - pi.x, pj.y - pi.y, c);
+    });
+    paths[i] = 'M' + poly.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
+  });
+  return paths;
+})();
+
+// ลายเส้นภูมิประเทศสไตล์แผนที่โบราณ
+function terrainSVG() {
+  const M = THEME.map;
+  const mountain = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M-16 0 L0 -22 L16 0" fill="${M.parch}" fill-opacity=".55" stroke="${M.ink}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M1 -19 L6 -9 M4 -13 L9 -4 M7 -7 L11 -1" stroke="${M.ink}" stroke-width="1" opacity=".65"/>
+    <path d="M-6 -13 L-3 -10 L0 -14 L3 -10 L6 -13" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".5"/></g>`;
+  const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M0 0 V6" stroke="${M.ink}" stroke-width="1.4"/>
+    <path d="M0 -14 C 7 -14, 9 -6, 6 -2 C 4 1, -4 1, -6 -2 C -9 -6, -7 -14, 0 -14 Z" fill="#7C8A5A" fill-opacity=".55" stroke="${M.ink}" stroke-width="1.3"/></g>`;
+  const field = (x, y) => [0, 1, 2, 3].map(i => `<path d="M${x + (i % 2) * 4} ${y + i * 7} h34" stroke="${M.inkMuted}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`).join('');
+  const river = d => `<path d="${d}" fill="none" stroke="#A9C2CC" stroke-width="7" stroke-linecap="round" opacity=".45"/><path d="${d}" fill="none" stroke="#6E8FA3" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>`;
+  const wave = (x, y) => `<path d="M${x} ${y} q6 -6 12 0 t12 0 t12 0" fill="none" stroke="${M.sea}" stroke-width="1.4" opacity=".6"/>`;
+  const mountains = [[455, 88, .9], [492, 108, 1.1], [530, 84, .85], [590, 102, .9], [768, 198, 1], [805, 178, 1.2], [905, 196, 1], [916, 226, .8],
+    [812, 486, 1], [842, 462, 1.1], [606, 448, .8]];
+  const trees = [[118, 152], [138, 170], [104, 262], [124, 280], [246, 318], [264, 336], [230, 338], [596, 742], [616, 758], [578, 762], [160, 612], [178, 632], [146, 636]];
+  const fields = [[672, 120], [252, 700], [540, 160]];
+  return `
+    ${river('M 560 58 C 548 130, 600 170, 556 240 S 470 320, 430 400 S 395 520, 405 600 S 425 760, 425 872')}
+    ${river('M 944 430 C 880 450, 820 500, 790 560 S 730 700, 730 760 S 700 850, 690 872')}
+    ${mountains.map(([x, y, s]) => mountain(x, y, s)).join('')}
+    ${trees.map(([x, y]) => tree(x, y, 1)).join('')}
+    ${fields.map(([x, y]) => field(x, y)).join('')}
+    ${[[130, 900], [250, 912], [600, 910], [860, 880], [80, 560], [920, 800]].map(([x, y]) => wave(x, y)).join('')}
+    <g transform="translate(880 112)" opacity=".75">
+      <circle r="30" fill="none" stroke="${M.ink}" stroke-width="1.2"/>
+      <circle r="24" fill="none" stroke="${M.ink}" stroke-width=".8" stroke-dasharray="2 3"/>
+      <path d="M0-38 5-5 38 0 5 5 0 38-5 5-38 0-5-5z" fill="${M.inkMuted}"/>
+      <path d="M0-38 5-5 0 0z M38 0 5 5 0 0z M0 38-5 5 0 0z M-38 0-5-5 0 0z" fill="${M.parch}" opacity=".7"/>
+      <path d="M-20-20 0-3 20-20 3 0 20 20 0 3-20 20-3 0z" fill="${M.inkMuted}" opacity=".5"/>
+      <text y="-44" text-anchor="middle" font-size="14" font-family="Noto Serif Thai" font-weight="700" fill="${M.ink}">น</text>
+    </g>
+    <g fill="${M.inkMuted}" font-family="Noto Serif Thai">
+      <text x="80" y="100" font-size="24" font-weight="800" opacity=".8">อาณาจักรอัสดง</text>
+      <text x="81" y="120" font-size="12" font-style="italic" opacity=".7">แผนที่ฉบับโต๊ะบัญชาการหลวง</text>
+      <text x="560" y="930" font-size="15" font-style="italic" fill="${M.sea}">ทะเลอัสดง</text>
+    </g>
+    <g transform="translate(400 892) scale(1.15)" fill="${M.sea}"><path d="${ICON_PATHS.ship}"/></g>`;
+}
+
+// ผลผลิตของเมืองในฤดูนี้ (ใช้แสดงตอนซูมใกล้)
+function regionYield(rid) {
+  const r = R(rid), st = REGION[rid], s = season();
+  const uf = 1 - r.unrest * 0.005;
+  const gm = FACTION[r.owner] ? FACTION[r.owner].bonuses.goldIncomeMult : 1;
+  return {
+    gold: r.goldBlockedThisTurn ? 0 : Math.round(r.baseGold * s.goldMult * uf * gm),
+    food: Math.round(st.baseFood * s.foodMult * uf),
+  };
+}
+
+// หมุดเมือง 1 จุด: แจ้งเตือน (ขวาบน) · วงแหวน (เรียบ/หยักเมื่อมีป้อม) · ตรา · แคปซูลทหาร · ชื่อเมือง · รายได้ (ซูมใกล้)
+function cityNodeSVG(rid, target, selected) {
+  const r = R(rid), st = REGION[rid], M = THEME.map;
+  const owner = r.owner, fill = fcolor(owner), edge = fedge(owner);
+  const k = st.isThrone ? 1.35 : 1;
+  const R0 = 26 * k;
+  let out = '';
+  // นครบัลลังก์: วงแหวนทองสองชั้น + ความคืบหน้าการครอง 4 ช่อง
+  if (st.isThrone) {
+    out += `<circle r="${R0 + 12}" fill="none" stroke="${M.crown}" stroke-width="3"/><circle r="${R0 + 17}" fill="none" stroke="${M.select}" stroke-width="1.6"/>`;
+    const held = G.throneHolder ? G.throneHoldSeasons : 0;
+    for (let i = 0; i < 4; i++) {
+      const a0 = (-90 + i * 90 + 6) * Math.PI / 180, a1 = (-90 + (i + 1) * 90 - 6) * Math.PI / 180, RR = R0 + 24;
+      out += `<path class="c-fort" d="M${(RR * Math.cos(a0)).toFixed(1)} ${(RR * Math.sin(a0)).toFixed(1)} A${RR} ${RR} 0 0 1 ${(RR * Math.cos(a1)).toFixed(1)} ${(RR * Math.sin(a1)).toFixed(1)}" fill="none" stroke="${i < held ? fcolor(G.throneHolder) : M.ink}" stroke-opacity="${i < held ? 1 : 0.22}" stroke-width="5" stroke-linecap="round"/>`;
+    }
+    out += `<g transform="translate(-14 ${-R0 - 52}) scale(1.15)" fill="${M.crown}" stroke="${M.select}" stroke-width=".8"><path d="${ICON_PATHS.crown}"/></g>`;
+  }
+  if (selected) out += `<circle class="c-sel" r="${R0 + (st.isThrone ? 30 : 13)}"/>`;
+  if (target) {
+    const tc = target.kind === 'move' ? M.ringMove : target.betrayal ? M.ringBetray : M.ringAttack;
+    out += `<circle class="c-tgt" r="${R0 + (st.isThrone ? 30 : 13)}" stroke="${tc}"/>`;
+  }
+  // วงแหวนเมือง: เรียบเสมอ + ขอบหยักเมื่อมีป้อม (แดงถ้าถูกบ่อนทำลาย)
+  out += `<circle r="${R0 + 4}" fill="${edge}"/>`;
+  if (r.wall > 0) {
+    const teeth = st.isThrone ? 20 : 14, ro = R0 + 8, ri = R0 + 3.5, step = (Math.PI * 2) / teeth;
+    let d = '';
+    for (let i = 0; i < teeth; i++) {
+      const a = i * step, b = a + step / 2;
+      const pts = [[ri, a], [ro, a], [ro, b], [ri, b]].map(([rad, ang]) => `${(rad * Math.cos(ang)).toFixed(1)} ${(rad * Math.sin(ang)).toFixed(1)}`);
+      d += (i ? ' L' : 'M') + pts.join(' L');
+    }
+    out += `<path class="c-fort" d="${d} Z" fill="${r.wallSabotagedTurns > 0 ? M.danger : edge}"/>`;
+  }
+  // ตรา
+  const s = 1.25 * k;
+  out += `<circle class="c-crest" r="${R0}" fill="${fill}" filter="url(#tok)"/>
+    <circle r="${R0 - 4}" fill="none" stroke="${M.parch}" stroke-opacity=".45" stroke-width="1.2"/>
+    <g transform="translate(${-12 * s} ${-12 * s}) scale(${s})" fill="${M.parch}"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[owner]]}"/></g>`;
+  // แจ้งเตือน (เฉพาะเมื่อมีปัญหา)
+  const alerts = [];
+  if (!isNeutral(owner) && r.unrest > 60) alerts.push(['flame', `${r.unrest}%`]);
+  if (r.wallSabotagedTurns > 0) alerts.push(['hammer', '']);
+  if (r.goldBlockedThisTurn) alerts.push(['skull', '']);
+  if (alerts.length) {
+    const w = alerts.reduce((t, [, txt]) => t + 16 + txt.length * 7, 6);
+    out += `<g class="c-alert" transform="translate(${R0 * 0.45} ${-R0 - 14})">
+      <rect x="0" y="-10" width="${w}" height="20" rx="10" fill="${M.danger}" stroke="${M.ink}" stroke-width="1.2"/>
+      ${(() => { let x = 4; return alerts.map(([ic, txt]) => { const g = `<g transform="translate(${x} -7) scale(.58)" fill="#FFF8EA"><path fill-rule="evenodd" d="${ICON_PATHS[ic]}"/></g>${txt ? `<text class="c-alert-t" x="${x + 15}" y="4" text-anchor="start">${txt}</text>` : ''}`; x += 16 + txt.length * 7; return g; }).join(''); })()}
+    </g>`;
+  }
+  // แคปซูลทหาร
+  const digits = String(r.troops).length;
+  const cw = 30 + digits * 9;
+  out += `<g class="c-capsule" transform="translate(0 ${R0 + 17})">
+    <rect x="${-cw / 2}" y="-11" width="${cw}" height="22" rx="11" fill="${M.ink}" stroke="${M.parch}" stroke-opacity=".5" stroke-width="1"/>
+    <g transform="translate(${-cw / 2 + 6} -7) scale(.58)" fill="#E5B84B"><path d="${ICON_PATHS.sword}"/></g>
+    <text class="c-troops" x="${7}" y="5">${r.troops}</text></g>`;
+  // ชื่อเมือง + รายละเอียดเมื่อซูมใกล้
+  out += `<text class="c-name" y="${R0 + 48}">${st.name}</text>`;
+  const y = regionYield(rid);
+  out += `<text class="c-income" y="${R0 + 66}"><tspan fill="#7A5600">+${y.gold} ทอง</tspan><tspan fill="#2F6B2A" dx="8">+${y.food} เสบียง</tspan></text>`;
+  if (r.wall > 0) out += `<text class="c-fortd" x="${-(R0 + 12)}" y="${-R0 + 2}" text-anchor="end">กำแพง ${effectiveWall(null, r)}/${r.wall}</text>`;
+  return `<g class="city" data-r="${rid}" transform="translate(${st.x} ${st.y})" tabindex="0" role="button" aria-label="${st.name} ${factionName(owner)} ทหาร ${r.troops}">${out}</g>`;
+}
+
+// บรรยากาศฤดูกาล: แผ่นกรองสี + อนุภาค
+const SEASON_FX = {
+  spring: { tint: '#9BC27A', tintOpacity: 0.06, count: 16, shape: 'dot', anim: 'fall', colors: ['#E9A8B8', '#F4D0D8'], size: [2, 3.5], dur: [16, 24], drift: 140 },
+  summer: { tint: '#F0B04A', tintOpacity: 0.07, count: 14, shape: 'dot', anim: 'rise', colors: ['#F3D27A'], size: [1.4, 2.4], dur: [10, 16], drift: 60 },
+  autumn: { tint: '#C4652A', tintOpacity: 0.08, count: 18, shape: 'leaf', anim: 'leaf', colors: ['#B5652A', '#C98A2A', '#8E4A20'], size: [3, 5], dur: [13, 20], drift: 220 },
+  winter: { tint: '#DCE8F2', tintOpacity: 0.18, count: 40, shape: 'dot', anim: 'fall', colors: ['#FFFFFF', '#F2F6FA'], size: [1.5, 3.2], dur: [9, 16], drift: 90 },
+};
+
+// เอฟเฟกต์ชั่วคราว: ลูกศรเดินทัพ, ดาบปะทะ, ตัวเลขลอย, ควันกบฏ
+const FX = {
+  reduced: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  add(markup, ms) {
+    const layer = $('#fx-live');
+    if (!layer) return;
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = markup;
+    layer.appendChild(g);
+    setTimeout(() => g.remove(), ms);
+  },
+  float(rid, text, kind = 'info', delay = 0) {
+    const st = REGION[rid];
+    FX.add(`<text class="fx-float fx-${kind}" x="${st.x}" y="${st.y - 46}" style="animation-delay:${delay}ms">${text}</text>`, 2000 + delay);
+  },
+  clash(rid, delay = 0) {
+    const st = REGION[rid], M = THEME.map;
+    FX.add(`<g transform="translate(${st.x} ${st.y})"><g class="fx-clash" style="animation-delay:${delay}ms">
+      <circle r="21" fill="${M.ink}" opacity=".88"/>
+      <g transform="translate(-13 -13) scale(1.08)" fill="#FFF8EA"><path d="${ICON_PATHS.sword}"/><path d="${ICON_PATHS.sword}" transform="translate(24 0) scale(-1 1)"/></g></g></g>`, 1700 + delay);
+  },
+  smokeBurst(rid, delay = 0) {
+    const st = REGION[rid];
+    FX.add(`<g transform="translate(${st.x} ${st.y - 20})">${[0, 1, 2, 3].map(i => `<circle class="fx-smoke once" cx="${i * 8 - 12}" r="${9 + i * 2}" style="animation-delay:${delay + i * 150}ms"/>`).join('')}</g>`, 3200 + delay);
+  },
+  march(from, to, kind) {
+    const a = REGION[from], b = REGION[to];
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const sx = a.x + ux * 36, sy = a.y + uy * 36, ex = b.x - ux * 44, ey = b.y - uy * 44;
+    const cx = (sx + ex) / 2 - uy * 34, cy = (sy + ey) / 2 + ux * 34;
+    FX.add(`<path class="fx-march fx-march-${kind}" pathLength="1" d="M${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}" marker-end="url(#head-${kind === 'move' ? 'gold' : 'red'})"/>`, 1500);
   },
 };
 
@@ -235,14 +457,10 @@ const UI = {
     $('#bar-market').title = Cmd.checkBlackMarket(p) || `${ACT.blackMarket.goldCost} ทอง → เสบียง +${ACT.blackMarket.foodGain} (ไม่ใช้แต้มคำสั่ง)`;
   },
 
-  // =========================================================== แผนที่
+  // =========================================================== แผนที่ (7 เลเยอร์)
+  // 1 parchment → 2 terrain → 3 territories → 4 routes → 5 cities → 6 fx → 7 season
   buildMap() {
     const svg = $('#map');
-    const land = [], sea = [];
-    DATA.regions.forEach(r => {
-      r.neighbors.forEach(n => { if (r.id < n) land.push([r, REGION[n]]); });
-      r.seaNeighbors.forEach(n => { if (r.id < n) sea.push([r, REGION[n]]); });
-    });
     const M = THEME.map;
     svg.innerHTML = `
       <defs>
@@ -251,85 +469,130 @@ const UI = {
         </radialGradient>
         <filter id="paper" x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="n"/>
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .24  0 0 0 0 .14  0 0 0 .09 0"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .24  0 0 0 0 .14  0 0 0 .1 0"/>
           <feComposite in2="SourceGraphic" operator="in"/>
           <feBlend in="SourceGraphic" mode="multiply"/>
         </filter>
-        <radialGradient id="vignette" cx="50%" cy="50%" r="68%"><stop offset="62%" stop-color="${M.ink}" stop-opacity="0"/><stop offset="100%" stop-color="${M.ink}" stop-opacity=".28"/></radialGradient>
+        <filter id="fibers" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".012 .18" numOctaves="2" seed="4"/>
+          <feColorMatrix type="matrix" values="0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .16  0 0 0 .14 0"/>
+        </filter>
+        <radialGradient id="vignette" cx="50%" cy="50%" r="68%"><stop offset="60%" stop-color="${M.ink}" stop-opacity="0"/><stop offset="100%" stop-color="${M.ink}" stop-opacity=".32"/></radialGradient>
         <filter id="tok"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="${M.ink}" flood-opacity=".5"/></filter>
+        <clipPath id="map-clip"><rect x="56" y="56" width="888" height="868"/></clipPath>
+        <mask id="land-mask"><rect x="40" y="40" width="920" height="900" fill="#fff"/><path d="${SEA_PATH}" fill="#000"/></mask>
+        <marker id="head-gold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${M.select}"/></marker>
+        <marker id="head-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${M.ringAttack}"/></marker>
       </defs>
-      <rect x="40" y="40" width="920" height="900" fill="url(#parch)" filter="url(#paper)"/>
-      <path d="M40 300 C 95 380, 105 560, 100 740 C 100 850, 160 870, 330 872 C 560 875, 700 870, 760 850 C 860 820, 900 760, 960 700 L 960 940 L 40 940 Z" fill="${M.sea}" opacity=".16"/>
-      <rect x="40" y="40" width="920" height="900" fill="url(#vignette)"/>
-      <rect x="47" y="47" width="906" height="886" fill="none" stroke="${M.gold}" stroke-width="3"/>
-      <rect x="56" y="56" width="888" height="868" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".45"/>
-      <g opacity=".6" fill="${M.inkMuted}">
-        <g transform="translate(880 110)"><path d="M0-34 6-6 34 0 6 6 0 34-6 6-34 0-6-6z" opacity=".8"/><circle r="4" fill="${M.parch}"/>
-          <text y="-40" text-anchor="middle" font-size="14" font-family="Noto Serif Thai" font-weight="700">น</text></g>
-        <text x="80" y="100" font-family="Noto Serif Thai" font-size="24" font-weight="800" opacity=".8">อาณาจักรอัสดง</text>
-        <text x="560" y="930" font-family="Noto Serif Thai" font-size="15" font-style="italic" fill="${M.sea}">ทะเลอัสดง</text>
+      <g id="layer-parchment">
+        <rect x="40" y="40" width="920" height="900" fill="url(#parch)" filter="url(#paper)"/>
+        <rect x="40" y="40" width="920" height="900" filter="url(#fibers)"/>
+        <path d="${SEA_PATH}" fill="${M.sea}" opacity=".2"/>
+        <path d="${SEA_PATH}" fill="none" stroke="${M.sea}" stroke-width="1.5" opacity=".45" transform="translate(-6 6)"/>
+        <rect x="40" y="40" width="920" height="900" fill="url(#vignette)"/>
+        <rect x="47" y="47" width="906" height="886" fill="none" stroke="${M.gold}" stroke-width="3"/>
+        <rect x="56" y="56" width="888" height="868" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".45"/>
       </g>
-      <g id="edges">
-        ${land.map(([a, b]) => `<line class="edge-land" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`).join('')}
-        ${sea.map(([a, b]) => `<path class="edge-sea" d="M${a.x} ${a.y} C ${a.x - 10} ${a.y + 120}, ${a.x - 120} 905, ${a.x - 260} 905 L 190 905 C 95 905, 72 860, 72 760 L 72 500 C 72 420, ${b.x - 40} ${b.y}, ${b.x} ${b.y}"/>`).join('')}
-        <g transform="translate(400 892) scale(1.15)" fill="${M.sea}"><path d="${ICON_PATHS.ship}"/></g>
-      </g>
-      <g id="regions"></g>`;
+      <g id="layer-terrain" pointer-events="none">${terrainSVG()}</g>
+      <g id="layer-territories" mask="url(#land-mask)" clip-path="url(#map-clip)"></g>
+      <g id="layer-routes" pointer-events="none"></g>
+      <g id="layer-cities"></g>
+      <g id="layer-fx" pointer-events="none"><g id="fx-persist"></g><g id="fx-live"></g></g>
+      <g id="layer-season" pointer-events="none" clip-path="url(#map-clip)"></g>`;
+    UI.seasonShown = null;
+    MapView.apply();
   },
 
   renderMap() {
-    const g = $('#regions');
-    g.innerHTML = '';
-    const targets = UI.validTargets();
-    REGION_IDS.forEach(rid => {
-      const r = R(rid), st = REGION[rid];
-      const rad = st.isThrone ? 46 : 34;
-      const el = document.createElementNS(NS, 'g');
-      el.setAttribute('class', 'region');
-      el.setAttribute('transform', `translate(${st.x} ${st.y})`);
-      el.setAttribute('tabindex', '0');
-      el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', `${st.name} ${factionName(r.owner)} ทหาร ${r.troops}`);
-      let ring = '';
-      if (st.isThrone) {
-        const held = G.throneHolder ? G.throneHoldSeasons : 0;
-        for (let i = 0; i < 4; i++) {
-          const a0 = (-90 + i * 90 + 4) * Math.PI / 180, a1 = (-90 + (i + 1) * 90 - 4) * Math.PI / 180, R0 = rad + 9;
-          ring += `<path d="M${R0 * Math.cos(a0)} ${R0 * Math.sin(a0)} A${R0} ${R0} 0 0 1 ${R0 * Math.cos(a1)} ${R0 * Math.sin(a1)}" fill="none" stroke="${i < held ? fcolor(G.throneHolder) : THEME.map.ink}" stroke-opacity="${i < held ? 1 : 0.25}" stroke-width="6" stroke-linecap="round"/>`;
-        }
-      }
-      const t = targets[rid];
-      const M = THEME.map;
-      const tColor = t ? (t.kind === 'move' ? M.ringMove : t.betrayal ? M.ringBetray : M.ringAttack) : '';
-      const eff = effectiveWall(null, r);
-      const dots = [0, 1, 2].map(i => {
-        const on = i < r.wall, sab = on && i >= eff;
-        return `<circle cx="${(i - 1) * 11}" cy="${-rad - 10}" r="4" fill="${sab ? M.danger : on ? M.ink : M.parch}" stroke="${M.ink}" stroke-width="1.5"/>`;
-      }).join('');
-      el.innerHTML = `
-        ${ring}
-        ${UI.sel === rid ? `<circle class="sel-ring" r="${rad + (st.isThrone ? 17 : 8)}"/>` : ''}
-        ${t ? `<circle class="tgt-ring" r="${rad + (st.isThrone ? 17 : 8)}" stroke="${tColor}"/>` : ''}
-        <circle class="body" r="${rad}" fill="${fcolor(r.owner)}" stroke="${fedge(r.owner)}" filter="url(#tok)"/>
-        <circle r="${rad - 5}" fill="none" stroke="${M.parch}" stroke-opacity=".45" stroke-width="1.5"/>
-        <g transform="translate(-10 ${-rad + 7}) scale(.85)" fill="${M.parch}"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[r.owner]]}"/></g>
-        ${st.isThrone ? `<g transform="translate(-12 ${-rad - 46})" fill="${M.crown}" stroke="${M.select}" stroke-width="1"><path d="${ICON_PATHS.crown}"/></g>` : ''}
-        <text class="troops" y="${st.isThrone ? 16 : 14}" style="stroke:${fedge(r.owner)}">${r.troops}</text>
-        ${dots}
-        ${!isNeutral(r.owner) && r.unrest > 60 ? `<g transform="translate(${rad - 14} ${-rad - 4}) scale(.9)"><path d="${ICON_PATHS.warn}" fill="${M.danger}" stroke="${M.ink}" stroke-width="1.2"/></g>` : ''}
-        <text class="rname" y="${rad + 22}">${st.name}</text>`;
-      el.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(rid); });
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UI.onRegion(rid); } });
-      g.appendChild(el);
-    });
+    UI.renderTerritories();
+    UI.renderRoutes();
+    UI.renderCities();
+    UI.renderPersistentFx();
+    UI.renderSeasonLayer();
     const hint = $('#pick-hint');
     if (UI.mode) {
-      const n = Object.keys(targets).length;
+      const n = Object.keys(UI.validTargets()).length;
       hint.innerHTML = `<span>${UI.mode.type === 'move' ? 'เลือกเมืองปลายทาง' : 'เลือกเป้าหมายที่จะบุก'} จาก ${REGION[UI.mode.from].name}${n ? '' : ' — ไม่มีเป้าหมายที่ไปได้'}</span>
         <button class="btn btn-sm" type="button" id="pick-cancel">${icon('close')} ยกเลิก</button>`;
       hint.classList.remove('hidden');
       $('#pick-cancel').onclick = () => { UI.mode = null; UI.render(); };
     } else hint.classList.add('hidden');
+  },
+
+  // ---------- 3) เขตแดน: Voronoi จากพิกัดเมือง ลงสีตระกูล opacity .38
+  renderTerritories() {
+    const g = $('#layer-territories');
+    g.innerHTML = REGION_IDS.map(rid => {
+      const owner = R(rid).owner;
+      const d = TERRITORY_PATHS[rid];
+      const dashed = owner === 'neutral_lord' ? ' stroke-dasharray="7 6"' : '';
+      return `<path class="territory" data-r="${rid}" d="${d}" fill="${fcolor(owner)}" fill-opacity=".38" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
+    }).join('');
+    g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
+  },
+
+  // ---------- 4) เส้นทาง: ถนน (หมึก) / ทะเล (ฟ้า) — เส้นที่เดินทัพได้สว่างเป็นทอง (ย้าย) หรือแดง (บุก)
+  routeHighlights() {
+    const hl = {};
+    const mark = (a, b, kind) => { const k = [a, b].sort().join('|'); if (hl[k] !== 'attack') hl[k] = kind; };
+    const p = G.player;
+    let from = null, kinds = [];
+    if (UI.mode) { from = UI.mode.from; kinds = [UI.mode.type]; }
+    else if (UI.sel && R(UI.sel).owner === p && !G.over) { from = UI.sel; kinds = ['move', 'attack']; }
+    if (!from || R(from).capturedThisTurn || R(from).troops < 2 || G.ap < 1) return hl; // สั่งจากเมืองนี้ไม่ได้ = ไม่ต้องไฮไลต์
+    if (kinds.includes('move')) moveTargets(p, from).forEach(t => mark(from, t.target, 'move'));
+    if (kinds.includes('attack')) attackTargets(p, from).forEach(t => {
+      if (t.via) { mark(from, t.via, 'attack'); mark(t.via, t.target, 'attack'); } else mark(from, t.target, 'attack');
+    });
+    return hl;
+  },
+  renderRoutes() {
+    const hl = UI.routeHighlights();
+    const parts = ROUTES.map(rt => ({ rt, kind: hl[rt.key] })).sort((a, b) => !!a.kind - !!b.kind);
+    $('#layer-routes').innerHTML = parts.map(({ rt, kind }) =>
+      `<path class="route ${rt.sea ? 'route-sea' : 'route-land'}${kind ? ' hl-' + kind : ''}" d="${rt.d}"/>`).join('');
+  },
+
+  // ---------- 5) หมุดเมือง
+  renderCities() {
+    const g = $('#layer-cities');
+    const targets = UI.validTargets();
+    g.innerHTML = REGION_IDS.map(rid => cityNodeSVG(rid, targets[rid], UI.sel === rid)).join('');
+    g.querySelectorAll('.city').forEach(el => {
+      const rid = el.dataset.r;
+      el.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(rid); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UI.onRegion(rid); } });
+    });
+  },
+
+  // ---------- 6) เอฟเฟกต์ถาวร: ควันไฟในเมืองที่ใกล้เกิดกบฏ
+  renderPersistentFx() {
+    $('#fx-persist').innerHTML = REGION_IDS.filter(rid => !isNeutral(R(rid).owner) && R(rid).unrest > 75).map(rid => {
+      const st = REGION[rid];
+      return `<g transform="translate(${st.x + 18} ${st.y - 40})">${[0, 1, 2].map(i => `<circle class="fx-smoke" cx="${i * 5 - 5}" cy="0" r="${6 + i * 2}" style="animation-delay:${i * 0.9}s"/>`).join('')}</g>`;
+    }).join('');
+  },
+
+  // ---------- 7) บรรยากาศฤดูกาล
+  renderSeasonLayer() {
+    const sid = season().id;
+    if (UI.seasonShown === sid) return;
+    UI.seasonShown = sid;
+    const cfg = SEASON_FX[sid];
+    let seed = sid.length * 97 + 13;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const parts = Array.from({ length: cfg.count }, () => {
+      const x = 60 + rnd() * 880, y = cfg.anim === 'rise' ? 930 : 40;
+      const dur = cfg.dur[0] + rnd() * (cfg.dur[1] - cfg.dur[0]);
+      const size = cfg.size[0] + rnd() * (cfg.size[1] - cfg.size[0]);
+      const dx = (rnd() - 0.5) * cfg.drift;
+      const color = cfg.colors[Math.floor(rnd() * cfg.colors.length)];
+      const shape = cfg.shape === 'leaf'
+        ? `<ellipse rx="${size}" ry="${size * 0.5}" fill="${color}"/>`
+        : `<circle r="${size}" fill="${color}"/>`;
+      return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g class="fx-particle p-${cfg.anim}" style="--dx:${dx.toFixed(0)}px;--dur:${dur.toFixed(1)}s;--delay:-${(rnd() * dur).toFixed(1)}s">${shape}</g></g>`;
+    }).join('');
+    $('#layer-season').innerHTML = `<rect x="40" y="40" width="920" height="900" fill="${cfg.tint}" opacity="${cfg.tintOpacity}"/>${parts}`;
   },
 
   validTargets() {
@@ -458,9 +721,9 @@ const UI = {
       case 'select': UI.sel = ds.r; UI.render(); break;
       case 'attack': case 'move': UI.mode = { type: cmd, from: rid }; if (isMobile()) $('#panel').classList.remove('open'); UI.render(); break;
       case 'attack-from': UI.askAttack(ds.r, rid); break;
-      case 'recruit': UI.run(Cmd.recruit(G.player, rid)); break;
-      case 'wall': UI.run(Cmd.wall(G.player, rid)); break;
-      case 'feast': UI.run(Cmd.feast(G.player, rid)); break;
+      case 'recruit': if (!UI.run(Cmd.recruit(G.player, rid)).error) FX.float(rid, `+${ACT.recruit.troopsGain}`, 'gain'); break;
+      case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
+      case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
       case 'plot': UI.openIntrigue(ds.type, { region: rid }); break;
       case 'court': UI.openCourt(); break;
       default:
@@ -537,7 +800,14 @@ const UI = {
       iconName: 'march', title: `ย้ายทัพไป ${REGION[to].name}`, sub: `จาก ${REGION[from].name} (${R(from).troops} นาย)`,
       html: `${UI.slider(max, max)}${sea && seaCost(p, true) ? `<div class="callout">ข้ามทะเลต้องจ่าย ${seaCost(p, true)} ทอง</div>` : ''}`,
       onOpen: box => { const s = box.querySelector('#amt'); s.oninput = () => { box.querySelector('#amt-out').textContent = s.value; }; },
-      buttons: [{ label: 'ยกเลิก' }, { label: 'ย้ายทัพ', kind: 'primary', onClick: box => { UI.run(Cmd.move(p, from, to, +box.querySelector('#amt').value)); UI.sel = to; } }],
+      buttons: [{ label: 'ยกเลิก' }, { label: 'ย้ายทัพ', kind: 'primary', onClick: box => {
+        const n = +box.querySelector('#amt').value;
+        if (UI.run(Cmd.move(p, from, to, n)).error) return;
+        UI.sel = to;
+        FX.march(from, to, 'move');
+        FX.float(from, `−${n}`, 'info');
+        FX.float(to, `+${n}`, 'gain', 500);
+      } }],
     });
   },
 
@@ -576,7 +846,13 @@ const UI = {
           const res = Cmd.attack(p, from, to, +box.querySelector('#amt').value);
           if (res.error) { UI.toast(res.error); return; }
           if (res.report.win) UI.sel = to;
-          setTimeout(() => UI.battleReport(res.report), 0);
+          // ลูกศรเดินทัพ → ดาบปะทะ → ตัวเลขความสูญเสีย แล้วจึงเปิดรายงาน
+          const rep = res.report;
+          FX.march(from, to, 'attack');
+          FX.clash(to, 550);
+          FX.float(to, rep.win ? 'ยึดได้!' : `−${rep.atkLoss}`, rep.win ? 'gold' : 'loss', 900);
+          if (rep.win && rep.plunderGold) FX.float(to, `+${rep.plunderGold} ทอง`, 'gold', 1300);
+          setTimeout(() => UI.battleReport(rep), FX.reduced() ? 0 : 1500);
         },
       }],
     });
@@ -606,7 +882,7 @@ const UI = {
     UI.modal({
       iconName: 'tax', title: 'รีดภาษีพิเศษ', html: `<p>ได้ทองทันที <b>${Cmd.taxAmount(p)}</b> แต่ความไม่สงบทุกเมืองของคุณ <b class="bad">+${ACT.taxLevy.unrestDeltaAll}</b></p>
         ${regionsOf(p).some(r => r.unrest + ACT.taxLevy.unrestDeltaAll > 75) ? '<div class="callout danger">บางเมืองจะเกิน 75% และเสี่ยงต่อกบฏ</div>' : ''}`,
-      buttons: [{ label: 'ยกเลิก' }, { label: 'รีดภาษี', kind: 'primary', onClick: () => { const r = Cmd.tax(p); if (!r.error) UI.toast(`ได้ ${r.gold} ทอง`); } }],
+      buttons: [{ label: 'ยกเลิก' }, { label: 'รีดภาษี', kind: 'primary', onClick: () => { const r = Cmd.tax(p); if (!r.error) { UI.toast(`ได้ ${r.gold} ทอง`); regionsOf(p).forEach((rg, i) => FX.float(rg.id, `+${rg.baseGold} ทอง`, 'gold', i * 120)); } } }],
     });
   },
   blackMarket() {
@@ -773,15 +1049,35 @@ const UI = {
     });
   },
 
+  // เปรียบเทียบแผนที่ก่อน/หลังฤดู แล้วเล่นเอฟเฟกต์: ปะทะเมื่อเปลี่ยนมือ, ควันเมื่อกบฏ, ตัวเลขทหารเพิ่ม/ลด
+  playSeasonFx(before) {
+    let n = 0;
+    REGION_IDS.forEach(id => {
+      const b = before[id], r = R(id);
+      const delay = n * 140;
+      if (b.owner !== r.owner) {
+        if (isNeutral(r.owner) && !isNeutral(b.owner)) { FX.smokeBurst(id, delay); FX.float(id, 'กบฏ!', 'loss', delay + 300); }
+        else { FX.clash(id, delay); FX.float(id, shortName(r.owner), r.owner === G.player ? 'gold' : 'info', delay + 400); }
+        n++;
+      } else if (!isNeutral(r.owner)) {
+        const d = r.troops - b.troops;
+        if (Math.abs(d) >= 10) { FX.float(id, d > 0 ? `+${d}` : `−${-d}`, d > 0 ? 'gain' : 'loss', delay); n++; }
+      }
+    });
+    return n > 0;
+  },
+
   // =========================================================== รอบเวลา
   endTurn() {
     if (G.over) { UI.gameOver(); return; }
     const go = () => {
       UI.mode = null;
+      const before = Object.fromEntries(REGION_IDS.map(id => [id, { owner: R(id).owner, troops: R(id).troops }]));
       endSeason();
       UI.render();
-      if (G.over) { UI.gameOver(); return; }
-      UI.beginTurn(false);
+      const played = UI.playSeasonFx(before);
+      const wait = played && !FX.reduced() ? 1600 : 0;
+      setTimeout(() => { if (G.over) UI.gameOver(); else UI.beginTurn(false); }, wait);
     };
     if (G.ap > 0) {
       UI.modal({
@@ -874,5 +1170,5 @@ document.addEventListener('DOMContentLoaded', () => {
     if (UI.current && UI.current.buttons && UI.current.buttons.length) UI.closeModal();
     else if (UI.mode) { UI.mode = null; UI.render(); }
   });
-  window.addEventListener('resize', () => { if (!isMobile()) $('#panel').classList.remove('open'); });
+  window.addEventListener('resize', () => { if (!isMobile()) $('#panel').classList.remove('open'); if (MapView.vb) MapView.updateZoomClass(); });
 });

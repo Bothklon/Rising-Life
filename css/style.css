@@ -159,19 +159,61 @@ h1, h2, h3, h4, .serif { font-family: var(--serif); }
 .empty-panel { color: var(--muted); font-size: 14px; }
 .h-sec { font-family: var(--serif); font-size: 15px; margin: 14px 0 6px; color: var(--gold-bright); }
 
-/* ---------- แผนที่ ---------- */
-.edge-land { stroke: var(--ink-muted); stroke-width: 2.5; stroke-linecap: round; opacity: .55; }
-.edge-sea { stroke: var(--sea); stroke-width: 3; stroke-dasharray: 10 8; fill: none; opacity: .9; }
-.region { cursor: pointer; }
-.region .body { stroke: var(--ink); stroke-width: 3; }
-.region:hover .body { stroke: #000; stroke-width: 4; }
-.region text { pointer-events: none; text-anchor: middle; }
-.region .troops { font: 700 20px var(--sans); fill: var(--on-fill); paint-order: stroke; stroke: var(--ink); stroke-width: 4px; font-variant-numeric: tabular-nums; }
-.region .rname { font: 700 17px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--parch); stroke-width: 5px; stroke-linejoin: round; }
-.region .sel-ring { fill: none; stroke: var(--gold-bright); stroke-width: 4; }
-.region .tgt-ring { fill: none; stroke-width: 4; stroke-dasharray: 8 6; animation: march 1.2s linear infinite; }
+/* ---------- แผนที่: 7 เลเยอร์ ---------- */
+.territory { cursor: pointer; transition: fill-opacity .2s; }
+.territory:hover { fill-opacity: .5; }
+.route { fill: none; stroke-linecap: round; }
+.route-land { stroke: #2E241B; stroke-width: 2.5; stroke-dasharray: 2 7; opacity: .75; }
+.route-sea { stroke: #4A6B82; stroke-width: 3; stroke-dasharray: 10 8; opacity: .85; }
+.route.hl-move { stroke: #B8860B; stroke-width: 5.5; stroke-dasharray: none; opacity: 1; filter: drop-shadow(0 0 3px rgba(229, 184, 75, .9)); }
+.route.hl-attack { stroke: #9E1F1F; stroke-width: 5.5; stroke-dasharray: 12 6; opacity: 1; animation: march 1.2s linear infinite; filter: drop-shadow(0 0 2px rgba(224, 82, 82, .7)); }
+.city { cursor: pointer; outline: none; }
+.city:focus-visible .c-crest { stroke: var(--gold-bright); stroke-width: 4; }
+.city:hover .c-crest { filter: brightness(1.12) drop-shadow(0 3px 3px rgba(46, 36, 27, .5)); }
+.city text { pointer-events: none; text-anchor: middle; }
+.city .c-troops { font: 700 15px var(--sans); fill: #FFF8EA; font-variant-numeric: tabular-nums; }
+.city .c-name { font: 700 16px var(--serif); fill: #2E241B; paint-order: stroke; stroke: #E8D8B5; stroke-width: 5px; stroke-linejoin: round; transition: transform .2s; }
+.city .c-income { font: 700 12px var(--sans); paint-order: stroke; stroke: #E8D8B5; stroke-width: 4px; font-variant-numeric: tabular-nums; }
+.city .c-fortd { font: 700 11px var(--sans); fill: #2E241B; paint-order: stroke; stroke: #E8D8B5; stroke-width: 4px; }
+.city .c-alert-t { font: 700 11px var(--sans); fill: #FFF8EA; }
+.city .c-sel { fill: none; stroke: #7A5600; stroke-width: 4.5; }
+.city .c-tgt { fill: none; stroke-width: 4; stroke-dasharray: 8 6; animation: march 1.2s linear infinite; }
 @keyframes march { to { stroke-dashoffset: -28; } }
-@media (prefers-reduced-motion: reduce) { .region .tgt-ring { animation: none; } }
+
+/* Semantic zoom — คลาสบน <svg> สลับโดย MapView.updateZoomClass() */
+#map.zoom-far .c-capsule, #map.zoom-far .c-alert, #map.zoom-far .c-fort, #map.zoom-far .c-income, #map.zoom-far .c-fortd { display: none; }
+#map.zoom-far .c-name { font-size: 24px; transform: translateY(-24px); }
+#map.zoom-mid .c-income, #map.zoom-mid .c-fortd { display: none; }
+
+/* เอฟเฟกต์ (layer-fx) */
+.fx-float { font: 800 20px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #2E241B; stroke-width: 4px; opacity: 0; animation: floatUp 1.8s ease-out forwards; }
+.fx-gain { fill: #9BE3AA; } .fx-loss { fill: #F59A8F; } .fx-gold { fill: #F3D27A; } .fx-info { fill: #FFF8EA; }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px); } }
+.fx-clash { opacity: 0; transform-box: fill-box; transform-origin: center; animation: clash 1.4s ease-out forwards; }
+@keyframes clash { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.25); } 35% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+.fx-march { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s ease-out forwards, fadeOut .4s ease-in .95s forwards; }
+.fx-march-move { stroke: #B8860B; } .fx-march-attack { stroke: #9E1F1F; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+.fx-smoke { fill: #5A4A38; opacity: 0; transform-box: fill-box; transform-origin: center; animation: smoke 2.7s ease-out infinite; }
+.fx-smoke.once { animation-iteration-count: 1; fill: #3A3027; }
+@keyframes smoke { 0% { opacity: 0; transform: translateY(0) scale(.6); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(-34px) scale(1.6); } }
+
+/* บรรยากาศฤดูกาล (layer-season) */
+.fx-particle { animation-duration: var(--dur); animation-delay: var(--delay); animation-iteration-count: infinite; animation-timing-function: linear; }
+.p-fall { animation-name: pfall; }
+.p-rise { animation-name: prise; }
+.p-leaf { animation-name: pleaf; }
+@keyframes pfall { from { transform: translate(0, -40px); } to { transform: translate(var(--dx), 940px); } }
+@keyframes prise { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } 80% { opacity: .9; } 100% { transform: translate(var(--dx), -520px); opacity: 0; } }
+@keyframes pleaf { from { transform: translate(0, -40px) rotate(0deg); } to { transform: translate(var(--dx), 940px) rotate(540deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #layer-season .fx-particle { display: none; }
+  .fx-smoke, .route.hl-attack, .city .c-tgt { animation: none; }
+  .fx-smoke { opacity: .4; }
+  .fx-float, .fx-clash, .fx-march { animation-duration: .01s; animation-delay: 0s !important; }
+}
 
 /* ---------- Modal ---------- */
 .modal { position: fixed; inset: 0; z-index: 50; background: rgba(12, 10, 8, .8); display: grid; place-items: center; padding: 16px; }
