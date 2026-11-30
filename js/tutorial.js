@@ -3,7 +3,7 @@
 // แต่ละขั้นรอให้ผู้เล่นทำจริง (done) หรือกด "ต่อไป" · ไม่แก้กติกาใน engine.js · บทเรียนไม่บันทึกทับเซฟจริง
 'use strict';
 
-/* global UI, G, R, F, REGION, META, THRONE_ID, TAC, Rng, newGame, revealIntel, isMobile, MapView, icon, $ */
+/* global UI, G, R, F, REGION, META, THRONE_ID, TAC, ADV, Rng, newGame, revealIntel, updateSupplyLines, incomeOf, isMobile, MapView, icon, $ */
 
 const rn = id => `<b>${REGION[id].name}</b>`;
 const tn = t => `<b>${TAC.attack[t] ? TAC.attack[t].name : TAC.defense[t].name}</b>`;
@@ -17,8 +17,9 @@ function attackFlow(from, target, tactic, formText) {
       ? { target: '[data-cmd="form-go"]', text: formText + '<br>แล้วกด <b>ยืนยันการบุก</b>' }
       : { target: `[data-cmd="tactic"][data-t="${tactic}"]`, text: `${formText}<br>เลือกแผนบุก ${tn(tactic)}` };
   }
-  if (UI.sel === target) return { target: `[data-cmd="attack-from"][data-r="${from}"]`, text: `ในหัวข้อ "บุกจากเมืองของคุณ" กด ${rn(from)}` };
-  return { target: `city:${target}`, text: `แตะ ${rn(target)} บนแผนที่` };
+  // คำอธิบายของขั้นแสดงตั้งแต่ก่อนเปิดหน้าบุก ตามด้วยสิ่งที่ต้องกดตอนนี้
+  if (UI.sel === target) return { target: `[data-cmd="attack-from"][data-r="${from}"]`, text: `${formText}<br>ในหัวข้อ "บุกจากเมืองของคุณ" กด ${rn(from)}` };
+  return { target: `city:${target}`, text: `${formText}<br>แตะ ${rn(target)} บนแผนที่` };
 }
 
 // ---------------------------------------------------------------- บทเรียน
@@ -163,9 +164,225 @@ const LESSONS = [
       },
     ],
   },
-  { id: 'defense', title: 'ตั้งรับ', soon: true, desc: 'ศัตรูประกาศจะบุก ต้องเดาแผนบุกแล้วตั้งแผนรับให้ถูกทาง' },
-  { id: 'winter', title: 'เหมันต์และสายเสบียง', soon: true, desc: 'เสบียงใกล้หมดก่อนหน้าหนาว และมีเมืองถูกตัดขาด' },
-  { id: 'throne', title: 'ชิงบัลลังก์', soon: true, desc: 'ยึดนครบัลลังก์และรักษาไว้ขณะที่ทุกตระกูลรุม' },
+  {
+    id: 'defense', title: 'ตั้งรับ', minutes: 4,
+    desc: 'สายลับบอกว่าศัตรูจะบุกด้วยแผนไหน ต้องตั้งแผนรับให้ชนะทาง',
+    fixedRng: true,
+    setup() {
+      Object.assign(R('R03'), { troops: 300, wall: 1 });
+      Object.assign(R('R12'), { owner: 'silathan', troops: 400, wall: 0 });
+      Object.assign(R('R14'), { owner: 'ploengsuriya', troops: 510, wall: 1 });
+      revealIntel(G.player, 'R12', 3); revealIntel(G.player, 'R14', 3);
+      G.lesson.attacks = [
+        { turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 340, tactic: 'assault' },
+        { turn: 2, by: 'ploengsuriya', from: 'R14', to: 'R03', n: 450, tactic: 'flank' },
+      ];
+    },
+    steps: [
+      {
+        title: 'ข่าวด่วนจากสายลับ', next: true,
+        view: () => ({
+          target: 'city:R12',
+          text: `ศิลาธารรวมทัพ 400 นายไว้ที่ ${rn('R12')} และจะ<b>${TAC.attack.assault.name}</b>ใส่ ${rn('R03')} ตอนจบฤดูนี้
+            <br>ฝ่ายเรามีทหาร 300 นาย กำแพง 1 ระดับ ถ้าตั้งรับธรรมดาจะต้านไม่อยู่ ต้องเลือกแผนรับที่<b>ชนะทาง</b>โหมตี`,
+        }),
+      },
+      {
+        title: 'ตั้งซุ่มรับโหมตี', done: () => R('R03').defenseStance === 'ambush',
+        view: () => (UI.sel !== 'R03'
+          ? { target: 'city:R03', text: `แตะ ${rn('R03')}` }
+          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `เลือก ${tn('ambush')} ซึ่งชนะทางโหมตี เพราะทัพที่บุกตรงเข้ามาจะถูกซุ่มตีด้านข้าง แผนรับ<b>ไม่ใช้แต้ม</b>` }),
+      },
+      {
+        title: 'รอรับศึก', done: () => G.turn >= 2,
+        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b> ศิลาธารจะบุกเข้ามา ผลการรบจะอยู่ในข่าวต้นฤดูหน้า' }),
+      },
+      {
+        title: 'ผลการตั้งรับ', next: true,
+        view: () => (R('R03').owner === G.player
+          ? { target: 'city:R03', text: `ต้านได้! ซุ่มตีสวนทำให้ทัพโหมตีของศิลาธารแตกพ่าย ${rn('R03')} เหลือทหาร ${R('R03').troops} นาย
+              <br>ถ้าตั้งปักหลักไว้ เมืองนี้จะแตก เพราะโหมตีไม่แพ้ทางปักหลัก` }
+          : { target: 'city:R03', text: `${rn('R03')} แตกแล้ว ถ้าตั้ง ${tn('ambush')} ไว้จะต้านได้ ลองเริ่มบทนี้ใหม่จากโรงเรียนนายทัพได้` }),
+      },
+      {
+        title: 'ศัตรูก็อ่านทางเรา', skipIf: () => R('R03').owner !== G.player, done: () => R('R02').troops < 250,
+        view: () => {
+          const intro = `เพลิงสุริยาเห็นว่าเราซุ่ม จึงเตรียม<b>${TAC.attack.flank.name}</b> 450 นายจาก ${rn('R14')} ทหารเราเหลือน้อย ต้องเสริมก่อน`;
+          if (UI.form && UI.form.type === 'move') return { target: '[data-cmd="form-go"]', text: 'ส่งทหารเกือบทั้งหมดแล้วกด <b>ยืนยันการย้ายทัพ</b>' };
+          if (UI.mode && UI.mode.type === 'move') return { target: 'city:R03', text: `แตะ ${rn('R03')} ที่มีวงกะพริบ` };
+          if (UI.sel === 'R02') return { target: '[data-cmd="move"]', text: `${intro}<br>กด <b>ย้ายทัพ</b>` };
+          return { target: 'city:R02', text: `${intro}<br>แตะ ${rn('R02')} แล้วย้ายทัพไป ${rn('R03')}` };
+        },
+      },
+      {
+        title: 'เปลี่ยนเป็นปักหลัก', skipIf: () => R('R03').owner !== G.player, done: () => R('R03').defenseStance === 'hold',
+        view: () => (UI.sel !== 'R03'
+          ? { target: 'city:R03', text: `แตะ ${rn('R03')} เพื่อเปลี่ยนแผนรับ` }
+          : { target: '[data-cmd="stance"][data-s="hold"]', text: `${tn('flank')} <b>ชนะทาง</b>ซุ่มตีสวน ถ้ายังซุ่มอยู่เมืองจะแตก เลือก ${tn('hold')} ซึ่งชนะทางตีโอบ (และได้ประโยชน์จากกำแพงเต็มที่)` }),
+      },
+      {
+        title: 'รอรับศึกรอบสอง', skipIf: () => R('R03').owner !== G.player, done: () => G.turn >= 3,
+        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
+      },
+      {
+        title: 'ผลรอบสอง', next: true, skipIf: () => G.turn < 3,
+        view: () => ({
+          target: 'city:R03',
+          text: R('R03').owner === G.player
+            ? `ต้านได้อีกครั้ง! ปักหลักหลังกำแพงหยุดทัพตีโอบได้ ${rn('R03')} เหลือทหาร ${R('R03').troops} นาย`
+            : `${rn('R03')} แตก ถ้าตั้ง ${tn('hold')} พร้อมทหารเสริมจะต้านได้`,
+        }),
+      },
+      {
+        title: 'จบบทที่ 3', finish: true,
+        view: () => ({
+          target: null,
+          text: `ในเกมจริงไม่มีใครบอกแผนบุกให้ ต้องอ่านเอง:
+            <ul><li><b>ส่งสายลับ</b>ส่องเมืองศัตรูที่ติดชายแดน จะเห็นจำนวนทหารจริง</li><li><b>ดูนิสัยตระกูล</b> แผงเมืองศัตรูบอกว่าตระกูลนั้นชอบแผนแบบไหน</li>
+            <li>ศัตรูก็เห็นแผนรับของเราเมื่อเคยปะทะกัน จึงควรเปลี่ยนแผนไม่ให้อ่านทางออก</li><li>ถ้าสู้ไม่ไหวจริง ๆ ${tn('scorched')} ถอยทหารไปเมืองข้างเคียงได้</li></ul>`,
+        }),
+      },
+    ],
+  },
+  {
+    id: 'winter', title: 'เหมันต์และสายเสบียง', minutes: 4,
+    desc: 'เสบียงใกล้หมดก่อนหน้าหนาว และมีเมืองถูกตัดขาดจากเมืองหลวง',
+    fixedRng: true,
+    setup() {
+      G.turn = 3; // ใบไม้ร่วง ปีที่ 1
+      Object.assign(R('R02'), { troops: 150 });
+      Object.assign(R('R03'), { owner: 'silathan', troops: 120, wall: 0, defenseStance: 'hold' });
+      Object.assign(R('R12'), { owner: G.player, troops: 320, wall: 0 });
+      F(G.player).food = 10; F(G.player).gold = 150;
+      revealIntel(G.player, 'R03', 3);
+      updateSupplyLines();
+    },
+    steps: [
+      {
+        title: 'ใบไม้ร่วง: เสบียงวิกฤต', next: true,
+        view: () => ({
+          target: '.res-food',
+          text: `เหลือเสบียง <b>${F(G.player).food}</b> และได้สุทธิแค่ <b>${incomeOf(G.player).food >= 0 ? '+' : ''}${incomeOf(G.player).food}</b> ต่อฤดู
+            <br>ฤดูหน้าคือ<b>เหมันต์</b> ไร่นาไม่ให้ผลผลิตเลย และทหารกินเสบียงเพิ่ม 50% ถ้าเสบียงหมด ทหารจะหนีทัพและเมืองจะวุ่นวาย`,
+        }),
+      },
+      {
+        title: 'เมืองถูกตัดขาด', done: () => UI.sel === 'R12',
+        view: () => ({
+          target: 'city:R12',
+          text: `ศิลาธารยึด ${rn('R03')} ไว้ ทำให้ ${rn('R12')} ลากเส้นกลับเมืองหลวงไม่ได้ แตะ ${rn('R12')} เพื่อดูผล`,
+        }),
+      },
+      {
+        title: 'ยึดเส้นทางคืน', require: { tactic: 'assault' }, done: () => R('R03').owner === G.player,
+        view: () => attackFlow('R12', 'R03', 'assault',
+          `เมืองที่ <b>${icon('chainBroken')} ถูกตัดขาด</b> ได้ผลผลิตครึ่งเดียว เกณฑ์ทหารไม่ได้ ความไม่สงบเพิ่มทุกฤดู และหน้าหนาวทหารอดตาย 15%
+            <br>บุก ${rn('R03')} จาก ${rn('R12')} ด้วย ${tn('assault')} (ศัตรูปักหลัก ซึ่งไม่ได้ชนะทางโหมตี และเรามีทหารมากกว่าเกือบสามเท่า)`),
+      },
+      {
+        title: 'สายเสบียงกลับมาแล้ว', next: true,
+        view: () => ({
+          target: '.res-food',
+          text: `${rn('R12')} ต่อกลับเมืองหลวงได้แล้ว และ ${rn('R03')} ก็ให้ผลผลิตด้วย เสบียงสุทธิตอนนี้ <b>${incomeOf(G.player).food >= 0 ? '+' : ''}${incomeOf(G.player).food}</b> ต่อฤดู
+            <br>ใบไม้ร่วงผลผลิตดีที่สุดของปี ต้องสะสมไว้ใช้ตอนหน้าหนาว`,
+        }),
+      },
+      {
+        title: 'เข้าสู่เหมันต์', done: () => G.turn >= 4,
+        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
+      },
+      {
+        title: 'ตลาดมืด', done: () => F(G.player).blackMarketUsed,
+        view: () => (UI.sel || UI.form
+          ? { target: '[data-cmd="deselect"], [data-cmd="form-cancel"]', text: 'ปิดแผงเมืองก่อน (กดปุ่ม × หรือยกเลิก) เพื่อกลับไปที่คำสั่งระดับอาณาจักร' }
+          : { target: '[data-cmd="market"]', text: `เหมันต์มาแล้ว เสบียงสุทธิฤดูนี้ <b>${incomeOf(G.player).food}</b> ตลาดมืดเปิดเฉพาะหน้าหนาว ซื้อเสบียงด้วยทองได้ฤดูละครั้ง และ<b>ไม่ใช้แต้ม</b> กด <b>ตลาดมืด</b>` }),
+      },
+      {
+        title: 'จบบทที่ 4', finish: true,
+        view: () => ({
+          target: null,
+          text: `เคล็ดลับเอาตัวรอดหน้าหนาว:
+            <ul><li>สะสมเสบียงตอนคิมหันต์และใบไม้ร่วง ซึ่งผลผลิตสูง</li><li>รักษาสายเสบียง: เมืองที่ถูกตัดขาดผลผลิตครึ่งเดียว และหน้าหนาวทหารอดตาย</li>
+            <li>ทหารยิ่งมากยิ่งกินเสบียงมาก อย่าเกณฑ์ทหารก่อนหน้าหนาวถ้าเลี้ยงไม่ไหว</li><li>ตลาดมืดช่วยได้ฤดูละครั้งตอนเหมันต์</li>
+            <li>ฝั่งเราก็ตัดสายเสบียงศัตรูได้ ยึดเมืองที่เป็นทางผ่านกลับเมืองหลวงของเขา</li></ul>`,
+        }),
+      },
+    ],
+  },
+  {
+    id: 'throne', title: 'ชิงบัลลังก์', minutes: 5,
+    desc: 'ยึดนครบัลลังก์ แล้วรักษาไว้ขณะที่ตระกูลอื่นรุม',
+    fixedRng: true,
+    setup() {
+      Object.assign(R('R03'), { troops: 700 });
+      Object.assign(R('R07'), { troops: 420 });
+      F(G.player).food = 220;
+      revealIntel(G.player, 'R07', 4);
+      G.lesson.attacks = [{ turn: 2, by: 'kalawari', from: 'R07', to: THRONE_ID, n: 400, tactic: 'assault' }];
+    },
+    steps: [
+      {
+        title: 'นครบัลลังก์', next: true,
+        view: () => ({
+          target: `city:${THRONE_ID}`,
+          text: `ครอง ${rn(THRONE_ID)} ให้ได้ <b>${META.throneWinSeasons} ฤดูติดกัน</b> เพื่อชนะ เมืองนี้มีองครักษ์หลวงเฝ้า กำแพง 2 ระดับ และได้โบนัสป้องกันพิเศษ
+            <br>คุณรวมทัพ 700 นายไว้ที่ ${rn('R03')} แล้ว`,
+        }),
+      },
+      {
+        title: 'บุกนครบัลลังก์', require: { tactic: 'assault' }, done: () => R(THRONE_ID).owner === G.player,
+        view: () => attackFlow('R03', THRONE_ID, 'assault',
+          `องครักษ์หลวง<b>ปักหลักเสมอ</b> ถ้าอยากได้เมืองต้องใช้ ${tn('assault')} ส่งทหารเกือบทั้งหมด`),
+      },
+      {
+        title: 'ยึดบัลลังก์ได้!', next: true,
+        view: () => ({
+          target: `city:${THRONE_ID}`,
+          text: `ตอนนี้คุณเป็นผู้ครองนครบัลลังก์ การนับฤดูจะเริ่มเมื่อจบฤดูนี้
+            <ul><li>ได้อิทธิพลเพิ่มทุกฤดู และออก<b>พระราชโองการ</b>ได้</li><li>แต่ตระกูลอื่นจะ<b>ร่วมมือกันรุม</b>ผู้ครองบัลลังก์ ยิ่งใกล้ชนะยิ่งถูกรุมหนัก</li></ul>`,
+        }),
+      },
+      {
+        title: 'ฤดูแรกบนบัลลังก์', done: () => G.turn >= 2,
+        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
+      },
+      {
+        title: 'กาฬวารีจะบุก', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => R(THRONE_ID).defenseStance === 'ambush',
+        view: () => (UI.sel !== THRONE_ID
+          ? { target: `city:${THRONE_ID}`, text: `ครองแล้ว ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู สายลับรายงานว่ากาฬวารีจะ<b>${TAC.attack.assault.name}</b> 400 นายจาก ${rn('R07')} แตะ ${rn(THRONE_ID)}` }
+          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `ตั้ง ${tn('ambush')} ซึ่งชนะทางโหมตี` }),
+      },
+      {
+        title: 'พระราชโองการ', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => F(G.player).decreeCooldown > 0,
+        view: () => (UI.sel || UI.form
+          ? { target: '[data-cmd="deselect"], [data-cmd="form-cancel"]', text: 'พระราชโองการอยู่ในคำสั่งระดับอาณาจักร ปิดแผงเมืองก่อน (กดปุ่ม ×)' }
+          : { target: '[data-cmd="decree"][data-d="royalLevy"]', text: `ผู้ครองบัลลังก์ออกโองการได้ปีละครั้ง กด <b>ระดมพลหลวง</b> เพื่อเพิ่มทหาร ${ADV.royalDecrees.list.royalLevy.troopsGain} นายที่นครบัลลังก์ (ใช้เสบียง ${ADV.royalDecrees.list.royalLevy.foodCost})` }),
+      },
+      {
+        title: 'รับศึกบนบัลลังก์', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => G.turn >= 3,
+        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
+      },
+      {
+        title: 'บัลลังก์ยังมั่นคง', next: true, skipIf: () => G.turn < 3,
+        view: () => ({
+          target: `city:${THRONE_ID}`,
+          text: R(THRONE_ID).owner === G.player
+            ? `ต้านกาฬวารีได้ และครองบัลลังก์แล้ว <b>${G.throneHoldSeasons}/${META.throneWinSeasons}</b> ฤดู ในเกมจริงต้องรักษาต่อให้ครบ`
+            : `เสียนครบัลลังก์ไปแล้ว การนับฤดูจะเริ่มใหม่เมื่อเปลี่ยนมือ`,
+        }),
+      },
+      {
+        title: 'จบบทที่ 5', finish: true,
+        view: () => ({
+          target: null,
+          text: `ก่อนชิงบัลลังก์ในเกมจริง:
+            <ul><li>รวมทัพให้ใหญ่ไว้ที่เมืองติดนครบัลลังก์ก่อน เพราะยึดแล้วต้องรับศึกทันที</li><li>เมืองที่เพิ่งยึดได้ ย้ายทหารออกไม่ได้ในฤดูนั้น แต่ย้ายเข้ามาเสริมได้ตั้งแต่ฤดูถัดไป</li>
+            <li>อย่าลืมเมืองหลังบ้าน ระหว่างที่ทุกคนรุมบัลลังก์ อาจมีคนแอบตีเมืองหลวงของคุณ</li><li>ผู้ทรงธรรม (ชื่อเสียง +40) ถูกรุมน้อยลง 25%</li></ul>
+            คุณผ่านโรงเรียนนายทัพครบทุกบทแล้ว ขอให้ได้ครองบัลลังก์ในเกมจริง!`,
+        }),
+      },
+    ],
+  },
 ];
 
 const Tutorial = {
@@ -227,7 +444,8 @@ const Tutorial = {
   // ข้ามขั้นที่ทำสำเร็จแล้วอัตโนมัติ
   sync() {
     const steps = Tutorial.lesson.steps;
-    for (let st = steps[Tutorial.step]; st && st.done && st.done() && Tutorial.step < steps.length - 1; st = steps[Tutorial.step]) {
+    const passed = st => (st.done && st.done()) || (st.skipIf && st.skipIf());
+    for (let st = steps[Tutorial.step]; st && passed(st) && Tutorial.step < steps.length - 1; st = steps[Tutorial.step]) {
       Tutorial.step++; Tutorial._focused = null;
     }
     if (steps[Tutorial.step].finish) Tutorial.markDone(Tutorial.lesson.id);

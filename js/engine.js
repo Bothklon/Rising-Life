@@ -1322,6 +1322,16 @@ function phaseStartSeason() {
 }
 function seasonIcon() { return { spring: '🌱', summer: '☀', autumn: '🍂', winter: '❄' }[season().id]; }
 
+// บทเรียน: ศัตรูบุกตามบทที่เขียนไว้ใน G.lesson.attacks = [{ turn, by, from, to, n, tactic }]
+// ใช้สูตรการรบจริง (resolveAttack) แต่ข้ามการคิดแต้มของ AI · ข้ามถ้าสถานการณ์เปลี่ยนไปจนบุกไม่ได้
+function lessonAttacks() {
+  (G.lesson.attacks || []).filter(a => a.turn === G.turn).forEach(a => {
+    const from = R(a.from), to = R(a.to);
+    if (from.owner !== a.by || to.owner === a.by || from.troops < 2 || !REGION[a.from].neighbors.includes(a.to)) return;
+    resolveAttack(a.by, a.from, a.to, Math.min(a.n, from.troops - 1), a.tactic);
+  });
+}
+
 // กด "จบฤดู": Phase 3 → 4 → 5 → 6 → 1 (ของฤดูถัดไป)
 function endSeason() {
   if (G.over) return;
@@ -1329,6 +1339,7 @@ function endSeason() {
   G.pendingOffers = []; // ข้อเสนอเก่าที่ไม่ได้ตอบถือว่าหมดอายุ
   // บทเรียนแช่แข็งตระกูลอื่นไว้ เพื่อให้ทุกคนเจอสถานการณ์เดียวกัน
   if (!(G.lesson && G.lesson.freezeAI)) shuffle(aliveMain().filter(id => id !== G.player)).forEach(id => { if (F(id).alive && !G.over) aiTakeTurn(id); });
+  else lessonAttacks();
   phaseEconomy();
   phaseUnrest();
   if (!phaseThroneAndAdvance()) return;

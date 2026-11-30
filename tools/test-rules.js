@@ -575,6 +575,65 @@ test('บทที่ 2 ศิลปะการรบ: โหมตี 300 ใ�
   const c = A.Cmd.attack('asawar', 'R02', 'R14', A.R('R02').troops - 1, 'siege').report;
   assert.ok(c.raid && !c.captured && A.R('R14').owner === 'ploengsuriya', 'ล้อมได้แค่เผาเสบียง');
 });
+const lessonGame = () => {
+  const ctx = { console, Math, JSON, Object, Array, Set, localStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(src + ';this.api = { newGame, endSeason, Cmd, R, F, Rng, incomeOf, updateSupplyLines, get G() { return G; } };', ctx);
+  const A = ctx.api;
+  A.newGame('asawar', 'easy');
+  A.G.tutorial = true; A.G.lesson = { freezeAI: true, noEvents: true };
+  A.Rng.random = () => 0.5;
+  return A;
+};
+test('บทที่ 3 ตั้งรับ: ซุ่มต้านโหมตีได้ (ปักหลักแตก) → เสริมทัพแล้วปักหลักต้านตีโอบได้ (ซุ่มแตก)', () => {
+  const play = (s1, s2) => {
+    const A = lessonGame();
+    Object.assign(A.R('R03'), { troops: 300, wall: 1 });
+    Object.assign(A.R('R12'), { owner: 'silathan', troops: 400, wall: 0 });
+    Object.assign(A.R('R14'), { owner: 'ploengsuriya', troops: 510, wall: 1 });
+    A.G.lesson.attacks = [{ turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 340, tactic: 'assault' }, { turn: 2, by: 'ploengsuriya', from: 'R14', to: 'R03', n: 450, tactic: 'flank' }];
+    A.Cmd.setStance('asawar', 'R03', s1); A.endSeason();
+    const r1 = A.R('R03').owner === 'asawar';
+    if (!s2) return r1;
+    A.Cmd.move('asawar', 'R02', 'R03', A.R('R02').troops - 1); A.Cmd.setStance('asawar', 'R03', s2); A.endSeason();
+    return A.R('R03').owner === 'asawar';
+  };
+  assert.ok(play('ambush'), 'ซุ่มต้านโหมตี');
+  assert.ok(!play('hold'), 'ปักหลักต้านโหมตีไม่อยู่');
+  assert.ok(play('ambush', 'hold'), 'ปักหลักต้านตีโอบ');
+  assert.ok(!play('ambush', 'ambush'), 'ซุ่มต้านตีโอบไม่อยู่');
+});
+test('บทที่ 4 เหมันต์: ยึดที่ราบสายลมคืนแล้วหายตัดขาด เสบียงพอผ่านหน้าหนาว (ไม่ยึดคืนจะอดอยาก)', () => {
+  const play = retake => {
+    const A = lessonGame();
+    A.G.turn = 3;
+    Object.assign(A.R('R02'), { troops: 150 });
+    Object.assign(A.R('R03'), { owner: 'silathan', troops: 120, wall: 0, defenseStance: 'hold' });
+    Object.assign(A.R('R12'), { owner: 'asawar', troops: 320, wall: 0 });
+    A.F('asawar').food = 10; A.F('asawar').gold = 150; A.updateSupplyLines();
+    assert.ok(A.R('R12').isolated);
+    if (retake) { const r = A.Cmd.attack('asawar', 'R12', 'R03', A.R('R12').troops - 1, 'assault').report; assert.ok(r.captured && !A.R('R12').isolated); }
+    A.endSeason();
+    assert.strictEqual(A.G.turn, 4);
+    const winterNet = A.incomeOf('asawar').food;
+    return A.F('asawar').food + winterNet;
+  };
+  assert.ok(play(true) > 0, 'ยึดคืนแล้วเสบียงพอ');
+  assert.ok(play(false) < 0, 'ไม่ยึดคืนเสบียงหมดกลางหน้าหนาว');
+});
+test('บทที่ 5 ชิงบัลลังก์: โหมตียึดนครบัลลังก์ → ซุ่ม + ระดมพลหลวงต้านกาฬวารี ครอง 2/4', () => {
+  const A = lessonGame();
+  Object.assign(A.R('R03'), { troops: 700 }); Object.assign(A.R('R07'), { troops: 420 }); A.F('asawar').food = 220;
+  A.G.lesson.attacks = [{ turn: 2, by: 'kalawari', from: 'R07', to: 'R01', n: 400, tactic: 'assault' }];
+  assert.ok(A.Cmd.attack('asawar', 'R03', 'R01', 699, 'assault').report.captured);
+  A.endSeason();
+  assert.strictEqual(A.G.throneHoldSeasons, 1);
+  assert.ok(!A.Cmd.setStance('asawar', 'R01', 'ambush').error);
+  assert.ok(!A.Cmd.decree('asawar', 'royalLevy').error);
+  A.endSeason();
+  assert.strictEqual(A.R('R01').owner, 'asawar');
+  assert.strictEqual(A.G.throneHoldSeasons, 2);
+});
 test('เวอร์ชัน: version.json และเลขท้ายไฟล์ใน index.html ตรงกับ js/version.js', () => {
   const ctx = {};
   vm.createContext(ctx);
