@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
   <!-- หน้าเริ่มเกม -->
@@ -29,17 +30,25 @@
     </div>
   </section>
 
-  <!-- หน้าเกม -->
+  <!-- หน้าเกม: แผนที่เต็มจอ + HUD และแผงคำสั่งลอยทับ -->
   <section id="game" class="game hidden">
-    <header id="hud" class="hud"></header>
-    <div class="board">
-      <div class="map-area">
-        <svg id="map" viewBox="40 40 920 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="แผนที่อาณาจักรอัสดง"></svg>
-        <div id="pick-hint" class="pick-hint hidden"></div>
-      </div>
-      <aside id="panel" class="panel" aria-live="polite"></aside>
+    <div class="map-area">
+      <svg id="map" viewBox="40 40 920 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="แผนที่อาณาจักรอัสดง"></svg>
     </div>
-    <nav id="bar" class="bar" aria-label="คำสั่งหลัก"></nav>
+    <header id="hud" class="hud"></header>
+    <div id="hud-more" class="hud-more hidden"></div>
+    <div id="pick-hint" class="pick-hint hidden"></div>
+    <aside id="sheet" class="sheet" data-state="peek" aria-label="แผงคำสั่ง">
+      <div class="sheet-grip" id="sheet-grip">
+        <span class="grip-bar" aria-hidden="true"></span>
+        <div id="sheet-summary" class="sheet-summary"></div>
+      </div>
+      <div class="sheet-top"><span class="label" id="sheet-label">แผงคำสั่ง</span>
+        <button class="btn icon-btn" type="button" id="sheet-collapse" aria-label="พับแผงคำสั่ง"></button></div>
+      <div id="panel" class="panel" aria-live="polite"></div>
+      <div id="sheet-foot" class="sheet-foot"></div>
+    </aside>
+    <div id="sheet-open" class="sheet-open hidden"></div>
   </section>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
