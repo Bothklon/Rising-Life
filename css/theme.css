@@ -155,3 +155,147 @@ body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-
 .city .intel-0 .c-troops { fill: #E6DCC8; }
 #map.zoom-far .c-eye { display: none; }
 #map.zoom-far .c-iso { display: none; }
+
+/* =====================================================================
+   คัตซีนโรงละครกระดาษ (js/cutscene.js)
+   ชิ้นทุกชิ้นเป็น SVG ขอบตัดสีครีม เงาเป็นชิ้นสีเข้มโปร่งแสงเยื้องขวาล่าง — ไม่มี filter
+   แอนิเมชันใช้ transform/opacity เท่านั้น · .cs-static = โหมดลดการเคลื่อนไหว (กระโดดไปเฟรมสุดท้าย)
+   ===================================================================== */
+.cutscene {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+  padding: max(56px, env(safe-area-inset-top, 0px)) 12px max(16px, env(safe-area-inset-bottom, 0px));
+  background: rgba(10, 8, 6, .9); cursor: pointer; animation: cs-in .25s ease-out both;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.cutscene.hidden { display: none; }
+.cs-wrap { width: min(94vw, 680px, calc((100dvh - 190px) * 4 / 3)); display: flex; flex-direction: column; align-items: center; }
+.cs-stage { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 6px 8px 0 rgba(27, 20, 16, .55); }
+.cs-skip {
+  position: fixed; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); z-index: 2;
+  min-width: 76px; min-height: 44px; font-size: 15px; background: rgba(34, 28, 22, .85); border-color: #9e824c;
+}
+.cs-cap {
+  position: relative; margin-top: -22px; max-width: 92%; padding: 10px 26px 12px; text-align: center; color: #2E241B;
+  background: #E8D8B5; border: 2px solid #F6ECD3; box-shadow: 4px 5px 0 rgba(27, 20, 16, .55);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  animation: cs-cap-in .45s cubic-bezier(.2, .8, .3, 1.2) both; animation-delay: calc(var(--cs-dur, 3s) * .3);
+}
+.cs-cap b { display: block; font: 800 clamp(18px, 4.6vw, 26px)/1.3 var(--serif); }
+.cs-cap span { display: block; margin-top: 2px; font: 500 clamp(13px, 3.4vw, 15px)/1.45 var(--sans); color: #5A4A38; }
+.cs-cap.good b { color: #7A5600; }
+.cs-cap.bad b { color: #8E1F1A; }
+.cs-svg-t { font: 700 13px var(--serif); fill: #5A4A38; }
+
+/* จุดหมุน: ชิ้นที่หมุนรอบฐานของตัวเอง (พิกัด 0,0 ของกลุ่ม) */
+.cs-topple, .cs-fall, .cs-cross-l, .cs-cross-r, .cs-popup { transform-box: view-box; transform-origin: 0 0; }
+.cs-topple { transform-origin: 12px 0; }
+.cs-popup { transform-origin: 0 20px; }
+.cs-pool, .cs-pip, .cs-shard, .cs-confetti, .cs-scrap, .cs-flame, .cs-stamp, .cs-glow { transform-box: fill-box; transform-origin: center; }
+.cs-flame { transform-origin: 50% 100%; }
+.cs-tear-l { transform-box: fill-box; transform-origin: 100% 100%; }
+.cs-tear-r { transform-box: fill-box; transform-origin: 0 100%; }
+
+/* ม่าน */
+.cs-curtain-l.cs-open { transform: translateX(-172px); }
+.cs-curtain-r.cs-open { transform: translateX(172px); }
+.cs-curtain-l.cs-opening { animation: cs-open-l .9s ease-in-out .15s both; }
+.cs-curtain-r.cs-opening { animation: cs-open-r .9s ease-in-out .15s both; }
+@keyframes cs-open-l { to { transform: translateX(-172px); } }
+@keyframes cs-open-r { to { transform: translateX(172px); } }
+
+.cs-dim { opacity: 0; pointer-events: none; }
+.cs-flash { opacity: 0; }
+.cs-dimming .cs-dim { animation: cs-dim 2s ease-in 1.4s both; }
+.cs-dimming .cs-light { animation: cs-fade-out 1.6s ease-in 1.2s both; }
+.cs-dark .cs-dim { opacity: .35; animation: cs-dark .5s ease-in .95s both; }
+.cs-flashing .cs-flash { animation: cs-flash .8s linear .85s both; }
+@keyframes cs-dim { to { opacity: .62; } }
+@keyframes cs-dark { from { opacity: .35; } to { opacity: .72; } }
+@keyframes cs-flash { 0% { opacity: 0; } 15% { opacity: .95; } 35% { opacity: .1; } 55% { opacity: .7; } 100% { opacity: 0; } }
+
+/* 1) เปิดเกม */
+.cs-topple { animation: cs-topple .75s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes cs-topple { 0% { transform: rotate(0); } 30% { transform: rotate(-7deg); } 100% { transform: rotate(92deg); } }
+.cs-spill { animation: cs-spill .5s ease-out both; }
+@keyframes cs-spill { from { opacity: 0; transform: translateX(0); } to { opacity: 1; transform: translateX(22px); } }
+.cs-drop { animation: cs-drop .9s ease-in both; }
+@keyframes cs-drop {
+  0% { transform: translateY(-270px) rotate(-14deg); }
+  68% { transform: translateY(0) rotate(5deg); }
+  82% { transform: translateY(-14px) rotate(-2deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+.cs-pool { animation: cs-pool .4s ease-out both; }
+@keyframes cs-pool { from { opacity: 0; transform: scaleX(.2); } to { opacity: .3; transform: scaleX(1); } }
+.cs-rise { animation: cs-rise .7s cubic-bezier(.2, .8, .3, 1.15) both; }
+@keyframes cs-rise { from { transform: translateY(150px); } to { transform: translateY(0); } }
+
+/* 2) ยึดนครบัลลังก์ */
+.cs-popup { animation: cs-popup .5s cubic-bezier(.2, .8, .3, 1.3) both; }
+@keyframes cs-popup { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.cs-fade-in { animation: cs-fade-in .4s ease-out both; }
+@keyframes cs-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cs-fade-out { to { opacity: 0; } }
+.cs-plant { animation: cs-plant .6s ease-in both; }
+@keyframes cs-plant { 0% { transform: translateY(-230px); } 75% { transform: translateY(4px); } 100% { transform: translateY(0); } }
+.cs-pip { animation: cs-pip .35s cubic-bezier(.2, .8, .3, 1.4) both; }
+@keyframes cs-pip { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+
+/* 3) ชัยชนะ */
+.cs-cross-l { animation: cs-cross-l .55s cubic-bezier(.2, .8, .3, 1.3) both; }
+.cs-cross-r { animation: cs-cross-r .55s cubic-bezier(.2, .8, .3, 1.3) both; }
+@keyframes cs-cross-l { from { transform: rotate(0) scale(.6); opacity: 0; } to { transform: rotate(-36deg) scale(1); opacity: 1; } }
+@keyframes cs-cross-r { from { transform: rotate(0) scale(.6); opacity: 0; } to { transform: rotate(36deg) scale(1); opacity: 1; } }
+.cs-stamp { animation: cs-stamp .45s cubic-bezier(.5, 0, .7, 1.4) both; }
+@keyframes cs-stamp { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.cs-confetti { animation-name: cs-confetti; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes cs-confetti { from { transform: translateY(0) rotate(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(320px) rotate(600deg); opacity: 0; } }
+
+/* 4) พ่ายแพ้ */
+.cs-fall { animation: cs-fall 1.5s cubic-bezier(.6, 0, .9, .5) both; }
+@keyframes cs-fall { 0% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 45% { transform: rotate(5deg); } 100% { transform: rotate(84deg); } }
+.cs-scrap { animation: cs-scrap 1.9s ease-out both; }
+@keyframes cs-scrap {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  10% { opacity: 1; }
+  55% { transform: translate(var(--dx), var(--dy)) rotate(260deg); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.3), 130px) rotate(540deg); }
+}
+
+/* 5) ลอบสังหาร */
+.cs-flame path { animation: cs-flicker .26s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes cs-flicker { from { transform: scale(1, 1); } to { transform: scale(.9, 1.08); } }
+.cs-flame { animation: cs-snuff .22s ease-in both; animation-fill-mode: forwards; }
+@keyframes cs-snuff { from { transform: scale(1); opacity: 1; } to { transform: scale(.1, .3); opacity: 0; } }
+.cs-glow { animation: cs-fade-out .3s ease-in both; animation-fill-mode: forwards; }
+.cs-smoke { stroke-dasharray: 60; stroke-dashoffset: 60; opacity: 0; animation: cs-smoke 1.2s ease-out both; }
+@keyframes cs-smoke { 0% { opacity: 0; stroke-dashoffset: 60; } 20% { opacity: .9; } 100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-16px); } }
+.cs-slash { animation: cs-slash .8s cubic-bezier(.4, 0, .6, 1) both; }
+@keyframes cs-slash { from { transform: translateX(0); } to { transform: translateX(720px); } }
+
+/* 6) ทรยศ */
+.cs-tear-l { animation: cs-tear-l .6s cubic-bezier(.2, .7, .3, 1) both; }
+.cs-tear-r { animation: cs-tear-r .6s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes cs-tear-l { 0% { transform: none; } 20% { transform: translate(-3px, 0) rotate(1deg); } 100% { transform: translate(-48px, 12px) rotate(-10deg); } }
+@keyframes cs-tear-r { 0% { transform: none; } 20% { transform: translate(3px, 0) rotate(-1deg); } 100% { transform: translate(48px, 12px) rotate(9deg); } }
+
+/* 7) ตระกูลล่มสลาย */
+.cs-crack { stroke-dasharray: 100; stroke-dashoffset: 100; animation: cs-crack .55s ease-out both; }
+@keyframes cs-crack { to { stroke-dashoffset: 0; } }
+.cs-glyph-out { animation: cs-fade-out .3s ease-in both; animation-fill-mode: forwards; }
+.cs-shard { animation: cs-shard 1.2s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes cs-shard {
+  0% { transform: none; opacity: 1; }
+  15% { transform: translate(calc(var(--sx) * .15), -8px) rotate(calc(var(--r) * .15)); }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--sx), 280px) rotate(var(--r)); opacity: 0; }
+}
+
+@keyframes cs-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cs-cap-in { from { opacity: 0; transform: translateY(14px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+
+/* ลดการเคลื่อนไหว: แสดงเฟรมสุดท้ายนิ่ง ๆ (ตราที่ร้าวยังอยู่ ไม่ร่วงหาย) */
+.cs-static, .cs-static * { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+.cs-static .cs-shard, .cs-static .cs-glyph-out, .cs-static .cs-confetti, .cs-static .cs-scrap, .cs-static .cs-smoke { animation: none !important; }
+.cs-static .cs-confetti, .cs-static .cs-scrap, .cs-static .cs-smoke { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .cutscene { animation: none; } }
