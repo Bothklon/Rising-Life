@@ -3,7 +3,7 @@
 
 /* global ADV, REP, COUNCIL_ROLES, repTier, isolationIfLost, advisorActive, getVisibleRegionInfo, attackMult, matchupOf, TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
    aliveMain, rel, isAllied, alliesOf, isNeutral, attackTargets, battlePreview, wallCost, recruitGoldCost,
-   espionageCost, incomeOf, chance, rand, pick, clamp */
+   espionageCost, incomeOf, chance, rand, pick, clamp, abilityOf */
 
 // ---------------------------------------------------------------- สิ่งที่ AI มองเห็น (ผ่านหมอกเหมือนผู้เล่น)
 // AI อ่านข้อมูลเมืองของคนอื่นผ่าน getVisibleRegionInfo() เท่านั้น: ระดับ 1 ใช้ค่ากลางของช่วงทัพ ระดับ 0 ใช้ค่าเดาเฉลี่ย
@@ -111,10 +111,20 @@ function aiUpdateStances(id) {
   });
 }
 
+// มรกต: จ้างทหารรับจ้างเข้าเมืองชายแดนที่ถูกคุกคามหนักสุด (ไม่ใช้แต้ม) เมื่อทองพอจ่ายค่าจ้างต่อ
+function aiHireMercs(id) {
+  const a = abilityOf(id, 'mercenaries');
+  if (!a || F(id).gold < a.goldCost + a.upkeepGold * 2) return false;
+  const r = regionsOf(id).filter(x => aiIsBorder(id, x)).map(x => ({ x, gap: aiThreat(id, x) - x.troops }))
+    .filter(o => o.gap > -40).sort((p, q) => q.gap - p.gap)[0];
+  return !!r && !Cmd.hireMercs(id, r.x.id).error;
+}
+
 function aiTakeTurn(id) {
   const memo = { betrayRoll: {}, proposed: false };
   const d = diff();
   aiUpdateStances(id);
+  aiHireMercs(id);
   // 0) ฉุกเฉินหน้าหนาว (0 AP)
   if (season().id === 'winter') {
     const inc = incomeOf(id);
@@ -290,6 +300,12 @@ function aiIntrigue(id, rushTarget) {
   const rumorPartner = aliveMain().filter(o => o !== id && o !== target && !f.espionageTargetsUsed.includes(o))
     .sort((a, b) => (isAllied(target, b) - isAllied(target, a)) || rel(target, b) - rel(target, a))[0];
   const tail = [];
+  // เพลิงสุริยา: ยุยงกบฏไร้ธงที่เมืองติดชายแดนซึ่งทหารน้อย แล้วตามไปตีเมืองที่ว่าง
+  if (abilityOf(id, 'flaglessRevolt')) {
+    const soft = tRegions.filter(x => x.info.level >= 1 && REGION[x.r.id].neighbors.some(n => R(n).owner === id))
+      .sort((p, q) => (p.info.troopsEst || 999) - (q.info.troopsEst || 999))[0];
+    if (soft) tries.unshift(['inciteRevolt', { region: soft.r.id }]);
+  }
   if (hot) tail.push(['inciteRevolt', { region: hot.r.id }]);
   if (rumorPartner) tail.push(['spreadRumors', { faction: target, faction2: rumorPartner }]);
   if (chance(0.5)) tail.reverse();

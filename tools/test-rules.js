@@ -736,4 +736,71 @@ test('E15 ซื้อแผนที่ลับ: บุก R01 ไม่คิ
   assert.strictEqual(A.F('asawar').buffs.secretTunnel, 0);
 });
 
+console.log('ความสามารถเฉพาะตระกูล');
+test('มรกต จ้างทหารรับจ้าง: +100 ทันที 70 ทอง ไม่ใช้แต้ม ฤดูละครั้ง ตระกูลอื่นจ้างไม่ได้', () => {
+  const A = fresh('morakot');
+  const before = A.R('R09').troops, ap = A.G.ap, gold = A.F('morakot').gold;
+  assert.ok(!A.Cmd.hireMercs('morakot', 'R09').error);
+  assert.strictEqual(A.R('R09').troops, before + 100);
+  assert.strictEqual(A.F('morakot').gold, gold - 70);
+  assert.strictEqual(A.G.ap, ap, 'ไม่ใช้แต้ม');
+  assert.ok(A.Cmd.checkMercs('morakot', 'R08'), 'ฤดูละครั้ง');
+  const B = fresh('asawar');
+  assert.ok(B.Cmd.checkMercs('asawar', 'R03'));
+});
+test('มรกต ทหารรับจ้าง: ค่าจ้าง 20 ทอง/ฤดู และออกจากเมืองเมื่อครบ 3 ฤดู', () => {
+  const A = fresh('morakot');
+  const up0 = A.incomeOf('morakot').upGold;
+  A.Cmd.hireMercs('morakot', 'R09');
+  const inc = A.incomeOf('morakot');
+  assert.strictEqual(inc.upMerc, 20);
+  assert.strictEqual(inc.upGold, Math.round(up0 + 100 * 0.05 + 20));
+  A.R('R09').troops = 500;
+  A.phaseStartSeason(); A.phaseStartSeason();
+  assert.strictEqual(A.R('R09').mercTurns, 1);
+  A.phaseStartSeason();
+  assert.strictEqual(A.R('R09').mercTurns, 0);
+  assert.strictEqual(A.R('R09').troops, 400);
+  assert.strictEqual(A.incomeOf('morakot').upMerc, 0);
+});
+test('มรกต ทหารรับจ้าง: เมืองเปลี่ยนมือ สัญญาจบทันที', () => {
+  const A = fresh('morakot');
+  A.Cmd.hireMercs('morakot', 'R09');
+  A.R('R11').troops = 2000; A.G.factions.ploengsuriya.isPlayer = false; A.Rng.random = () => 0.5;
+  A.resolveAttack('ploengsuriya', 'R11', 'R09', 1900, 'assault');
+  assert.strictEqual(A.R('R09').owner, 'ploengsuriya');
+  assert.strictEqual(A.R('R09').mercs, 0);
+  assert.strictEqual(A.R('R09').mercTurns, 0);
+});
+const revoltGame = troops => {
+  const A = fresh('ploengsuriya');
+  A.Rng.random = () => 0.01; // ปลุกปั่นสำเร็จแน่นอน และผลสุ่มศึกต่ำสุดทั้งสองฝ่าย
+  A.R('R09').troops = troops; A.R('R09').unrest = 0;
+  const rel = A.rel('ploengsuriya', 'morakot');
+  const res = A.Cmd.espionage('ploengsuriya', 'inciteRevolt', { region: 'R09' });
+  return { A, res, rel };
+};
+test('เพลิงสุริยา กบฏไร้ธง: เมืองทหารน้อย ทหาร 15% แปรพักตร์ ม็อบยึดเมือง → ลอร์ดอิสระ ความสัมพันธ์ไม่เปลี่ยน', () => {
+  const { A, res, rel } = revoltGame(40);
+  assert.ok(res.success && res.revolt && res.revolt.won);
+  assert.strictEqual(res.revolt.defectors, 6);
+  assert.strictEqual(A.R('R09').owner, 'neutral_lord');
+  assert.strictEqual(A.rel('ploengsuriya', 'morakot'), rel);
+});
+test('เพลิงสุริยา กบฏไร้ธง: เมืองทหารมาก ม็อบถูกปราบ แต่กองทหารเสียทั้งคนแปรพักตร์และคนตาย', () => {
+  const { A, res } = revoltGame(300);
+  assert.ok(res.success && res.revolt && !res.revolt.won);
+  assert.strictEqual(A.R('R09').owner, 'morakot');
+  assert.strictEqual(A.R('R09').troops, 300 - 45 - res.revolt.loss);
+  assert.ok(res.revolt.loss > 0);
+});
+test('ตระกูลอื่นปลุกปั่นสำเร็จ: ไม่มีกบฏไร้ธง', () => {
+  const A = fresh('asawar');
+  A.Rng.random = () => 0.01;
+  A.R('R12').owner = 'silathan'; A.R('R12').troops = 60;
+  const res = A.Cmd.espionage('asawar', 'inciteRevolt', { region: 'R12' });
+  assert.ok(res.success && !res.revolt);
+  assert.strictEqual(A.R('R12').troops, 60);
+});
+
 console.log(`\nผ่าน ${passed} ข้อ`);

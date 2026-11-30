@@ -378,7 +378,7 @@ const DATA = {
     "espionageCostMult": 1,
     "scoutExtraTurns": 0
    },
-   "traitSummary": "รายได้ทอง +30% (เกณฑ์ทหารแพงขึ้น 10%)",
+   "traitSummary": "รายได้ทอง +30% · จ้างทหารรับจ้าง 100 นายเข้าเมืองไหนก็ได้ทันที (70 ทอง ไม่ใช้แต้ม ค่าจ้าง 20 ทอง/ฤดู อยู่ 3 ฤดู)",
    "ai": {
     "personality": "นายทุนเจ้าเล่ห์",
     "aggression": 0.3,
@@ -399,6 +399,16 @@ const DATA = {
      },
      "note": "หวงทหาร ถ้าทหารน้อยกว่าครึ่งของศัตรูมักชิงเผาเมืองถอย"
     }
+   },
+   "ability": {
+    "id": "mercenaries",
+    "name": "จ้างทหารรับจ้าง",
+    "troops": 100,
+    "goldCost": 70,
+    "upkeepGold": 20,
+    "contractSeasons": 3,
+    "apCost": 0,
+    "perSeason": 1
    }
   },
   {
@@ -425,7 +435,7 @@ const DATA = {
     "espionageCostMult": 0.8,
     "scoutExtraTurns": 0
    },
-   "traitSummary": "แผนลับสำเร็จ +20% ค่าใช้จ่ายแผนลับลด 20% และป้องกัน +10% (สาวกยอมสู้ตาย)",
+   "traitSummary": "แผนลับสำเร็จ +20% ถูกลง 20% · กบฏไร้ธง: ปลุกปั่นสำเร็จแล้วทหารศัตรู 15% แปรพักตร์ ลุกฮือตีเมืองทันที · ป้องกัน +10%",
    "ai": {
     "personality": "เงาแห่งแผนลับ",
     "aggression": 0.5,
@@ -446,6 +456,13 @@ const DATA = {
      },
      "note": "ไม่ชอบเผาเมืองถอย ยอมสู้ตาย"
     }
+   },
+   "ability": {
+    "id": "flaglessRevolt",
+    "name": "กบฏไร้ธง",
+    "defectRate": 0.15,
+    "mobBase": 25,
+    "mobPerUnrest": 0.5
    }
   }
  ],

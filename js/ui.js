@@ -4,7 +4,7 @@
 /* global ADV, REP, COUNCIL_ROLES, REP_TIER_NAME, repTier, advisorActive, freeScoutAvailable, getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
-   battlePreview, seaCost, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
+   battlePreview, seaCost, abilityOf, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
 
@@ -34,7 +34,7 @@ const fedge = id => THEME.edge[id] || '#4A443C';
 const TACTIC_ICON = { assault: 'sword', flank: 'bow', siege: 'camp', hold: 'shield', ambush: 'bolt', scorched: 'torch' };
 const TACTIC_SHORT = {
   assault: 'พลัง +15% เสียทหารมาก', flank: 'เสียทหารน้อย', siege: 'ไม่ยึดเมือง เผาเสบียง/ป้อม',
-  hold: 'ป้อม ×1.2 · ชนะทางตีโอบ', ambush: 'ชนะทางโหมตีและล้อม', scorched: 'ถอย 65% เผาเมืองทิ้ง',
+  hold: 'ป้อม ×1.5 · ได้เปรียบตีโอบ', ambush: 'ชนะทางโหมตีและล้อม', scorched: 'ถอย 65% กับดักไฟ ตีกลับ',
 };
 const TACTIC_DESC = {
   assault: 'โหมตีแตกหัก: พลังบุก +15% แต่เสียทหารเพิ่ม 30% · แพ้ทางซุ่มตีสวน (−20%) · หน้าหนาวเสียทหารเพิ่มอีก 15%',
@@ -818,7 +818,7 @@ const UI = {
     const taxErr = Cmd.checkTax(p), bmErr = Cmd.checkBlackMarket(p);
     return `<div class="rp-head">${emblem(p)}<div><h3>${FACTION[p].nameTh}</h3><div class="rp-sub">${esc(F(p).leaderName)} · ${FACTION[p].traitSummary}</div></div></div>
       <div class="stat-grid">
-        <div class="stat"><span>ทอง/ฤดู (หลังค่าทหาร)</span><b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> <small class="muted">${inc.grossGold}−${inc.upGold}</small></div>
+        <div class="stat"><span>ทอง/ฤดู (หลังค่าทหาร)</span><b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> <small class="muted">${inc.grossGold}−${inc.upGold}${inc.upMerc ? ` (ค่าจ้าง ${inc.upMerc})` : ''}</small></div>
         <div class="stat"><span>เสบียง/ฤดู</span><b class="${inc.food < 0 ? 'bad' : ''}">${inc.food >= 0 ? '+' : ''}${inc.food}</b> <small class="muted">${inc.grossFood}−${inc.upFood}</small></div>
       </div>
       ${Guide.goalCard()}
@@ -1407,7 +1407,7 @@ const UI = {
         <div class="stat"><span>เสบียง/ฤดูนี้</span><b>${v.level === 2 ? foodNow : '?'}</b> <small class="muted">(ฐาน ${st.baseFood})</small></div>
         <div class="stat"><span>พลังป้องกัน</span><b>${(() => { const dv = defenseView(rid, null, false, null); return dv.level === 2 ? dv.est : dv.level === 1 ? `~${dv.lo}${dv.hi ? `–${dv.hi}` : '+'}` : '?'; })()}</b></div>
         <div class="stat"><span>ความไม่สงบ</span><b>${isNeutral(r.owner) ? '—' : v.unrest == null ? '?' : r.unrest + '%'}</b>${isNeutral(r.owner) || v.unrest == null ? '' : `<div class="meter"><div style="width:${r.unrest}%;background:${unrestColor}"></div></div>`}</div>
-      </div>`;
+      </div>${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารรับจ้าง ${r.mercs} นาย · สัญญาเหลือ ${r.mercTurns} ฤดู</div>` : ''}`;
     if (own) html += UI.ownCommands(rid);
     else html += UI.enemyCommands(rid);
     panel.innerHTML = html;
@@ -1449,8 +1449,17 @@ const UI = {
         ${b('recruit', 'troops', `เกณฑ์ +${ACT.recruit.troopsGain}`, `${recruitGoldCost(p)} ทอง · ${ACT.recruit.foodCost} เสบียง`)}
         ${b('wall', 'wall', 'เสริมกำแพง', wc == null ? 'ระดับสูงสุดแล้ว' : `${wc} ทอง → ระดับ ${r.wall + 1}`)}
         ${b('feast', 'feast', 'จัดงานเลี้ยง', `${ACT.feast.goldCost} ทอง · ไม่สงบ ${ACT.feast.unrestDelta}`)}
+        ${UI.mercButton(rid)}
       </div>
       <div class="reason">${G.over ? '' : reasons.slice(0, 2).join(' · ')}</div>`;
+  },
+
+  // มรกต: จ้างทหารรับจ้าง (ไม่ใช้แต้ม ฤดูละครั้ง)
+  mercButton(rid) {
+    const a = abilityOf(G.player, 'mercenaries');
+    if (!a) return '';
+    const err = Cmd.checkMercs(G.player, rid);
+    return `<button class="btn" type="button" data-cmd="mercs" ${err || G.over ? 'disabled' : ''} title="${esc(err || `ค่าจ้าง ${a.upkeepGold} ทอง/ฤดู · อยู่ ${a.contractSeasons} ฤดูแล้วออก`)}">${icon('coin')} ทหารรับจ้าง +${a.troops}<small>${a.goldCost} ทอง · ไม่ใช้แต้ม</small></button>`;
   },
 
   enemyCommands(rid) {
@@ -1480,7 +1489,7 @@ const UI = {
     if (!isNeutral(r.owner)) {
       html += `<div class="h-sec">แผนลับต่อเมืองนี้</div><div class="cmd-grid">
         <button class="btn" type="button" data-cmd="plot" data-type="sabotageWall">${icon('hammer')} บ่อนทำลายกำแพง<small>${espionageCost(p, 'sabotageWall').gold} ทอง · ${Math.round(espionageChance(p, 'sabotageWall', r.owner) * 100)}%</small></button>
-        <button class="btn" type="button" data-cmd="plot" data-type="inciteRevolt">${icon('revolt')} ปลุกปั่นกบฏ<small>${espionageCost(p, 'inciteRevolt').gold} ทอง · ${Math.round(espionageChance(p, 'inciteRevolt', r.owner) * 100)}%</small></button>
+        <button class="btn" type="button" data-cmd="plot" data-type="inciteRevolt">${icon('revolt')} ปลุกปั่นกบฏ<small>${espionageCost(p, 'inciteRevolt').gold} ทอง · ${Math.round(espionageChance(p, 'inciteRevolt', r.owner) * 100)}%${abilityOf(p, 'flaglessRevolt') ? ' · กบฏไร้ธง' : ''}</small></button>
       </div>
       <button class="btn btn-sm btn-ghost btn-block" style="margin-top:8px" type="button" data-cmd="court">${icon('court')} เจรจากับ${factionName(r.owner)}</button>`;
     }
@@ -1506,6 +1515,7 @@ const UI = {
       case 'tax': UI.confirmTax(); break;
       case 'market': UI.blackMarket(); break;
       case 'plot': if (ds.type) UI.openIntrigue(ds.type, { region: ds.r || rid }); else UI.openIntrigue(); break;
+      case 'mercs': if (!UI.run(Cmd.hireMercs(G.player, rid)).error) FX.float(rid, `+${abilityOf(G.player, 'mercenaries').troops}`, 'gain'); break;
       case 'recruit': if (!UI.run(Cmd.recruit(G.player, rid)).error) FX.float(rid, `+${ACT.recruit.troopsGain}`, 'gain'); break;
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
@@ -1696,7 +1706,7 @@ const UI = {
       scout: ['eye', `เปิดดูแผนรับของเมืองเป้าหมาย ${ACT.espionage.scout.revealTurns} ฤดู`],
       burnGranary: ['torch', 'เสบียงเป้าหมายหาย 50%'],
       sabotageWall: ['hammer', 'กำแพงเมืองเป้าหมาย −1 จนถึงสิ้นฤดูหน้า และปักหลักหลังกำแพงไม่ได้ฤดูนี้'],
-      inciteRevolt: ['revolt', `ความไม่สงบเมืองเป้าหมาย +${ACT.espionage.inciteRevolt.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้`],
+      inciteRevolt: ['revolt', `ความไม่สงบเมืองเป้าหมาย +${ACT.espionage.inciteRevolt.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้${abilityOf(G.player, 'flaglessRevolt') ? ` · <b>กบฏไร้ธง</b>: ทหาร ${Math.round(abilityOf(G.player, 'flaglessRevolt').defectRate * 100)}% แปรพักตร์ ม็อบลุกฮือตีเมืองทันที ถ้าชนะ เมืองตกเป็นของฝ่ายอิสระ` : ''}`],
       spreadRumors: ['rumor', `ความสัมพันธ์ระหว่างสองตระกูลเป้าหมาย ${ACT.espionage.spreadRumors.relationDamage}`],
       assassinateAdvisor: ['council', 'ที่ปรึกษาเป้าหมายตาย ตำแหน่งว่างจนกว่าจะแต่งตั้งใหม่ (แม่ทัพตาย = พลังรบ −10%)'],
       assassinate: ['dagger', `ประมุขตาย: เป้าหมายอ่อนแอ ${META.leaderDeadDuration} ฤดู และทุกเมืองไม่สงบ +${ACT.espionage.assassinate.targetUnrestGainAll}`],

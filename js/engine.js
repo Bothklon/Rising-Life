@@ -32,6 +32,8 @@ ACT.espionage.assassinateAdvisor = { ...DATA.advancedSystems.council.assassinate
 const ESPIONAGE_TYPES = ['scout', 'burnGranary', 'sabotageWall', 'inciteRevolt', 'spreadRumors', 'assassinate', 'assassinateAdvisor'];
 
 const isNeutral = id => !FACTION[id];
+// ความสามารถเฉพาะตระกูล (DATA.factions[].ability) — มรกต: จ้างทหารรับจ้าง · เพลิงสุริยา: กบฏไร้ธง
+const abilityOf = (id, abilityId) => { const a = FACTION[id] && FACTION[id].ability; return a && (!abilityId || a.id === abilityId) ? a : null; };
 const factionName = id => (FACTION[id] ? FACTION[id].nameTh : NEUTRAL[id].nameTh);
 const shortName = id => (FACTION[id] ? FACTION[id].shortName : NEUTRAL[id].nameTh);
 const factionColor = id => (FACTION[id] ? FACTION[id].color : NEUTRAL[id].color);
@@ -116,7 +118,7 @@ function advisorVacant(id, role) { return !!id && !isNeutral(id) && F(id).counci
 
 // ค่าเริ่มต้นของตระกูลสำหรับระบบขั้นสูง (เกมใหม่และแปลงเซฟเก่า)
 function advFactionDefaults(id) {
-  return { capitalId: initialCapital(id), reputation: 0, council: newCouncil(), decreeCooldown: 0, brandedTurns: 0, freeScoutYear: 0 };
+  return { capitalId: initialCapital(id), reputation: 0, council: newCouncil(), decreeCooldown: 0, brandedTurns: 0, freeScoutYear: 0, mercsHiredTurn: 0 };
 }
 
 // ---------------------------------------------------------------- ข่าวกรอง 3 ระดับ: 0 = หมอกทึบ, 1 = ข่าวชายแดน, 2 = ข่าวชัด
@@ -158,7 +160,7 @@ function getVisibleRegionInfo(viewerId, regionId) {
 
 // ---------------------------------------------------------------- สร้างเกม
 // ฟิลด์ระบบแผนรบประจำเมือง และสถิติ (ใช้ทั้งเกมใหม่และแปลงเซฟเก่า)
-const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, cannotHoldTurns: 0 };
+const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, cannotHoldTurns: 0, mercs: 0, mercTurns: 0 };
 function tacticStateDefaults() {
   return {
     intel: {},           // intel[ผู้มอง][เมือง] = จำนวนฤดูที่สายลับยังส่องอยู่ (หมอกแยกของใครของมัน)
@@ -287,14 +289,17 @@ function incomeOf(id) {
   gold = (gold * (1 - f.goldIncomePenalty) + allies * 5) * aiMult;
   food *= aiMult;
   const troops = rs.reduce((t, r) => t + r.troops, 0);
-  const upGold = troops * 0.05;
+  // ค่าจ้างทหารรับจ้าง (มรกต) คิดตามสัญญาที่ยังเหลือ
+  const ma = abilityOf(id, 'mercenaries');
+  const upMerc = ma ? rs.reduce((t, r) => t + (r.mercTurns > 0 ? ma.upkeepGold * (r.mercs / ma.troops) : 0), 0) : 0;
+  const upGold = troops * 0.05 + upMerc;
   // ทหารที่ตั้งอยู่ในเมืองที่ถูกเผากินเสบียงเพิ่ม 1.5 เท่า
   const scorchedTroops = rs.reduce((t, r) => t + (r.scorchedTurns > 0 ? r.troops : 0), 0);
   const upFood = (troops + scorchedTroops * (TAC.defense.scorched.scorchedUpkeepMult - 1)) * 0.10 * s.foodUpkeepMult;
   const influence = Math.floor(2 + 0.5 * rs.length + (R(THRONE_ID).owner === id ? 5 : 0));
   return {
     grossGold: Math.round(gold), grossFood: Math.round(food), upGold: Math.round(upGold), upFood: Math.round(upFood),
-    gold: Math.round(gold - upGold), food: Math.round(food - upFood), influence, allies,
+    gold: Math.round(gold - upGold), food: Math.round(food - upFood), influence, allies, upMerc: Math.round(upMerc),
   };
 }
 
@@ -446,6 +451,7 @@ function setOwner(region, newOwner) {
 function resetRegionTactics(region) {
   region.defenseStance = 'hold';
   region.cannotHoldTurns = 0;
+  region.mercs = 0; region.mercTurns = 0; // ทหารรับจ้างไม่สู้ให้เจ้าของใหม่
 }
 
 function eliminateIfEmpty(id) {
@@ -696,6 +702,25 @@ const Cmd = {
     spendAP(id); F(id).gold -= recruitGoldCost(id); F(id).food -= c.foodCost;
     r.troops += c.troopsGain; r.unrest = clamp(r.unrest + c.unrestDelta, 0, 100);
     if (id === G.player) addLog(`🪖 เกณฑ์ทหาร ${c.troopsGain} นายที่ ${REGION[regionId].name}`);
+    return { ok: true };
+  },
+
+  // มรกต: จ้างทหารรับจ้าง เข้าเมืองไหนก็ได้ทันที ไม่ใช้แต้ม ฤดูละครั้ง
+  checkMercs(id, regionId) {
+    const a = abilityOf(id, 'mercenaries');
+    if (!a) return 'เฉพาะตระกูลที่มีสัญญาทหารรับจ้าง';
+    if (R(regionId).owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    if (F(id).mercsHiredTurn === G.turn) return 'จ้างไปแล้วในฤดูนี้';
+    if (F(id).gold < a.goldCost) return `ต้องใช้ ${a.goldCost} ทอง`;
+    return a.apCost ? needAP(id, a.apCost) : null;
+  },
+  hireMercs(id, regionId) {
+    const err = this.checkMercs(id, regionId); if (err) return { error: err };
+    const a = abilityOf(id, 'mercenaries'), r = R(regionId);
+    if (a.apCost) spendAP(id, a.apCost);
+    F(id).gold -= a.goldCost; F(id).mercsHiredTurn = G.turn;
+    r.troops += a.troops; r.mercs = (r.mercs || 0) + a.troops; r.mercTurns = a.contractSeasons;
+    addLog(`💰 ${factionName(id)}จ้างทหารรับจ้าง ${a.troops} นายเข้า ${REGION[regionId].name}`, id === G.player ? 'good' : '', [id]);
     return { ok: true };
   },
 
@@ -1002,6 +1027,8 @@ const Cmd = {
           res.detail = `ความไม่สงบที่${REGION[opts.region].name} +${c.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้`;
           addLog(isMe ? `📣 ปลุกปั่นชาว ${REGION[opts.region].name} ได้สำเร็จ` : `📣 มีผู้ปลุกปั่นราษฎรที่ ${REGION[opts.region].name}`,
             isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
+          if (abilityOf(id, 'flaglessRevolt')) res.revolt = flaglessRevolt(id, opts.region);
+          if (res.revolt) res.detail += ` · ${res.revolt.text}`;
           break;
         }
         case 'spreadRumors': {
@@ -1046,6 +1073,34 @@ const Cmd = {
     return res;
   },
 };
+
+// เพลิงสุริยา: กบฏไร้ธง — ทหารส่วนหนึ่งแปรพักตร์ไปรวมกับม็อบ แล้วลุกฮือตีกองทหารที่เหลือทันที
+// ไม่มีธงของผู้ยุยง: ถ้าม็อบชนะ เมืองตกเป็นของลอร์ดอิสระ และไม่นับเป็นการประกาศสงคราม (ความสัมพันธ์ไม่เปลี่ยน)
+function flaglessRevolt(instigator, rid) {
+  const a = abilityOf(instigator, 'flaglessRevolt'), r = R(rid), owner = r.owner;
+  const defectors = Math.min(r.troops - 1, Math.floor(r.troops * a.defectRate));
+  r.troops -= defectors;
+  const mob = defectors + a.mobBase + Math.round(r.unrest * a.mobPerUnrest);
+  const mp = mob * rand(...TAC.battleRoll);
+  const gp = r.troops * (1 + FACTION[owner].bonuses.defenseMultBonus - (leaderDead(owner) ? 0.1 : 0)) * rand(...TAC.battleRoll);
+  const out = { defectors, mob, won: mp > gp };
+  const name = REGION[rid].name;
+  if (out.won) {
+    const survivors = Math.max(1, Math.round(mob * (1 - clamp((gp / mp) * 0.65, 0.05, 0.70))));
+    setOwner(r, rid === THRONE_ID ? 'neutral_royal' : 'neutral_lord');
+    r.troops = survivors; r.unrest = 0;
+    out.text = `ทหาร ${defectors} นายแปรพักตร์ ม็อบ ${mob} คนยึด${name}ได้ เมืองตกเป็นของฝ่ายอิสระ`;
+    addLog(`🔥 กบฏไร้ธงที่ <b>${name}</b>: ทหาร${factionName(owner)} ${defectors} นายแปรพักตร์ ราษฎรยึดเมืองได้`, owner === G.player ? 'bad' : instigator === G.player ? 'good' : 'big', [owner, instigator]);
+    addChronicle(`กบฏไร้ธงขับไล่${factionName(owner)}ออกจาก${name}`);
+    eliminateIfEmpty(owner);
+  } else {
+    const loss = Math.min(r.troops - 1, Math.round(r.troops * clamp((mp / gp) * 0.65, 0.05, 0.75)));
+    r.troops -= loss; out.loss = loss;
+    out.text = `ทหาร ${defectors} นายแปรพักตร์ ม็อบถูกปราบแต่กองทหารเสียอีก ${loss} นาย`;
+    addLog(`🔥 กบฏไร้ธงที่ <b>${name}</b> ถูกปราบ ทหาร${factionName(owner)}แปรพักตร์ ${defectors} และเสียชีวิต ${loss} นาย`, owner === G.player ? 'warn' : instigator === G.player ? 'good' : '', [owner, instigator]);
+  }
+  return out;
+}
 
 // แผนลับที่ทำให้เมืองตั้งปักหลักไม่ได้ 1 ฤดู (ถ้าตั้งอยู่จะเปลี่ยนเป็นซุ่มตีสวน)
 function blockHold(r) {
@@ -1356,6 +1411,11 @@ function phaseStartSeason() {
     r.capturedThisTurn = false; r.goldBlockedThisTurn = false;
     if (r.wallSabotagedTurns > 0) r.wallSabotagedTurns--;
     ['scorchedTurns', 'fortBrokenTurns', 'cannotHoldTurns'].forEach(k => { if (r[k] > 0) r[k]--; });
+    if (r.mercTurns > 0 && --r.mercTurns === 0) {
+      const leave = Math.min(r.mercs, r.troops - 1);
+      r.troops -= leave; r.mercs = 0;
+      if (leave > 0) addLog(`💰 สัญญาทหารรับจ้างที่ ${REGION[rid].name} หมดลง ${leave} นายเก็บของออกจากเมือง`, r.owner === G.player ? 'warn' : '', [r.owner]);
+    }
   });
   // สายลับหมดเวลาทีละฤดู
   Object.values(G.intel).forEach(m => Object.keys(m).forEach(k => { if (--m[k] <= 0) delete m[k]; }));
