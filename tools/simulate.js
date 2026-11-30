@@ -13,6 +13,7 @@ const difficulty = process.argv[3] || 'normal';
 const tally = {}, reasons = {};
 const famineBy = {}, throneTakes = {}, maxHold = {}, finalScore = {};
 const tacTot = {}, stanceTot = {};
+const adv = { decrees: 0, advisorsKilled: 0, isolatedSeasons: 0 }, repTiers = { honor: 0, neutral: 0, dread: 0 };
 let turns = 0, captures = 0, betrayals = 0, assassinations = 0, rebellions = 0, starve = 0;
 for (let i = 0; i < N; i++) {
   const ctx = { console, Math, JSON, Object, Array, Set, localStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } };
@@ -38,6 +39,8 @@ for (let i = 0; i < N; i++) {
   for (const id of A.MAIN_IDS) finalScore[id] = (finalScore[id] || 0) + (A.G.factions[id].alive ? 1 : 0);
   Object.entries(A.G.tacticStats).forEach(([k, v]) => { tacTot[k] = tacTot[k] || { used: 0, won: 0 }; tacTot[k].used += v.used; tacTot[k].won += v.won; });
   Object.entries(A.G.stanceStats).forEach(([k, v]) => { stanceTot[k] = stanceTot[k] || { used: 0, held: 0 }; stanceTot[k].used += v.used; stanceTot[k].held += v.held; });
+  Object.keys(adv).forEach(k => { adv[k] += A.G.advStats[k]; });
+  A.MAIN_IDS.forEach(id => { if (A.G.factions[id].alive) { const v = A.G.factions[id].reputation; repTiers[v >= 40 ? 'honor' : v <= -40 ? 'dread' : 'neutral']++; } });
   const res = A.G.result;
   tally[res.winner || 'none'] = (tally[res.winner || 'none'] || 0) + 1;
   reasons[res.reason] = (reasons[res.reason] || 0) + 1;
@@ -57,6 +60,8 @@ console.log('famine by faction:', famineBy);
 console.log('throne captures:', throneTakes, 'hold-count log lines:', maxHold);
 console.log('survived to end:', finalScore);
 console.log(`avg turns ${avg(turns)} | per game: captures ${avg(captures)}, betrayals ${avg(betrayals)}, assassinations ${avg(assassinations)}, rebellions ${avg(rebellions)}, famine ${avg(starve)}`);
+console.log(`ระบบขั้นสูง ต่อเกม: พระราชโองการ ${avg(adv.decrees)} · ที่ปรึกษาถูกลอบสังหาร ${avg(adv.advisorsKilled)} · เมือง×ฤดูที่ถูกตัดขาด ${avg(adv.isolatedSeasons)}`);
+console.log('ชื่อเสียงตอนจบ (ตระกูลที่รอด):', repTiers);
 // สถิติแผนรบ: ถ้าแผนไหนถูกใช้หรือชนะเกิน 60–70% ให้กลับไปปรับตัวเลขใน docs/dusk_of_crowns_data.json
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '-');
 const tacUsed = Object.values(tacTot).reduce((t, v) => t + v.used, 0);

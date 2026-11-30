@@ -364,3 +364,13 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
 .crange { position: relative; height: 16px; border-radius: 8px; background: var(--shade); border: 1px solid var(--line-strong); overflow: hidden; }
 .crange-band { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(224, 82, 82, .75) 0 6px, rgba(142, 42, 34, .75) 6px 12px); }
 .crange-atk { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--gold-bright); box-shadow: 0 0 6px rgba(229, 184, 75, .9); }
+
+/* ชื่อเสียง / สภาที่ปรึกษา */
+.repbar { position: relative; display: flex; height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line-strong); }
+.repbar .zone { flex: 30; } .repbar .zone.neutral { flex: 40; }
+.repbar .dread { background: #5A1E1A; } .repbar .neutral { background: var(--surface-2); } .repbar .honor { background: #23452C; }
+.repbar i { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; background: var(--gold-bright); box-shadow: 0 0 6px rgba(229, 184, 75, .9); }
+.council { display: flex; flex-direction: column; gap: 6px; }
+.council-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.hud-item.res-rep.rep-honor .ic { color: var(--good); } .hud-item.res-rep.rep-dread .ic { color: var(--bad); } .hud-item.res-rep.rep-neutral .ic { color: var(--muted); }
+.tag.rep-honor { color: var(--good); border-color: var(--food); } .tag.rep-dread { color: var(--bad); border-color: var(--danger-line); }

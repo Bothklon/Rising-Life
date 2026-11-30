@@ -828,7 +828,8 @@ const DATA = {
        "type": "influence",
        "amount": 5
       }
-     ]
+     ],
+     "reputation": 5
     },
     {
      "id": "B",
@@ -852,7 +853,8 @@ const DATA = {
        "type": "allRelations",
        "amount": -5
       }
-     ]
+     ],
+     "reputation": -10
     }
    ]
   },
@@ -989,7 +991,8 @@ const DATA = {
        "factionId": "ploengsuriya",
        "amount": -15
       }
-     ]
+     ],
+     "reputation": -10
     },
     {
      "id": "B",
@@ -1012,7 +1015,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": -15
       }
-     ]
+     ],
+     "reputation": 10
     }
    ]
   },
@@ -1061,7 +1065,8 @@ const DATA = {
        "turns": 1,
        "amount": 0.1
       }
-     ]
+     ],
+     "reputation": -8
     }
    ]
   },
@@ -1155,7 +1160,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": 18
       }
-     ]
+     ],
+     "reputation": -5
     }
    ]
   },
@@ -1188,7 +1194,8 @@ const DATA = {
        "type": "influence",
        "amount": 8
       }
-     ]
+     ],
+     "reputation": 12
     },
     {
      "id": "B",
@@ -1200,7 +1207,8 @@ const DATA = {
        "type": "allRegionsUnrest",
        "amount": 22
       }
-     ]
+     ],
+     "reputation": -8
     }
    ]
   },
@@ -1236,7 +1244,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": 3
       }
-     ]
+     ],
+     "reputation": 10
     },
     {
      "id": "B",
@@ -1253,7 +1262,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": 5
       }
-     ]
+     ],
+     "reputation": -5
     }
    ]
   },
@@ -1284,7 +1294,8 @@ const DATA = {
        "type": "goldIncomePenaltyThisTurn",
        "percent": 0.2
       }
-     ]
+     ],
+     "reputation": 10
     },
     {
      "id": "B",
@@ -1300,7 +1311,8 @@ const DATA = {
        "type": "allRegionsUnrest",
        "amount": 15
       }
-     ]
+     ],
+     "reputation": -5
     }
    ]
   },
@@ -1334,7 +1346,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": -5
       }
-     ]
+     ],
+     "reputation": 5
     },
     {
      "id": "B",
@@ -1424,7 +1437,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": -30
       }
-     ]
+     ],
+     "reputation": 10
     },
     {
      "id": "B",
@@ -1456,7 +1470,8 @@ const DATA = {
         }
        ]
       }
-     ]
+     ],
+     "reputation": -8
     }
    ]
   },
@@ -1648,5 +1663,100 @@ const DATA = {
    }
   ],
   "fogTroopEstimate": 100
+ },
+ "advancedSystems": {
+  "supplyLines": {
+   "enabled": true,
+   "isolatedYieldMult": 0.5,
+   "isolatedUnrestPerSeason": -10,
+   "isolatedWinterAttrition": 0.15
+  },
+  "reputation": {
+   "min": -100,
+   "max": 100,
+   "honorThreshold": 40,
+   "dreadThreshold": -40,
+   "honor": {
+    "diplomacyBonus": 0.2,
+    "unrestRecovery": 5,
+    "coalitionReduction": 0.25
+   },
+   "dread": {
+    "enemyCasualtyBonus": 0.15,
+    "goldBonus": 0.15,
+    "diplomacyPenalty": -0.3,
+    "rebelRiskBonus": 0.1,
+    "rebelRiskUnrest": 50
+   },
+   "changes": {
+    "allianceKeptYear": 10,
+    "marriage": 5,
+    "tributeToAlly": 5,
+    "destructivePlot": -8,
+    "assassination": -15,
+    "scorchedEarth": -15,
+    "betrayal": -30
+   }
+  },
+  "royalDecrees": {
+   "cooldownSeasons": 4,
+   "apCost": 1,
+   "list": {
+    "imperialTax": {
+     "name": "โองการเก็บส่วยแผ่นดิน",
+     "goldGain": 150,
+     "relationAll": -15
+    },
+    "royalLevy": {
+     "name": "โองการระดมพลหลวง",
+     "troopsGain": 80,
+     "foodCost": 60
+    },
+    "brandTraitor": {
+     "name": "โองการตราหน้ากบฏ",
+     "duration": 2,
+     "atkBonusAgainst": 0.15,
+     "relationDrop": -20
+    }
+   }
+  },
+  "council": {
+   "recruitApCost": 1,
+   "recruitGoldCost": 80,
+   "recruitDelaySeasons": 1,
+   "roles": {
+    "general": {
+     "name": "แม่ทัพใหญ่",
+     "atkBonus": 0.1,
+     "tacticBonus": 0.05,
+     "vacantPenalty": -0.1
+    },
+    "treasurer": {
+     "name": "ขุนคลัง",
+     "goldBonus": 0.15,
+     "recruitDiscount": 0.1,
+     "vacantPenalty": -0.15
+    },
+    "spymaster": {
+     "name": "เจ้ากรมข่าวกรอง",
+     "spyBonus": 0.15,
+     "freeScoutsPerYear": 1,
+     "vacantSpyVuln": 0.15
+    }
+   },
+   "assassinate": {
+    "name": "ลอบสังหารที่ปรึกษา",
+    "goldCost": 90,
+    "baseChance": 0.4,
+    "failDetectChance": 0.6,
+    "failRelationPenalty": -40
+   }
+  },
+  "throneCoalition": {
+   "threatWeight": 50,
+   "infightReduction": 0.6,
+   "easyScale": 0.5,
+   "supplyCutBonus": 20
+  }
  }
 };

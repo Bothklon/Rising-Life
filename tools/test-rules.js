@@ -13,7 +13,8 @@ function fresh(player = 'asawar', difficulty = 'normal') {
   vm.runInContext(src + `
     ;this.api = { newGame, endSeason, Cmd, resolveEvent, eventChoiceEnabled, eventEligible, resolveAttack, incomeOf, phaseEconomy, phaseUnrest,
       phaseThroneAndAdvance, phaseStartSeason, checkGameOver, score, ranking, Rng, EVENT, DATA, F, R, rel, isAllied, alliesOf,
-      battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo, get G() { return G; } };`, ctx);
+      battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo, updateSupplyLines, repTier, addRep, attackMult,
+      isolationIfLost, espionageCost, get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty);
   return ctx.api;
 }
@@ -35,11 +36,13 @@ test('ความสัมพันธ์เริ่มต้นตามต�
 });
 
 console.log('คำสั่ง');
-test('มรกตเกณฑ์ทหาร 44 ทอง + 15 เสบียง ได้ 80 นาย unrest +10', () => {
+test('มรกตเกณฑ์ทหาร 44 ทอง (ขุนคลังลด 10% = 40) + 15 เสบียง ได้ 80 นาย unrest +10', () => {
   const A = fresh('morakot');
   const r = A.R('R09'); const t = r.troops;
   A.Cmd.recruit('morakot', 'R09');
-  assert.deepStrictEqual([A.F('morakot').gold, A.F('morakot').food, r.troops - t, r.unrest], [120 - 44, 105, 80, 10]);
+  assert.deepStrictEqual([A.F('morakot').gold, A.F('morakot').food, r.troops - t, r.unrest], [120 - Math.round(40 * 1.1 * 0.9), 105, 80, 10]);
+  A.G.factions.morakot.council.treasurer.status = 'vacant'; A.G.ap = 3;
+  assert.strictEqual(A.F('morakot').gold - (A.Cmd.recruit('morakot', 'R09'), A.F('morakot').gold), 44);
 });
 test('ศิลาธารเสริมกำแพงลด 25% (ระดับ 2→3 = 113)', () => {
   const A = fresh('silathan');
@@ -320,11 +323,145 @@ test('โหมดง่าย: AI ไม่ใช้แผนทิ้งเม
   assert.ok(A.Cmd.checkStance('morakot', 'R09', 'scorched'));
 });
 
+
+console.log('สายเสบียง');
+test('เมืองที่ต่อกลับเมืองหลวงไม่ได้ถูกตัดขาด: ผลผลิตครึ่งเดียว เกณฑ์ไม่ได้', () => {
+  const A = fresh();
+  A.R('R12').owner = 'asawar'; A.R('R03').owner = 'silathan';
+  A.updateSupplyLines();
+  assert.strictEqual(A.R('R12').isolated, true);
+  assert.strictEqual(A.R('R02').isolated, false);
+  assert.ok(A.Cmd.checkRecruit('asawar', 'R12'));
+  const inc = A.incomeOf('asawar');
+  assert.strictEqual(inc.grossFood, Math.round(30 + 50 * 0.5));
+});
+test('ถูกตัดขาด: ความไม่สงบ +10/ฤดู และหน้าหนาวทหารอดตาย 15%', () => {
+  const A = fresh();
+  A.R('R12').owner = 'asawar'; A.R('R12').troops = 200; A.R('R03').owner = 'silathan';
+  A.updateSupplyLines();
+  A.phaseUnrest();
+  assert.strictEqual(A.R('R12').unrest, 10);
+  A.G.turn = 4;
+  A.phaseEconomy();
+  assert.strictEqual(A.R('R12').troops, 200 - 30);
+});
+test('สายเสบียงเดินผ่านเมืองพันธมิตรได้', () => {
+  const A = fresh();
+  A.R('R12').owner = 'asawar'; A.R('R03').owner = 'silathan';
+  A.F('asawar').influence = 100;
+  A.Cmd.marriage('asawar', 'silathan');
+  assert.strictEqual(A.R('R12').isolated, false);
+});
+test('เมืองหลวงแตก: ย้ายไปเมืองที่ทหารมากที่สุด', () => {
+  const A = fresh();
+  A.R('R03').troops = 5000; A.G.factions.silathan.isPlayer = false;
+  A.R('R14').owner = 'silathan'; A.R('R14').troops = 9000;
+  A.Rng.random = () => 0.5;
+  A.Cmd.attack('silathan', 'R14', 'R02', 8000, 'assault');
+  assert.strictEqual(A.F('asawar').capitalId, 'R03');
+});
+test('AI ประเมินได้ว่ายึดเมืองไหนแล้วตัดสายเสบียงศัตรู', () => {
+  const A = fresh();
+  A.R('R12').owner = 'asawar';
+  A.updateSupplyLines();
+  assert.strictEqual(A.isolationIfLost('asawar', 'R03'), 1);
+});
+
+console.log('เกียรติยศ vs ทรราช');
+test('ทรยศ −30 · แผนลับสายทำลาย −8 · อภิเษก +5', () => {
+  const A = fresh();
+  A.F('asawar').influence = 100; A.F('asawar').gold = 500;
+  A.Cmd.marriage('asawar', 'ploengsuriya');
+  assert.strictEqual(A.F('asawar').reputation, 5);
+  A.Rng.random = () => 0.01; A.G.ap = 3;
+  A.Cmd.espionage('asawar', 'burnGranary', { faction: 'morakot' });
+  assert.strictEqual(A.F('asawar').reputation, -3);
+  A.R('R14').owner = 'asawar'; A.R('R14').troops = 500; A.G.ap = 3; A.Rng.random = () => 0.99;
+  A.Cmd.attack('asawar', 'R14', 'R11', 100, 'flank');
+  assert.strictEqual(A.F('asawar').reputation, -33);
+});
+test('เหตุการณ์ช่วยประชาชน: แจกเสบียงช่วงพายุหิมะ +12', () => {
+  const A = fresh();
+  A.G.currentEvent = { id: 'E09' };
+  A.resolveEvent(0);
+  assert.strictEqual(A.F('asawar').reputation, 12);
+});
+test('ผู้ทรงธรรมเจรจาง่ายขึ้น 20% · ทรราชยากขึ้น 30% และรีดภาษีได้ +15%', () => {
+  const A = fresh();
+  const base = A.Cmd.allianceChance('asawar', 'morakot');
+  A.F('asawar').reputation = 50;
+  assert.ok(Math.abs(A.Cmd.allianceChance('asawar', 'morakot') - Math.min(0.95, base + 0.2)) < 1e-9);
+  A.F('asawar').reputation = -50;
+  assert.ok(Math.abs(A.Cmd.allianceChance('asawar', 'morakot') - Math.max(0.05, base - 0.3)) < 1e-9);
+  assert.strictEqual(A.Cmd.taxAmount('asawar'), Math.round(55 * 1.15));
+});
+test('ผู้ทรงธรรม: ความไม่สงบลดเพิ่ม 5 ต่อฤดู', () => {
+  const A = fresh();
+  A.F('asawar').reputation = 60; A.R('R03').unrest = 30;
+  A.phaseUnrest();
+  assert.strictEqual(A.R('R03').unrest, 20);
+});
+
+console.log('พระราชโองการ');
+test('ใช้ได้เฉพาะผู้ครองนครบัลลังก์ คูลดาวน์ 4 ฤดู', () => {
+  const A = fresh();
+  assert.ok(A.Cmd.checkDecree('asawar', 'imperialTax'));
+  A.R('R01').owner = 'asawar';
+  const g = A.F('asawar').gold;
+  assert.ok(A.Cmd.decree('asawar', 'imperialTax').ok);
+  assert.strictEqual(A.F('asawar').gold, g + 150);
+  assert.strictEqual(A.rel('asawar', 'morakot'), -15);
+  A.G.ap = 3;
+  assert.ok(A.Cmd.checkDecree('asawar', 'royalLevy'));
+  for (let i = 0; i < 4; i++) A.phaseStartSeason();
+  assert.strictEqual(A.Cmd.checkDecree('asawar', 'royalLevy'), null);
+});
+test('ระดมพลหลวง +80 ทหาร (เสบียง 60) · ตราหน้ากบฏให้ทุกคนตีได้ +15%', () => {
+  const A = fresh();
+  A.R('R01').owner = 'asawar';
+  A.Cmd.decree('asawar', 'royalLevy');
+  assert.deepStrictEqual([A.R('R01').troops, A.F('asawar').food], [630, 60]);
+  A.F('asawar').decreeCooldown = 0; A.G.ap = 3;
+  const before = A.attackMult('morakot', false, 'silathan');
+  A.Cmd.decree('asawar', 'brandTraitor', { faction: 'silathan' });
+  assert.ok(Math.abs(A.attackMult('morakot', false, 'silathan') - before - 0.15) < 1e-9);
+  assert.strictEqual(A.F('silathan').brandedTurns, 2);
+});
+
+console.log('สภาที่ปรึกษา');
+test('ลอบสังหารแม่ทัพ: ตำแหน่งว่าง พลังรบจาก +10% เป็น −10%', () => {
+  const A = fresh('ploengsuriya');
+  A.F('ploengsuriya').gold = 500; A.Rng.random = () => 0.01;
+  const before = A.attackMult('asawar', false);
+  assert.ok(A.Cmd.espionage('ploengsuriya', 'assassinateAdvisor', { faction: 'asawar', role: 'general' }).success);
+  assert.strictEqual(A.F('asawar').council.general.status, 'vacant');
+  assert.ok(Math.abs(before - A.attackMult('asawar', false) - 0.2) < 1e-9);
+  assert.ok(A.F('ploengsuriya').reputation <= -15);
+});
+test('แต่งตั้งใหม่ 80 ทอง 1 แต้ม เริ่มงานฤดูหน้า', () => {
+  const A = fresh();
+  A.F('asawar').council.treasurer = { status: 'vacant', readyTurn: 0 };
+  const vacantGold = A.incomeOf('asawar').grossGold;
+  assert.strictEqual(vacantGold, Math.round(55 * 0.85));
+  assert.ok(A.Cmd.appointAdvisor('asawar', 'treasurer').ok);
+  assert.strictEqual(A.F('asawar').council.treasurer.status, 'pending');
+  A.G.turn++; A.phaseStartSeason();
+  assert.strictEqual(A.F('asawar').council.treasurer.status, 'active');
+});
+test('เจ้ากรมข่าวกรอง: สอดแนมฟรีปีละครั้ง', () => {
+  const A = fresh();
+  assert.strictEqual(A.espionageCost('asawar', 'scout').gold, 0);
+  A.Rng.random = () => 0.01;
+  A.Cmd.espionage('asawar', 'scout', { region: 'R05' });
+  assert.strictEqual(A.F('asawar').gold, 120);
+  assert.strictEqual(A.espionageCost('asawar', 'scout').gold, 30);
+});
+
 console.log('เศรษฐกิจ / ฤดูกาล');
-test('รายได้ใบไม้ผลิของอัศวาร = 55 ทอง − ค่าบำรุง 22.5', () => {
+test('รายได้ใบไม้ผลิของอัศวาร = 55 ทอง × ขุนคลัง 1.15 − ค่าบำรุง 22.5', () => {
   const A = fresh();
   const inc = A.incomeOf('asawar');
-  assert.strictEqual(inc.gold, Math.round(55 - 450 * 0.05));
+  assert.strictEqual(inc.gold, Math.round(55 * 1.15 - 450 * 0.05));
   assert.strictEqual(inc.food, Math.round(65 - 45));
   assert.strictEqual(inc.influence, 3);
 });

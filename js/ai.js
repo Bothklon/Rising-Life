@@ -1,7 +1,7 @@
 // AI ของตระกูลคอมพิวเตอร์ — ลำดับความสำคัญตามข้อ 8.2 ใน docs/RULES.md
 'use strict';
 
-/* global getVisibleRegionInfo, attackMult, matchupOf, TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
+/* global ADV, REP, COUNCIL_ROLES, repTier, isolationIfLost, advisorActive, getVisibleRegionInfo, attackMult, matchupOf, TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
    aliveMain, rel, isAllied, alliesOf, isNeutral, attackTargets, battlePreview, wallCost, recruitGoldCost,
    espionageCost, incomeOf, chance, rand, pick, clamp */
 
@@ -135,6 +135,28 @@ function aiAct(id, memo, d) {
   if (!mine.length) return false;
   const aggr = clamp(p.aggression * d.aiAggressionMult, 0, 1.5);
 
+  // 0.5) พระราชโองการ (เมื่อครองนครบัลลังก์)
+  if (R(THRONE_ID).owner === id && f.decreeCooldown === 0) {
+    const throne = R(THRONE_ID);
+    const D = ADV.royalDecrees.list;
+    let pick1 = null, opts = {};
+    if (aiThreat(id, throne) > throne.troops * 0.8 && f.food >= D.royalLevy.foodCost + 20) pick1 = 'royalLevy';
+    else if (f.gold < 120) pick1 = 'imperialTax';
+    else {
+      // ตราหน้าตระกูลที่คุกคามเราหนักที่สุด (ประเมินผ่านหมอก)
+      const foes = aliveMain().filter(o => o !== id && !isAllied(id, o) && F(o).brandedTurns === 0).map(o => ({
+        o, w: regionsOf(id).reduce((t, r) => t + REGION[r.id].neighbors.filter(n => R(n).owner === o).reduce((a, n) => a + seen(id, n).troopsEst, 0), 0),
+      })).sort((a, b) => b.w - a.w);
+      if (foes.length && foes[0].w > 0) { pick1 = 'brandTraitor'; opts = { faction: foes[0].o }; } else pick1 = 'imperialTax';
+    }
+    if (pick1 && !Cmd.decree(id, pick1, opts).error) return true;
+  }
+
+  // 0.6) แต่งตั้งที่ปรึกษาแทนตำแหน่งว่าง (แม่ทัพก่อน)
+  for (const role of ['general', 'treasurer', 'spymaster']) {
+    if (f.council[role].status === 'vacant' && f.gold >= ADV.council.recruitGoldCost + 40 && !Cmd.appointAdvisor(id, role).error) return true;
+  }
+
   // 1) ดับความวุ่นวาย
   if (f.gold >= ACT.feast.goldCost) {
     const hot = mine.filter(r => r.unrest >= 60).sort((a, b) => b.unrest - a.unrest)[0];
@@ -143,6 +165,12 @@ function aiAct(id, memo, d) {
 
   // 2+3) บุกโจมตี (รวมคะแนนรุมผู้ครองบัลลังก์)
   const rushTarget = G.throneHolder && G.throneHolder !== id && G.throneHoldSeasons >= 1 ? G.throneHolder : null;
+  // แรงต้านทั่วแผ่นดิน: ทันทีที่มีผู้ครองบัลลังก์ ตระกูลที่ไม่ใช่พันธมิตรหันมารุมผู้ครองและตีกันเองน้อยลง
+  const CO = ADV.throneCoalition;
+  const holder = G.throneHolder && G.throneHolder !== id && !isAllied(id, G.throneHolder) ? G.throneHolder : null;
+  let coScale = holder ? 1 : 0;
+  if (holder && G.difficulty === 'easy' && holder === G.player) coScale *= CO.easyScale;
+  if (holder && repTier(holder) === 'honor') coScale *= 1 - REP.honor.coalitionReduction;
   const options = [];
   mine.forEach(src => {
     if (src.capturedThisTurn || src.troops < 40) return;
@@ -166,8 +194,11 @@ function aiAct(id, memo, d) {
       const need = base / (0.6 + 0.6 * aggr);
       if (ratio < need) return;
       let s = Math.min(ratio, 3) * 40 + tr.baseGold;
-      if (rushTarget && tr.owner === rushTarget) s += 60;
-      if (rushTarget && t.target === THRONE_ID) s += 80;
+      if (holder && tr.owner === holder) {
+        s += CO.threatWeight * coScale;
+        if (t.target === THRONE_ID) s += (CO.threatWeight + 30) * coScale;
+        s += CO.supplyCutBonus * isolationIfLost(holder, t.target) * coScale; // ตัดสายเสบียงผู้ครองบัลลังก์
+      } else if (holder && !isNeutral(tr.owner)) s *= 1 - CO.infightReduction * coScale;
       if (t.target === THRONE_ID) s += 40;
       if (!isNeutral(tr.owner)) s -= rel(id, tr.owner) / 4;
       options.push({ from: src.id, to: t.target, send, s });
@@ -252,6 +283,8 @@ function aiIntrigue(id, rushTarget) {
   const walled = tRegions.filter(x => (x.info.wall || 0) >= 2).sort((a, b) => b.info.wall - a.info.wall)[0];
   if (walled) tries.push(['sabotageWall', { region: walled.r.id }]);
   if (f.gold >= 140) tries.push(['assassinate', { faction: target }]);
+  // เก็บแม่ทัพของศัตรูที่อยู่ติดกันก่อนเปิดศึกใหญ่
+  if (advisorActive(target, 'general') && f.gold >= ADV.council.assassinate.goldCost + 60 && (target === rushTarget || chance(0.2))) tries.unshift(['assassinateAdvisor', { faction: target, role: 'general' }]);
   // ปลุกปั่นเมืองที่รู้ว่าวุ่นวายที่สุด ถ้าไม่รู้ก็เลือกเมืองที่เห็นอยู่
   const hot = tRegions.filter(x => x.info.level >= 1).sort((a, b) => (b.info.unrest || 0) - (a.info.unrest || 0))[0];
   const rumorPartner = aliveMain().filter(o => o !== id && o !== target && !f.espionageTargetsUsed.includes(o))

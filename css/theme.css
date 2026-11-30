@@ -152,3 +152,4 @@ body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-
 .city .c-eye-t { font: 700 11px var(--sans); fill: #FFF8EA; text-anchor: start; }
 .city .intel-0 .c-troops { fill: #E6DCC8; }
 #map.zoom-far .c-eye { display: none; }
+#map.zoom-far .c-iso { display: none; }
