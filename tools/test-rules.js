@@ -36,7 +36,7 @@ test('ความสัมพันธ์เริ่มต้นตามต�
 });
 
 console.log('คำสั่ง');
-test('มรกตเกณฑ์ทหาร 44 ทอง (ขุนคลังลด 10% = 40) + 15 เสบียง ได้ 80 นาย unrest +10', () => {
+test('มรกตเกณฑ์ทหาร 44 ทอง (ผู้ดูแลพระคลังลด 10% = 40) + 15 เสบียง ได้ 80 นาย unrest +10', () => {
   const A = fresh('morakot');
   const r = A.R('R09'); const t = r.troops;
   A.Cmd.recruit('morakot', 'R09');
@@ -65,7 +65,7 @@ test('ตลาดมืดเปิดเฉพาะเหมันต์ แ�
   assert.strictEqual(A.G.ap, ap);
   assert.ok(A.Cmd.blackMarket('asawar').error);
 });
-test('ข้ามทะเลเสีย 20 ทอง (กาฬวารีฟรี)', () => {
+test('ข้ามทะเลเสีย 20 ทอง (วารีทมิฬฟรี)', () => {
   const A = fresh('ploengsuriya');
   A.Rng.random = () => 0.99; // ผู้บุกแพ้
   const g = A.F('ploengsuriya').gold;
@@ -86,7 +86,7 @@ test('เมืองที่เพิ่งยึดได้ บุก/ย้
   assert.ok(A.Cmd.checkAttack('asawar', 'R12', 'R04'));
   assert.ok(A.Cmd.checkMove('asawar', 'R12', 'R03'));
 });
-test('ปล้นทองเมื่อชนะ = baseGold × 1.5 (กาฬวารี ×3 + เสบียง 25)', () => {
+test('ปล้นทองเมื่อชนะ = baseGold × 1.5 (วารีทมิฬ ×3 + เสบียง 25)', () => {
   const A = fresh();
   A.R('R03').troops = 2000; A.Rng.random = () => 0.5;
   const g = A.F('asawar').gold;
@@ -258,13 +258,13 @@ test('สอดแนม: เห็นชัด 3 ฤดู และเมื�
   A.phaseStartSeason();
   assert.strictEqual(A.getIntelLevel('asawar', 'R05'), 0);
 });
-test('สอดแนมเมืองขุนนางอิสระได้ (เช่นนครบัลลังก์)', () => {
+test('สอดแนมเมืองลอร์ดอิสระได้ (เช่นนครบัลลังก์)', () => {
   const A = fresh();
   A.F('asawar').gold = 500; A.Rng.random = () => 0.01;
   assert.ok(A.Cmd.espionage('asawar', 'scout', { region: 'R01' }).success);
   assert.strictEqual(A.getVisibleRegionInfo('asawar', 'R01').troopsText, String(A.R('R01').troops));
 });
-test('กาฬวารีสอดแนมนานขึ้น 1 ฤดู', () => {
+test('วารีทมิฬสอดแนมนานขึ้น 1 ฤดู', () => {
   const A = fresh('kalawari');
   A.F('kalawari').gold = 500; A.Rng.random = () => 0.01;
   A.Cmd.espionage('kalawari', 'scout', { region: 'R04' });
@@ -451,7 +451,7 @@ test('แต่งตั้งใหม่ 80 ทอง 1 แต้ม เริ
   A.G.turn++; A.phaseStartSeason();
   assert.strictEqual(A.F('asawar').council.treasurer.status, 'active');
 });
-test('เจ้ากรมข่าวกรอง: สอดแนมฟรีปีละครั้ง', () => {
+test('หัวหน้าสายลับ: สอดแนมฟรีปีละครั้ง', () => {
   const A = fresh();
   assert.strictEqual(A.espionageCost('asawar', 'scout').gold, 0);
   A.Rng.random = () => 0.01;
@@ -461,7 +461,7 @@ test('เจ้ากรมข่าวกรอง: สอดแนมฟรี
 });
 
 console.log('เศรษฐกิจ / ฤดูกาล');
-test('รายได้ใบไม้ผลิของอัศวาร = 55 ทอง × ขุนคลัง 1.15 − ค่าบำรุง 22.5', () => {
+test('รายได้ใบไม้ผลิของอัศวาร = 55 ทอง × ผู้ดูแลพระคลัง 1.15 − ค่าบำรุง 22.5', () => {
   const A = fresh();
   const inc = A.incomeOf('asawar');
   assert.strictEqual(inc.gold, Math.round(55 * 1.15 - 450 * 0.05));
@@ -621,7 +621,7 @@ test('บทที่ 4 เหมันต์: ยึดที่ราบสา
   assert.ok(play(true) > 0, 'ยึดคืนแล้วเสบียงพอ');
   assert.ok(play(false) < 0, 'ไม่ยึดคืนเสบียงหมดกลางหน้าหนาว');
 });
-test('บทที่ 5 ชิงบัลลังก์: โหมตียึดนครบัลลังก์ → ซุ่ม + ระดมพลหลวงต้านกาฬวารี ครอง 2/4', () => {
+test('บทที่ 5 ชิงบัลลังก์: โหมตียึดนครบัลลังก์ → ซุ่ม + ระดมพลหลวงต้านวารีทมิฬ ครอง 2/4', () => {
   const A = lessonGame();
   Object.assign(A.R('R03'), { troops: 700 }); Object.assign(A.R('R07'), { troops: 420 }); A.F('asawar').food = 220;
   A.G.lesson.attacks = [{ turn: 2, by: 'kalawari', from: 'R07', to: 'R01', n: 400, tactic: 'assault' }];

@@ -51,7 +51,7 @@ const LESSONS = [
       },
       {
         title: 'เลือกเมือง', done: () => UI.sel === 'R03',
-        view: () => ({ target: 'city:R03', text: `แตะเมือง ${rn('R03')} บนแผนที่ นี่คือเมืองหน้าด่านของคุณ ติดกับ ${rn('R12')} และ ${rn('R14')} ของขุนนางอิสระ` }),
+        view: () => ({ target: 'city:R03', text: `แตะเมือง ${rn('R03')} บนแผนที่ นี่คือเมืองหน้าด่านของคุณ ติดกับ ${rn('R12')} และ ${rn('R14')} ของลอร์ดอิสระ` }),
       },
       {
         title: 'เกณฑ์ทหาร', done: () => R('R03').troops >= 280,
@@ -347,9 +347,9 @@ const LESSONS = [
         view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
       },
       {
-        title: 'กาฬวารีจะบุก', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => R(THRONE_ID).defenseStance === 'ambush',
+        title: 'วารีทมิฬจะบุก', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => R(THRONE_ID).defenseStance === 'ambush',
         view: () => (UI.sel !== THRONE_ID
-          ? { target: `city:${THRONE_ID}`, text: `ครองแล้ว ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู สายลับรายงานว่ากาฬวารีจะ<b>${TAC.attack.assault.name}</b> 400 นายจาก ${rn('R07')} แตะ ${rn(THRONE_ID)}` }
+          ? { target: `city:${THRONE_ID}`, text: `ครองแล้ว ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู สายลับรายงานว่าวารีทมิฬจะ<b>${TAC.attack.assault.name}</b> 400 นายจาก ${rn('R07')} แตะ ${rn(THRONE_ID)}` }
           : { target: '[data-cmd="stance"][data-s="ambush"]', text: `ตั้ง ${tn('ambush')} ซึ่งชนะทางโหมตี` }),
       },
       {
@@ -367,7 +367,7 @@ const LESSONS = [
         view: () => ({
           target: `city:${THRONE_ID}`,
           text: R(THRONE_ID).owner === G.player
-            ? `ต้านกาฬวารีได้ และครองบัลลังก์แล้ว <b>${G.throneHoldSeasons}/${META.throneWinSeasons}</b> ฤดู ในเกมจริงต้องรักษาต่อให้ครบ`
+            ? `ต้านวารีทมิฬได้ และครองบัลลังก์แล้ว <b>${G.throneHoldSeasons}/${META.throneWinSeasons}</b> ฤดู ในเกมจริงต้องรักษาต่อให้ครบ`
             : `เสียนครบัลลังก์ไปแล้ว การนับฤดูจะเริ่มใหม่เมื่อเปลี่ยนมือ`,
         }),
       },

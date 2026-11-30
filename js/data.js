@@ -20,7 +20,7 @@ const DATA = {
    "food": 120,
    "influence": 15
   },
-  "introLore": "กษัตริย์สุริยจักรที่ 4 สิ้นพระชนม์กลางเหมันต์อย่างเป็นปริศนาโดยไร้รัชทายาท ข่าวลือแพร่สะพัดว่าในจอกสุราหลวงมียาพิษ บัดนี้ห้าตระกูลใหญ่ต่างชักธงรบเพื่ออ้างสิทธิ์เหนือนครบัลลังก์ ก่อนที่เหมันต์ครั้งใหม่จะกลืนกินอาณาจักรอัสดง"
+  "introLore": "กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์กลางเหมันต์อย่างเป็นปริศนาโดยไร้รัชทายาท ข่าวลือแพร่สะพัดว่าในจอกสุราหลวงมียาพิษ บัดนี้ห้าตระกูลใหญ่ต่างชักธงรบเพื่ออ้างสิทธิ์เหนือนครบัลลังก์ ก่อนที่เหมันต์ครั้งใหม่จะกลืนกินอาณาจักรอัสดง"
  },
  "palette": {
   "parchmentBg": "#F2E6D0",
@@ -207,6 +207,7 @@ const DATA = {
   {
    "id": "asawar",
    "nameTh": "ตระกูลอัศวาร",
+   "nameEn": "House Aswar",
    "shortName": "อัศวาร",
    "emblemKey": "hawk",
    "motto": "ปีกของเราคือกำแพง",
@@ -253,10 +254,11 @@ const DATA = {
   {
    "id": "silathan",
    "nameTh": "ตระกูลศิลาธาร",
+   "nameEn": "House Stoneveil",
    "shortName": "ศิลาธาร",
    "emblemKey": "mountain",
    "motto": "ศิลาไม่เคยคุกเข่า",
-   "leaderName": "ท่านหญิงศิลา ศิลาธาร",
+   "leaderName": "เลดี้เซลีน ศิลาธาร",
    "lore": "ผู้คุมเหมืองเหล็กและด่านตะวันออก เกลียดความวุ่นวายและพร้อมปิดประตูรบยาว",
    "color": "#5C646B",
    "isPlayable": true,
@@ -298,11 +300,12 @@ const DATA = {
   },
   {
    "id": "kalawari",
-   "nameTh": "ตระกูลกาฬวารี",
-   "shortName": "กาฬวารี",
+   "nameTh": "ตระกูลวารีทมิฬ",
+   "nameEn": "House Blackwater",
+   "shortName": "วารีทมิฬ",
    "emblemKey": "anchor",
    "motto": "ทะเลรับทุกสิ่ง",
-   "leaderName": "กัปตันคชสาร กาฬวารี",
+   "leaderName": "กัปตันมอร์แกน วารีทมิฬ",
    "lore": "จ้าวสมุทรที่ถูกดูแคลนว่าเป็นโจรสลัด ต้องการยึดบัลลังก์เพื่อลบล้างคำสบประมาท",
    "color": "#1F4E78",
    "isPlayable": true,
@@ -345,10 +348,11 @@ const DATA = {
   {
    "id": "morakot",
    "nameTh": "ตระกูลมรกต",
+   "nameEn": "House Emerald",
    "shortName": "มรกต",
    "emblemKey": "serpent",
    "motto": "ทองคำพูดดังกว่าดาบ",
-   "leaderName": "ขุนคลังวิศุทธิ์ มรกต",
+   "leaderName": "มาสเตอร์ออเรล มรกต",
    "lore": "เจ้าหนี้ของอดีตกษัตริย์ มองว่าอาณาจักรนี้ตกเป็นของตนโดยสัญญาหนี้แล้ว",
    "color": "#2E7D4F",
    "isPlayable": true,
@@ -391,10 +395,11 @@ const DATA = {
   {
    "id": "ploengsuriya",
    "nameTh": "ตระกูลเพลิงสุริยา",
+   "nameEn": "House Sunflame",
    "shortName": "เพลิงสุริยา",
    "emblemKey": "flame",
    "motto": "เราเผาไหม้แต่ไม่มอดดับ",
-   "leaderName": "มหานักบวชอัคนี",
+   "leaderName": "ไฮพรีสต์อิกนิส",
    "lore": "ผู้นำลัทธิเพลิงนิรันดร์ เชื่อว่ากษัตริย์องค์ก่อนลบหลู่ศรัทธาจึงต้องล้างราชสำนักใหม่",
    "color": "#D97706",
    "isPlayable": true,
@@ -443,7 +448,7 @@ const DATA = {
   },
   "neutral_lord": {
    "id": "neutral_lord",
-   "nameTh": "ขุนนางอิสระ",
+   "nameTh": "ลอร์ดอิสระ",
    "color": "#A69683"
   }
  },
@@ -458,7 +463,7 @@ const DATA = {
    "a": "kalawari",
    "b": "morakot",
    "value": -30,
-   "reason": "กองเรือกาฬวารีเคยดักปล้นเรือขนทองคำของมรกต"
+   "reason": "กองเรือวารีทมิฬเคยดักปล้นเรือขนทองคำของมรกต"
   },
   {
    "a": "ploengsuriya",
@@ -1737,13 +1742,13 @@ const DATA = {
      "vacantPenalty": -0.1
     },
     "treasurer": {
-     "name": "ขุนคลัง",
+     "name": "ผู้ดูแลพระคลัง",
      "goldBonus": 0.15,
      "recruitDiscount": 0.1,
      "vacantPenalty": -0.15
     },
     "spymaster": {
-     "name": "เจ้ากรมข่าวกรอง",
+     "name": "หัวหน้าสายลับ",
      "spyBonus": 0.15,
      "freeScoutsPerYear": 1,
      "vacantSpyVuln": 0.15
