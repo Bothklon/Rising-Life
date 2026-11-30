@@ -1,0 +1,894 @@
+// กลไกเกมทั้งหมดตาม docs/RULES.md — ไม่แตะ DOM เพื่อให้ทดสอบด้วย Node ได้
+'use strict';
+
+/* global DATA */
+let G = null;
+
+const Rng = { random: Math.random };
+const rand = (a, b) => a + Rng.random() * (b - a);
+const chance = p => Rng.random() < p;
+const pick = arr => arr[Math.floor(Rng.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Rng.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+
+const META = DATA.meta;
+const ACT = DATA.actionsConfig;
+const FACTION = Object.fromEntries(DATA.factions.map(f => [f.id, f]));
+const MAIN_IDS = DATA.factions.map(f => f.id);
+const NEUTRAL = DATA.neutralFactions;
+const REGION = Object.fromEntries(DATA.regions.map(r => [r.id, r]));
+const REGION_IDS = DATA.regions.map(r => r.id);
+const THRONE_ID = DATA.regions.find(r => r.isThrone).id;
+const EVENT = Object.fromEntries(DATA.events.map(e => [e.id, e]));
+const ESPIONAGE_TYPES = ['burnGranary', 'sabotageWall', 'inciteRevolt', 'spreadRumors', 'assassinate'];
+
+const isNeutral = id => !FACTION[id];
+const factionName = id => (FACTION[id] ? FACTION[id].nameTh : NEUTRAL[id].nameTh);
+const shortName = id => (FACTION[id] ? FACTION[id].shortName : NEUTRAL[id].nameTh);
+const factionColor = id => (FACTION[id] ? FACTION[id].color : NEUTRAL[id].color);
+
+// ---------------------------------------------------------------- สร้างเกม
+function newGame(playerId, difficulty = 'normal') {
+  const factions = {};
+  DATA.factions.forEach(f => {
+    factions[f.id] = {
+      id: f.id, isPlayer: f.id === playerId, alive: true, eliminated: false,
+      gold: META.startingResources.gold, food: META.startingResources.food, influence: META.startingResources.influence,
+      leaderName: f.leaderName, leaderDeadTurns: 0,
+      taxLevyUsed: false, blackMarketUsed: false, espionageTargetsUsed: [], goldIncomePenalty: 0,
+      buffs: { assassinResist: 0, assassinResistAmount: 0, nextEspionageBonus: 0, betrayalPrep: 0, secretTunnel: 0 },
+      offerCooldown: 0, leadersLost: 0,
+    };
+  });
+  const regions = {};
+  DATA.regions.forEach(r => {
+    regions[r.id] = {
+      id: r.id, owner: r.initialOwner, troops: r.initialTroops, wall: r.wallLevel, unrest: 0,
+      baseGold: r.baseGold, capturedThisTurn: false, wallSabotagedTurns: 0, goldBlockedThisTurn: false,
+    };
+  });
+  const relations = {};
+  MAIN_IDS.forEach(a => MAIN_IDS.forEach(b => { if (a < b) relations[pairKey(a, b)] = 0; }));
+  DATA.initialRelations.forEach(r => { relations[pairKey(r.a, r.b)] = r.value; });
+
+  G = {
+    saveVersion: META.saveVersion, turn: 1, difficulty, player: playerId,
+    factions, regions, relations, alliances: {}, marriages: {},
+    throneHolder: null, throneHoldSeasons: 0,
+    ap: META.apPerTurn, pendingOffers: [], currentEvent: null,
+    recentEvents: [], usedOnceEvents: [],
+    seasonLog: [], log: [], chronicle: [], powerHistory: [],
+    over: false, result: null, stats: { battlesWon: 0, battlesLost: 0, plotsSucceeded: 0 },
+  };
+  recordPower(0);
+  addLog(`ปีที่ 1 ฤดูใบไม้ผลิ — ${META.introLore}`, 'big');
+  addChronicle(`${FACTION[playerId].leaderName} แห่ง${FACTION[playerId].nameTh} ประกาศอ้างสิทธิ์เหนือบัลลังก์`);
+  return G;
+}
+
+// ---------------------------------------------------------------- ตัวช่วยสถานะ
+const F = id => G.factions[id];
+const R = id => G.regions[id];
+const season = () => DATA.seasons[(G.turn - 1) % 4];
+const year = () => Math.floor((G.turn - 1) / 4) + 1;
+const diff = () => DATA.difficulties[G.difficulty];
+const regionsOf = id => REGION_IDS.filter(r => G.regions[r].owner === id).map(R);
+const troopsOf = id => regionsOf(id).reduce((s, r) => s + r.troops, 0);
+const aliveMain = () => MAIN_IDS.filter(id => G.factions[id].alive);
+const rel = (a, b) => (a === b ? 100 : isNeutral(a) || isNeutral(b) ? 0 : G.relations[pairKey(a, b)]);
+function addRel(a, b, d) {
+  if (a === b || isNeutral(a) || isNeutral(b)) return;
+  const k = pairKey(a, b);
+  G.relations[k] = clamp(Math.round(G.relations[k] + d), -100, 100);
+}
+const isAllied = (a, b) => a !== b && !!G.alliances[pairKey(a, b)];
+const alliesOf = id => aliveMain().filter(o => isAllied(id, o));
+const leaderDead = id => !isNeutral(id) && F(id).leaderDeadTurns > 0;
+
+function addLog(text, cls = '', involves = []) {
+  const entry = { text, cls, turn: G.turn };
+  G.log.unshift(entry);
+  if (G.log.length > 300) G.log.pop();
+  if (involves.includes(G.player) || cls === 'big') G.seasonLog.push(entry);
+}
+function addChronicle(text) { G.chronicle.push({ turn: G.turn, year: year(), season: season().nameTh, text }); }
+
+// ---------------------------------------------------------------- ราคา/ค่าต่าง ๆ
+function recruitGoldCost(id) { return Math.round(ACT.recruit.goldCost * FACTION[id].bonuses.recruitGoldMult); }
+function wallCost(id, region) {
+  const next = region.wall + 1;
+  if (next > ACT.upgradeWall.maxLevel) return null;
+  return Math.round(ACT.upgradeWall.costsByNextLevel[next] * FACTION[id].bonuses.wallCostMult);
+}
+function espionageCost(id, type) {
+  const c = ACT.espionage[type];
+  return { gold: Math.floor(c.goldCost * FACTION[id].bonuses.espionageCostMult), influence: c.influenceCost };
+}
+function espionageChance(actor, type, targetFaction) {
+  const c = ACT.espionage[type];
+  let p = c.baseChance + FACTION[actor].bonuses.espionageChanceBonus + F(actor).buffs.nextEspionageBonus;
+  if (type === 'assassinate' && targetFaction && F(targetFaction).buffs.assassinResist > 0) p -= F(targetFaction).buffs.assassinResistAmount;
+  return clamp(p, 0.05, 0.95);
+}
+
+// ---------------------------------------------------------------- เศรษฐกิจ
+function incomeOf(id) {
+  const f = F(id), fac = FACTION[id], s = season();
+  const isAI = !f.isPlayer;
+  const aiMult = isAI ? diff().aiIncomeMult : 1;
+  const rs = regionsOf(id);
+  let gold = 0, food = 0;
+  rs.forEach(r => {
+    const uf = 1 - r.unrest * 0.005;
+    if (!r.goldBlockedThisTurn) gold += r.baseGold * s.goldMult * uf * fac.bonuses.goldIncomeMult;
+    food += REGION[r.id].baseFood * s.foodMult * uf;
+  });
+  const allies = alliesOf(id).length;
+  gold = (gold * (1 - f.goldIncomePenalty) + allies * 5) * aiMult;
+  food *= aiMult;
+  const troops = rs.reduce((t, r) => t + r.troops, 0);
+  const upGold = troops * 0.05;
+  const upFood = troops * 0.10 * s.foodUpkeepMult;
+  const influence = Math.floor(2 + 0.5 * rs.length + (R(THRONE_ID).owner === id ? 5 : 0));
+  return {
+    grossGold: Math.round(gold), grossFood: Math.round(food), upGold: Math.round(upGold), upFood: Math.round(upFood),
+    gold: Math.round(gold - upGold), food: Math.round(food - upFood), influence, allies,
+  };
+}
+
+function desert(id, pct) {
+  let lost = 0;
+  regionsOf(id).forEach(r => {
+    const l = Math.min(r.troops - 1, Math.floor(r.troops * pct));
+    r.troops -= l; lost += l;
+    r.unrest = clamp(r.unrest + 10, 0, 100);
+  });
+  return lost;
+}
+
+// ---------------------------------------------------------------- เส้นทาง
+// เป้าหมายการบุกจากเมือง from: เพื่อนบ้านทางบก, ทางทะเล, และเมืองที่ไปถึงได้โดยเดินผ่านดินแดนพันธมิตร 1 เมือง
+function attackTargets(id, fromId) {
+  const out = [];
+  const seen = new Set();
+  const add = (target, via, sea) => {
+    if (seen.has(target)) return;
+    const owner = R(target).owner;
+    if (owner === id) return;
+    seen.add(target);
+    out.push({ target, via, sea, betrayal: isAllied(id, owner) });
+  };
+  REGION[fromId].neighbors.forEach(n => add(n, null, false));
+  REGION[fromId].seaNeighbors.forEach(n => add(n, null, true));
+  REGION[fromId].neighbors.forEach(n => {
+    const owner = R(n).owner;
+    if (!isAllied(id, owner)) return;
+    REGION[n].neighbors.forEach(m => {
+      if (m === fromId || seen.has(m)) return;
+      const o2 = R(m).owner;
+      if (o2 === id || o2 === owner) return;  // ห้ามบุกเมืองของพันธมิตรที่เราเดินผ่าน
+      add(m, n, false);
+    });
+  });
+  return out;
+}
+function moveTargets(id, fromId) {
+  const out = [];
+  REGION[fromId].neighbors.forEach(n => { if (R(n).owner === id) out.push({ target: n, sea: false }); });
+  REGION[fromId].seaNeighbors.forEach(n => { if (R(n).owner === id) out.push({ target: n, sea: true }); });
+  return out;
+}
+function seaCost(id, sea) { return sea && !FACTION[id].bonuses.freeSeaCrossing ? META.seaCrossingCost : 0; }
+
+// ---------------------------------------------------------------- การรบ
+function attackMult(attacker, betrayal) {
+  return 1 + FACTION[attacker].bonuses.attackMultBonus + (betrayal ? ACT.betrayal.attackBonus : 0) - (leaderDead(attacker) ? 0.1 : 0);
+}
+function effectiveWall(attacker, region) {
+  if (region.id === THRONE_ID && attacker && !isNeutral(attacker) && F(attacker).buffs.secretTunnel > 0) return 0;
+  return Math.max(0, region.wall - (region.wallSabotagedTurns > 0 ? 1 : 0));
+}
+function defenseMult(region, attacker, betrayal) {
+  const d = region.owner;
+  let m = 1.1 + 0.3 * effectiveWall(attacker, region) + (region.id === THRONE_ID ? 0.15 : 0);
+  if (!isNeutral(d)) {
+    m += FACTION[d].bonuses.defenseMultBonus;
+    if (leaderDead(d)) m -= 0.1;
+    if (betrayal && F(d).buffs.betrayalPrep > 0) m += 0.15;
+  }
+  return m;
+}
+function battlePreview(attacker, targetId, troops) {
+  const t = R(targetId);
+  const betrayal = isAllied(attacker, t.owner);
+  const atk = troops * attackMult(attacker, betrayal);
+  const def = t.troops * defenseMult(t, attacker, betrayal);
+  const ratio = def <= 0 ? Infinity : atk / def;
+  const verdict = ratio >= 1.35 ? 'strong' : ratio >= 1.05 ? 'edge' : ratio >= 0.8 ? 'even' : 'weak';
+  return { atk: Math.round(atk), def: Math.round(def), ratio, verdict, betrayal };
+}
+
+function betray(traitor, victim) {
+  const b = ACT.betrayal;
+  delete G.alliances[pairKey(traitor, victim)];
+  addRel(traitor, victim, b.victimRelationPenalty);
+  F(traitor).influence = Math.max(0, F(traitor).influence + b.influencePenalty);
+  aliveMain().forEach(o => { if (o !== traitor && o !== victim) addRel(traitor, o, b.globalRelationPenalty); });
+  addLog(`🗡 การทรยศ! ${factionName(traitor)} หักหลังพันธมิตร ${factionName(victim)} ทั่วแผ่นดินต่างประณาม`, 'big', [traitor, victim]);
+  addChronicle(`${factionName(traitor)} ทรยศ${factionName(victim)}`);
+}
+
+function setOwner(region, newOwner) {
+  const old = region.owner;
+  region.owner = newOwner;
+  if (region.id === THRONE_ID && old !== newOwner) { G.throneHoldSeasons = 0; G.throneHolder = isNeutral(newOwner) ? null : newOwner; }
+  return old;
+}
+
+function eliminateIfEmpty(id) {
+  if (isNeutral(id)) return;
+  const f = F(id);
+  if (f.alive && regionsOf(id).length === 0) {
+    f.alive = false; f.eliminated = true;
+    Object.keys(G.alliances).forEach(k => { if (k.split('|').includes(id)) delete G.alliances[k]; });
+    addLog(`☠ ${factionName(id)} ล่มสลาย! ธงของพวกเขาถูกเผาเป็นเถ้าธุลี`, 'big', [id]);
+    addChronicle(`${factionName(id)} ล่มสลาย`);
+  }
+}
+
+// คืนรายงานการรบเพื่อแสดงผล
+function resolveAttack(attacker, fromId, targetId, troops) {
+  const from = R(fromId), to = R(targetId);
+  const defender = to.owner;
+  troops = clamp(Math.floor(troops), 1, from.troops - 1);
+  const betrayal = isAllied(attacker, defender);
+  if (betrayal) betray(attacker, defender);
+  else if (!isNeutral(defender)) addRel(attacker, defender, -20);
+
+  const am = attackMult(attacker, betrayal);
+  const dm = defenseMult(to, attacker, betrayal);
+  if (to.id === THRONE_ID && F(attacker).buffs.secretTunnel > 0) {
+    F(attacker).buffs.secretTunnel = 0;
+    addLog(`🕳 ทัพ${factionName(attacker)} ลอบเข้าทางท่อระบายน้ำ กำแพงนครบัลลังก์ไร้ความหมาย`, 'big', [attacker]);
+  }
+  from.troops -= troops;
+  const report = { attacker, defender, fromId, targetId, sent: troops, defTroops: to.troops, betrayal, win: false, atkLoss: 0, defLoss: 0, plunderGold: 0, plunderFood: 0, returned: 0 };
+
+  if (to.troops <= 0) {
+    report.win = true;
+  } else {
+    const atkPower = troops * am * rand(0.8, 1.2);
+    const defPower = to.troops * dm * rand(0.8, 1.2);
+    report.atkPower = Math.round(atkPower); report.defPower = Math.round(defPower);
+    if (atkPower >= defPower) {
+      report.win = true;
+      report.atkLoss = Math.min(troops - 1, Math.round(troops * clamp((defPower / atkPower) * 0.65, 0.05, 0.70)));
+    } else {
+      const defRate = clamp((atkPower / defPower) * 0.65, 0.05, 0.75);
+      report.defLoss = Math.min(to.troops - 1, Math.round(to.troops * defRate));
+      to.troops -= report.defLoss;
+      report.returned = Math.round(troops * rand(0.10, 0.30));
+      report.atkLoss = troops - report.returned;
+      from.troops += report.returned;
+    }
+  }
+
+  if (report.win) {
+    report.defLoss = to.troops;
+    setOwner(to, attacker);
+    to.troops = Math.max(1, troops - report.atkLoss);
+    to.unrest = 40;
+    to.capturedThisTurn = true;
+    if (to.wall > 0 && chance(0.5)) { to.wall--; report.wallDamaged = true; }
+    const b = FACTION[attacker].bonuses;
+    report.plunderGold = Math.floor(to.baseGold * b.plunderGoldMult);
+    report.plunderFood = b.plunderBonusFood;
+    F(attacker).gold += report.plunderGold;
+    F(attacker).food += report.plunderFood;
+    addLog(`⚔ ${factionName(attacker)} ยึด <b>${REGION[targetId].name}</b> จาก${factionName(defender)} (เสียทหาร ${report.atkLoss}, ปล้นได้ ${report.plunderGold} ทอง${report.plunderFood ? ` และเสบียง ${report.plunderFood}` : ''})`,
+      attacker === G.player ? 'good' : defender === G.player ? 'bad' : '', [attacker, defender]);
+    if (targetId === THRONE_ID) addChronicle(`${factionName(attacker)} ยึดนครบัลลังก์`);
+    eliminateIfEmpty(defender);
+  } else {
+    addLog(`🛡 ${factionName(defender)} ต้านทัพ${factionName(attacker)}ที่ <b>${REGION[targetId].name}</b> ได้ (ผู้บุกเสีย ${report.atkLoss}, ผู้ตั้งรับเสีย ${report.defLoss})`,
+      attacker === G.player ? 'bad' : defender === G.player ? 'good' : '', [attacker, defender]);
+  }
+  if (attacker === G.player) G.stats[report.win ? 'battlesWon' : 'battlesLost']++;
+  return report;
+}
+
+// ---------------------------------------------------------------- คำสั่ง (ใช้ร่วมกันทั้งผู้เล่นและ AI)
+// ทุกฟังก์ชัน check* คืน null ถ้าทำได้ หรือข้อความเหตุผลถ้าทำไม่ได้
+function needAP(id, ap = 1) { return F(id).isPlayer && G.ap < ap ? 'แต้มคำสั่งไม่พอ' : null; }
+function spendAP(id, ap = 1) { if (F(id).isPlayer) G.ap -= ap; }
+
+const Cmd = {
+  checkMove(id, fromId, toId) {
+    const from = R(fromId);
+    if (from.owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    if (from.capturedThisTurn) return 'เพิ่งยึดได้ในฤดูนี้ ยังเคลื่อนทัพออกไม่ได้';
+    if (from.troops < 2) return 'ต้องเหลือทหารเฝ้าเมืองอย่างน้อย 1 นาย';
+    const t = moveTargets(id, fromId).find(m => m.target === toId);
+    if (!t) return 'ย้ายได้เฉพาะเมืองของตัวเองที่ติดกัน';
+    if (F(id).gold < seaCost(id, t.sea)) return `ข้ามทะเลต้องใช้ ${META.seaCrossingCost} ทอง`;
+    return needAP(id);
+  },
+  move(id, fromId, toId, n) {
+    const err = this.checkMove(id, fromId, toId); if (err) return { error: err };
+    const sea = moveTargets(id, fromId).find(m => m.target === toId).sea;
+    n = clamp(Math.floor(n), 1, R(fromId).troops - 1);
+    spendAP(id); F(id).gold -= seaCost(id, sea);
+    R(fromId).troops -= n; R(toId).troops += n;
+    if (id === G.player) addLog(`🚶 ย้ายทัพ ${n} นายจาก ${REGION[fromId].name} ไป ${REGION[toId].name}${sea ? ' ทางทะเล' : ''}`);
+    return { ok: true };
+  },
+
+  checkAttack(id, fromId, targetId) {
+    const from = R(fromId);
+    if (from.owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    if (from.capturedThisTurn) return 'เพิ่งยึดได้ในฤดูนี้ ยังบุกต่อไม่ได้';
+    if (from.troops < 2) return 'ต้องเหลือทหารเฝ้าเมืองอย่างน้อย 1 นาย';
+    const t = attackTargets(id, fromId).find(a => a.target === targetId);
+    if (!t) return 'เป้าหมายไม่ติดกัน';
+    if (F(id).gold < seaCost(id, t.sea)) return `ข้ามทะเลต้องใช้ ${META.seaCrossingCost} ทอง`;
+    return needAP(id);
+  },
+  attack(id, fromId, targetId, n) {
+    const err = this.checkAttack(id, fromId, targetId); if (err) return { error: err };
+    const t = attackTargets(id, fromId).find(a => a.target === targetId);
+    spendAP(id); F(id).gold -= seaCost(id, t.sea);
+    return { ok: true, report: resolveAttack(id, fromId, targetId, n) };
+  },
+
+  checkRecruit(id, regionId) {
+    if (R(regionId).owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    if (F(id).gold < recruitGoldCost(id)) return `ต้องใช้ ${recruitGoldCost(id)} ทอง`;
+    if (F(id).food < ACT.recruit.foodCost) return `ต้องใช้เสบียง ${ACT.recruit.foodCost}`;
+    return needAP(id);
+  },
+  recruit(id, regionId) {
+    const err = this.checkRecruit(id, regionId); if (err) return { error: err };
+    const r = R(regionId), c = ACT.recruit;
+    spendAP(id); F(id).gold -= recruitGoldCost(id); F(id).food -= c.foodCost;
+    r.troops += c.troopsGain; r.unrest = clamp(r.unrest + c.unrestDelta, 0, 100);
+    if (id === G.player) addLog(`🪖 เกณฑ์ทหาร ${c.troopsGain} นายที่ ${REGION[regionId].name}`);
+    return { ok: true };
+  },
+
+  checkWall(id, regionId) {
+    const r = R(regionId);
+    if (r.owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    const cost = wallCost(id, r);
+    if (cost == null) return 'กำแพงสูงสุดแล้ว';
+    if (F(id).gold < cost) return `ต้องใช้ ${cost} ทอง`;
+    return needAP(id);
+  },
+  wall(id, regionId) {
+    const err = this.checkWall(id, regionId); if (err) return { error: err };
+    const r = R(regionId), cost = wallCost(id, r);
+    spendAP(id); F(id).gold -= cost; r.wall++;
+    if (id === G.player) addLog(`🏰 เสริมกำแพง ${REGION[regionId].name} เป็นระดับ ${r.wall}`);
+    return { ok: true };
+  },
+
+  checkFeast(id, regionId) {
+    const r = R(regionId);
+    if (r.owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    if (r.unrest <= 0) return 'เมืองนี้สงบอยู่แล้ว';
+    if (F(id).gold < ACT.feast.goldCost) return `ต้องใช้ ${ACT.feast.goldCost} ทอง`;
+    return needAP(id);
+  },
+  feast(id, regionId) {
+    const err = this.checkFeast(id, regionId); if (err) return { error: err };
+    const r = R(regionId);
+    spendAP(id); F(id).gold -= ACT.feast.goldCost; r.unrest = clamp(r.unrest + ACT.feast.unrestDelta, 0, 100);
+    if (id === G.player) addLog(`🍖 จัดงานเลี้ยงที่ ${REGION[regionId].name} ความไม่สงบลดลง`);
+    return { ok: true };
+  },
+
+  checkTax(id) {
+    if (F(id).taxLevyUsed) return 'รีดภาษีได้ฤดูละ 1 ครั้ง';
+    return needAP(id);
+  },
+  taxAmount(id) { return regionsOf(id).reduce((s, r) => s + r.baseGold, 0); },
+  tax(id) {
+    const err = this.checkTax(id); if (err) return { error: err };
+    const g = this.taxAmount(id);
+    spendAP(id); F(id).taxLevyUsed = true; F(id).gold += g;
+    regionsOf(id).forEach(r => { r.unrest = clamp(r.unrest + ACT.taxLevy.unrestDeltaAll, 0, 100); });
+    if (id === G.player) addLog(`💰 รีดภาษีพิเศษได้ ${g} ทอง ราษฎรเริ่มก่นด่า`, 'warn');
+    return { ok: true, gold: g };
+  },
+
+  checkBlackMarket(id) {
+    const c = ACT.blackMarket;
+    if (season().id !== 'winter') return 'ตลาดมืดเปิดเฉพาะฤดูเหมันต์';
+    if (F(id).blackMarketUsed) return 'ซื้อได้ฤดูละ 1 ครั้ง';
+    if (F(id).gold < c.goldCost) return `ต้องใช้ ${c.goldCost} ทอง`;
+    return null;
+  },
+  blackMarket(id) {
+    const err = this.checkBlackMarket(id); if (err) return { error: err };
+    const c = ACT.blackMarket;
+    F(id).blackMarketUsed = true; F(id).gold -= c.goldCost; F(id).food += c.foodGain;
+    if (id === G.player) addLog(`🕯 ซื้อเสบียงจากตลาดมืด +${c.foodGain}`);
+    return { ok: true };
+  },
+
+  // ---------- การทูต
+  checkTribute(id, target) {
+    if (!F(target).alive) return 'ตระกูลนี้ล่มสลายแล้ว';
+    if (F(id).gold < ACT.diplomacy.tribute.goldCost) return `ต้องใช้ ${ACT.diplomacy.tribute.goldCost} ทอง`;
+    return needAP(id);
+  },
+  tribute(id, target) {
+    const err = this.checkTribute(id, target); if (err) return { error: err };
+    const c = ACT.diplomacy.tribute;
+    spendAP(id); F(id).gold -= c.goldCost; addRel(id, target, c.relationGain);
+    addLog(`🎁 ${factionName(id)} ส่งบรรณาการแด่${factionName(target)}`, '', [id, target]);
+    return { ok: true };
+  },
+
+  allianceChance(proposer, target) {
+    const r = rel(proposer, target);
+    if (r < ACT.diplomacy.proposeAlliance.minRelation) return 0;
+    const ratioBonus = clamp(((troopsOf(proposer) / Math.max(1, troopsOf(target))) - 1) * 20, -20, 20);
+    return clamp(20 + r + ratioBonus + FACTION[target].ai.diplomacy * 20, 5, 95) / 100;
+  },
+  checkAlliance(id, target) {
+    const c = ACT.diplomacy.proposeAlliance;
+    if (!F(target).alive) return 'ตระกูลนี้ล่มสลายแล้ว';
+    if (isAllied(id, target)) return 'เป็นพันธมิตรอยู่แล้ว';
+    if (rel(id, target) < c.minRelation) return `ความสัมพันธ์ต้องไม่ต่ำกว่า ${c.minRelation}`;
+    if (alliesOf(id).length >= META.maxAlliancesPerFaction) return `มีพันธมิตรครบ ${META.maxAlliancesPerFaction} แล้ว`;
+    if (alliesOf(target).length >= META.maxAlliancesPerFaction) return 'อีกฝ่ายมีพันธมิตรเต็มแล้ว';
+    if (F(id).influence < c.influenceCost) return `ต้องใช้อิทธิพล ${c.influenceCost}`;
+    return needAP(id);
+  },
+  // AI→ผู้เล่น จะเข้าคิวรอผู้เล่นตัดสินใจ
+  proposeAlliance(id, target) {
+    const err = this.checkAlliance(id, target); if (err) return { error: err };
+    spendAP(id); F(id).influence -= ACT.diplomacy.proposeAlliance.influenceCost;
+    if (target === G.player) { G.pendingOffers.push({ from: id }); return { ok: true, pending: true }; }
+    const p = this.allianceChance(id, target);
+    if (chance(p)) {
+      G.alliances[pairKey(id, target)] = true;
+      addLog(`🤝 ${factionName(id)} และ${factionName(target)} ลงนามเป็นพันธมิตร`, id === G.player ? 'good' : '', [id, target]);
+      return { ok: true, accepted: true };
+    }
+    addLog(`✋ ${factionName(target)} ปฏิเสธข้อเสนอพันธมิตรของ${factionName(id)}`, id === G.player ? 'bad' : '', [id, target]);
+    return { ok: true, accepted: false };
+  },
+  answerOffer(from, accept) {
+    const c = ACT.diplomacy.proposeAlliance;
+    if (accept) {
+      if (alliesOf(G.player).length >= META.maxAlliancesPerFaction || alliesOf(from).length >= META.maxAlliancesPerFaction || !F(from).alive) {
+        addLog(`ไม่อาจเป็นพันธมิตรกับ${factionName(from)}ได้ (พันธมิตรเต็ม)`, 'warn', [G.player]);
+        return false;
+      }
+      G.alliances[pairKey(from, G.player)] = true;
+      addLog(`🤝 คุณตอบรับเป็นพันธมิตรกับ${factionName(from)}`, 'good', [G.player]);
+      return true;
+    }
+    addRel(from, G.player, c.rejectRelationPenalty);
+    F(from).offerCooldown = c.rejectCooldownTurns;
+    addLog(`✋ คุณปฏิเสธทูตจาก${factionName(from)}`, '', [G.player]);
+    return false;
+  },
+
+  checkMarriage(id, target) {
+    const c = ACT.diplomacy.royalMarriage;
+    if (!F(target).alive) return 'ตระกูลนี้ล่มสลายแล้ว';
+    if (G.marriages[pairKey(id, target)]) return 'อภิเษกได้ครั้งเดียวต่อคู่ตระกูล';
+    if (rel(id, target) < c.minRelation) return `ความสัมพันธ์ต้องไม่ต่ำกว่า ${c.minRelation}`;
+    if (!isAllied(id, target)) {
+      if (alliesOf(id).length >= META.maxAlliancesPerFaction) return `มีพันธมิตรครบ ${META.maxAlliancesPerFaction} แล้ว`;
+      if (alliesOf(target).length >= META.maxAlliancesPerFaction) return 'อีกฝ่ายมีพันธมิตรเต็มแล้ว';
+    }
+    if (F(id).influence < c.influenceCost) return `ต้องใช้อิทธิพล ${c.influenceCost}`;
+    return needAP(id);
+  },
+  marriage(id, target) {
+    const err = this.checkMarriage(id, target); if (err) return { error: err };
+    const c = ACT.diplomacy.royalMarriage;
+    spendAP(id); F(id).influence -= c.influenceCost;
+    G.marriages[pairKey(id, target)] = true; G.alliances[pairKey(id, target)] = true;
+    addRel(id, target, c.relationGain);
+    addLog(`💍 งานอภิเษกระหว่าง${factionName(id)}และ${factionName(target)} สองตระกูลผูกพันเป็นพันธมิตร`, 'good', [id, target]);
+    addChronicle(`อภิเษกสมรสระหว่าง${factionName(id)}และ${factionName(target)}`);
+    return { ok: true };
+  },
+
+  checkBreak(id, target) {
+    if (!isAllied(id, target)) return 'ไม่ได้เป็นพันธมิตรกัน';
+    if (F(id).influence < ACT.diplomacy.breakAlliance.influenceCost) return `ต้องใช้อิทธิพล ${ACT.diplomacy.breakAlliance.influenceCost}`;
+    return needAP(id);
+  },
+  breakAlliance(id, target) {
+    const err = this.checkBreak(id, target); if (err) return { error: err };
+    const c = ACT.diplomacy.breakAlliance;
+    spendAP(id); F(id).influence -= c.influenceCost;
+    delete G.alliances[pairKey(id, target)]; addRel(id, target, c.relationPenalty);
+    addLog(`📜 ${factionName(id)} ยกเลิกพันธมิตรกับ${factionName(target)}`, id === G.player ? 'warn' : target === G.player ? 'bad' : '', [id, target]);
+    return { ok: true };
+  },
+
+  // ---------- แผนลับ
+  // opts: { faction, region, faction2 }
+  checkEspionage(id, type, opts) {
+    const cost = espionageCost(id, type);
+    const targets = espionageTargetsOf(type, opts);
+    if (!targets.length) return 'ยังไม่ได้เลือกเป้าหมาย';
+    for (const t of targets) {
+      if (t === id) return 'เป้าหมายต้องไม่ใช่ตัวเอง';
+      if (isNeutral(t) || !F(t).alive) return 'เป้าหมายต้องเป็นตระกูลที่ยังอยู่';
+      if (F(id).espionageTargetsUsed.includes(t)) return `ใช้แผนลับใส่${shortName(t)}แล้วในฤดูนี้`;
+    }
+    if (type === 'spreadRumors' && opts.faction === opts.faction2) return 'ต้องเลือกสองตระกูลที่ต่างกัน';
+    if (type === 'assassinate' && F(opts.faction).leaderDeadTurns > 0) return 'ประมุขของตระกูลนี้เพิ่งเสียชีวิต';
+    if (type === 'sabotageWall' && R(opts.region).wall - (R(opts.region).wallSabotagedTurns > 0 ? 1 : 0) <= 0) return 'เมืองนี้ไม่มีกำแพงให้บ่อนทำลาย';
+    if (F(id).gold < cost.gold) return `ต้องใช้ ${cost.gold} ทอง`;
+    if (F(id).influence < cost.influence) return `ต้องใช้อิทธิพล ${cost.influence}`;
+    return needAP(id);
+  },
+  espionage(id, type, opts) {
+    const err = this.checkEspionage(id, type, opts); if (err) return { error: err };
+    const c = ACT.espionage[type];
+    const cost = espionageCost(id, type);
+    const targets = espionageTargetsOf(type, opts);
+    const main = targets[0];
+    const p = espionageChance(id, type, main);
+    spendAP(id); F(id).gold -= cost.gold; F(id).influence -= cost.influence;
+    F(id).buffs.nextEspionageBonus = 0;
+    F(id).espionageTargetsUsed.push(...targets);
+    const success = chance(p);
+    const res = { ok: true, success, detected: false, leaked: false, type, chance: p };
+    const me = factionName(id);
+    const isMe = id === G.player;
+    const tName = factionName(main);
+    if (success) {
+      if (isMe) G.stats.plotsSucceeded++;
+      switch (type) {
+        case 'burnGranary': {
+          const lost = Math.floor(F(main).food * 0.5);
+          F(main).food -= lost; res.detail = `เสบียงของ${tName}หายไป ${lost}`;
+          addLog(isMe ? `🔥 สายลับเผายุ้งฉางของ${tName} เสบียงหายไป ${lost}` : `🔥 ยุ้งฉางของ${tName}ถูกเผาโดยมือมืด (เสียเสบียง ${lost})`,
+            isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
+          break;
+        }
+        case 'sabotageWall': {
+          R(opts.region).wallSabotagedTurns = 2;
+          res.detail = `กำแพง${REGION[opts.region].name}อ่อนแอลง 1 ระดับจนถึงสิ้นฤดูหน้า`;
+          addLog(isMe ? `⛏ บ่อนทำลายกำแพง ${REGION[opts.region].name} สำเร็จ` : `⛏ กำแพง ${REGION[opts.region].name} ถูกบ่อนทำลายโดยไม่ทราบผู้ก่อเหตุ`,
+            isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
+          break;
+        }
+        case 'inciteRevolt': {
+          const r = R(opts.region); r.unrest = clamp(r.unrest + c.unrestGain, 0, 100);
+          res.detail = `ความไม่สงบที่${REGION[opts.region].name} +${c.unrestGain}`;
+          addLog(isMe ? `📣 ปลุกปั่นชาว ${REGION[opts.region].name} ได้สำเร็จ` : `📣 มีผู้ปลุกปั่นราษฎรที่ ${REGION[opts.region].name}`,
+            isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
+          break;
+        }
+        case 'spreadRumors': {
+          addRel(opts.faction, opts.faction2, c.relationDamage);
+          res.detail = `${tName}และ${factionName(opts.faction2)}เริ่มระแวงกัน (${c.relationDamage})`;
+          addLog(isMe ? `🗣 ข่าวลือของคุณทำให้${tName}และ${factionName(opts.faction2)}บาดหมางกัน` : `🗣 ข่าวลือทำให้${tName}และ${factionName(opts.faction2)}บาดหมางกัน`,
+            isMe ? 'good' : '', [id, opts.faction, opts.faction2]);
+          break;
+        }
+        case 'assassinate': {
+          const t = F(main);
+          t.leaderDeadTurns = META.leaderDeadDuration; t.leadersLost++;
+          regionsOf(main).forEach(r => { r.unrest = clamp(r.unrest + c.targetUnrestGainAll, 0, 100); });
+          const old = t.leaderName;
+          t.leaderName = successorName(main);
+          if (chance(c.successLeakChance)) { res.leaked = true; addRel(id, main, c.successLeakPenalty); }
+          res.detail = `${old} สิ้นใจ — ${tName}ระส่ำระสาย${res.leaked ? ' (แต่ข่าวรั่วว่าเป็นฝีมือของคุณ!)' : ''}`;
+          addLog(`☠ ${old} แห่ง${tName} ถูกลอบสังหาร! ${res.leaked || isMe ? `ผู้อยู่เบื้องหลังคือ${me}` : 'ไม่มีผู้ใดรู้ว่าใครอยู่เบื้องหลัง'}`, 'big', [id, main]);
+          addChronicle(`${old} แห่ง${tName} ถูกลอบสังหาร`);
+          break;
+        }
+        default:
+      }
+    } else {
+      res.detected = chance(c.failDetectChance);
+      if (res.detected) {
+        if (type === 'spreadRumors') { addRel(id, opts.faction, c.failRelationPenalty); addRel(id, opts.faction2, c.failRelationPenalty); }
+        else addRel(id, main, c.failRelationPenalty);
+        if (type === 'assassinate') aliveMain().forEach(o => { if (o !== id && o !== main) addRel(id, o, c.failGlobalPenalty); });
+      }
+      res.detail = res.detected ? `สายลับถูกจับได้! ${targets.map(factionName).join('และ')}รู้ว่าเป็นฝีมือของ${me}` : 'แผนล้มเหลว แต่ไม่มีใครรู้ว่าเป็นฝีมือใคร';
+      if (isMe || res.detected) addLog(`⛓ แผน${ESPIONAGE_LABEL[type]}ของ${me}ล้มเหลว${res.detected ? ' และถูกจับได้' : ''}`, isMe ? 'bad' : targets.includes(G.player) ? 'warn' : '', [id, ...targets]);
+    }
+    return res;
+  },
+};
+
+const ESPIONAGE_LABEL = { burnGranary: 'เผายุ้งฉาง', sabotageWall: 'บ่อนทำลายกำแพง', inciteRevolt: 'ปลุกปั่นกบฏ', spreadRumors: 'ปล่อยข่าวลือ', assassinate: 'ลอบสังหาร' };
+function espionageTargetsOf(type, opts = {}) {
+  if (type === 'sabotageWall' || type === 'inciteRevolt') return opts.region ? [R(opts.region).owner] : [];
+  if (type === 'spreadRumors') return opts.faction && opts.faction2 ? [opts.faction, opts.faction2] : [];
+  return opts.faction ? [opts.faction] : [];
+}
+const SUCCESSOR_FIRST = ['ลอร์ดภาคิน', 'ท่านหญิงพิมพ์ลดา', 'เจ้าชายกฤษณ์', 'ท่านหญิงนภัส', 'ลอร์ดศิวัช', 'ท่านหญิงปรางค์', 'ลอร์ดภูริ', 'ท่านหญิงมณีรัตน์'];
+function successorName(id) { return `${pick(SUCCESSOR_FIRST)} ${FACTION[id].shortName}`; }
+
+// ---------------------------------------------------------------- เหตุการณ์สุ่ม
+function eventEligible(ev) {
+  const c = ev.condition;
+  const mine = regionsOf(G.player);
+  if (!mine.length) return false;
+  if (G.recentEvents.some(r => r.id === ev.id && G.turn - r.turn <= META.eventNoRepeatWindow)) return false;
+  if (c.oncePerGame && G.usedOnceEvents.includes(ev.id)) return false;
+  switch (c.type) {
+    case 'always': return true;
+    case 'season': return season().id === c.season;
+    case 'notSeason': return season().id !== c.season;
+    case 'minRegionTroops': return mine.some(r => r.troops >= c.minTroops);
+    case 'minRegionUnrest': return mine.some(r => r.unrest >= c.minUnrest);
+    case 'hasAlliance': return alliesOf(G.player).length > 0;
+    case 'secretTunnelEligible': return R(THRONE_ID).owner !== G.player && year() >= c.minYear;
+    default: return false;
+  }
+}
+function rollEvent() {
+  if (G.turn === 1 || !chance(META.eventChance)) return null;
+  const pool = DATA.events.filter(eventEligible);
+  if (!pool.length) return null;
+  const ev = pick(pool);
+  const c = ev.condition;
+  const mine = regionsOf(G.player);
+  const ctx = { id: ev.id };
+  if (c.type === 'minRegionTroops') ctx.region = pick(mine.filter(r => r.troops >= c.minTroops)).id;
+  else if (c.needsTargetHighUnrestRegion) ctx.region = mine.filter(r => r.unrest >= c.minUnrest).sort((a, b) => b.unrest - a.unrest)[0].id;
+  else if (c.needsRandomPlayerRegion) ctx.region = pick(mine).id;
+  if (c.needsRandomAlly) ctx.ally = pick(alliesOf(G.player));
+  G.recentEvents.push({ id: ev.id, turn: G.turn });
+  G.recentEvents = G.recentEvents.filter(r => G.turn - r.turn <= META.eventNoRepeatWindow);
+  if (c.oncePerGame) G.usedOnceEvents.push(ev.id);
+  G.currentEvent = ctx;
+  return ctx;
+}
+function canAffordCost(cost = {}) {
+  const f = F(G.player);
+  return (cost.gold || 0) <= f.gold && (cost.food || 0) <= f.food && (cost.influence || 0) <= f.influence;
+}
+// ถ้าจ่ายไม่ไหวทั้งสองทาง ให้เลือกได้ทั้งคู่และตัดทรัพยากรที่ 0
+function eventChoiceEnabled(ctx, choiceIdx) {
+  const ev = EVENT[ctx.id];
+  const affordable = ev.choices.map(ch => canAffordCost(ch.cost));
+  if (!affordable.some(Boolean)) return true;
+  return affordable[choiceIdx];
+}
+function applyEffect(e, ctx, out) {
+  const p = F(G.player);
+  const region = ctx.region ? R(ctx.region) : null;
+  const factionOf = fid => (fid === 'selectedAlly' ? ctx.ally : fid);
+  switch (e.type) {
+    case 'gold': p.gold = Math.max(0, p.gold + e.amount); break;
+    case 'food': p.food = Math.max(0, p.food + e.amount); break;
+    case 'influence': p.influence = Math.max(0, p.influence + e.amount); break;
+    case 'regionUnrest': if (region) region.unrest = clamp(region.unrest + e.amount, 0, 100); break;
+    case 'allRegionsUnrest': regionsOf(G.player).forEach(r => { r.unrest = clamp(r.unrest + e.amount, 0, 100); }); break;
+    case 'regionTroops': if (region) region.troops = Math.max(1, region.troops + e.amount); break;
+    case 'regionTroopsPercent': if (region) region.troops = Math.max(1, region.troops - Math.floor(region.troops * -e.percent)); break;
+    case 'regionBaseGoldPermanent': if (region) region.baseGold += e.amount; break;
+    case 'blockRegionGold': if (region) region.goldBlockedThisTurn = true; break;
+    case 'allRelations': aliveMain().forEach(o => addRel(G.player, o, e.amount)); break;
+    case 'relation': { const fid = factionOf(e.factionId); if (fid && F(fid).alive) addRel(G.player, fid, e.amount); break; }
+    case 'randomEnemyTroops': {
+      const ai = aliveMain().filter(o => o !== G.player);
+      if (ai.length) { const t = pick(ai); const r = pick(regionsOf(t)); r.troops += e.amount; out.push(`อัศวินพเนจรไปสวามิภักดิ์${factionName(t)}ที่ ${REGION[r.id].name}`); }
+      break;
+    }
+    case 'rivalInfluence': {
+      const ai = aliveMain().filter(o => o !== G.player).sort((a, b) => rel(G.player, a) - rel(G.player, b));
+      if (ai.length) { F(ai[0]).influence = Math.max(0, F(ai[0]).influence + e.amount); out.push(`${factionName(ai[0])}เสียหน้า (อิทธิพล ${e.amount})`); }
+      break;
+    }
+    case 'assassinationResistBuff': p.buffs.assassinResist = e.turns; p.buffs.assassinResistAmount = e.amount; break;
+    case 'nextEspionageBonus': p.buffs.nextEspionageBonus = e.amount; break;
+    case 'betrayalPrepBuff': p.buffs.betrayalPrep = e.turns + 1; break;
+    case 'secretTunnelBuff': p.buffs.secretTunnel = e.turns + 1; break;
+    case 'goldIncomePenaltyThisTurn': p.goldIncomePenalty = e.percent; break;
+    case 'gamble': {
+      const ok = chance(e.chance);
+      out.push(ok ? 'โชคเข้าข้างคุณ!' : 'โชคไม่เข้าข้าง...');
+      (ok ? e.success : e.fail).forEach(x => applyEffect(x, ctx, out));
+      break;
+    }
+    case 'reportTunnelToThroneHolder': {
+      const owner = R(THRONE_ID).owner;
+      if (isNeutral(owner)) { p.influence += 12; out.push('องครักษ์หลวงจดจำความภักดีของคุณ (อิทธิพล +12)'); }
+      else { addRel(G.player, owner, 25); p.influence += 15; out.push(`${factionName(owner)}ซาบซึ้งใจ (ความสัมพันธ์ +25, อิทธิพล +15)`); }
+      break;
+    }
+    default:
+  }
+}
+function resolveEvent(choiceIdx) {
+  const ctx = G.currentEvent;
+  if (!ctx) return null;
+  const ev = EVENT[ctx.id];
+  const ch = ev.choices[choiceIdx];
+  if (!eventChoiceEnabled(ctx, choiceIdx)) return null;
+  const out = [];
+  ch.effects.forEach(e => applyEffect(e, ctx, out));
+  G.currentEvent = null;
+  addLog(`📜 ${ev.title}: เลือก “${ch.label}”${out.length ? ' — ' + out.join(', ') : ''}`, '', []);
+  return out;
+}
+function eventSubject(ctx) {
+  const parts = [];
+  if (ctx.region) parts.push(`เมือง: ${REGION[ctx.region].name}`);
+  if (ctx.ally) parts.push(`พันธมิตร: ${factionName(ctx.ally)}`);
+  if (ctx.id === 'E15') parts.push(`ผู้ครองนครบัลลังก์: ${factionName(R(THRONE_ID).owner)}`);
+  return parts.join(' · ');
+}
+
+// ---------------------------------------------------------------- คะแนนและผลแพ้ชนะ
+function score(id) {
+  if (!F(id).alive) return 0;
+  return regionsOf(id).length * 50 + troopsOf(id) + Math.floor(F(id).gold * 0.3) + F(id).influence + (R(THRONE_ID).owner === id ? 150 : 0);
+}
+function ranking() {
+  return MAIN_IDS.slice().sort((a, b) => score(b) - score(a)
+    || (R(THRONE_ID).owner === b) - (R(THRONE_ID).owner === a)
+    || regionsOf(b).length - regionsOf(a).length
+    || troopsOf(b) - troopsOf(a)
+    || F(b).gold - F(a).gold);
+}
+// บันทึกคะแนน ณ สิ้นฤดู (turn 0 = ตอนเริ่มเกม)
+function recordPower(turn = G.turn) { G.powerHistory.push({ turn, scores: Object.fromEntries(MAIN_IDS.map(id => [id, score(id)])) }); }
+
+function endGame(win, reason, text, winner) {
+  G.over = true;
+  G.result = { win, reason, text, winner };
+  addLog((win ? '🏆 ' : '☠ ') + text, 'big', [G.player]);
+  addChronicle(text);
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ไม่มี storage */ }
+  return true;
+}
+function checkConquest() {
+  const alive = aliveMain();
+  if (alive.length === 1) {
+    const w = alive[0];
+    if (w === G.player) return endGame(true, 'conquest', `ทุกตระกูลล้วนล่มสลาย ${factionName(w)}คือผู้ปกครองเพียงหนึ่งเดียวแห่งอัสดง`, w);
+    return endGame(false, 'conquest', `${factionName(w)} พิชิตทั้งแผ่นดิน`, w);
+  }
+  return false;
+}
+function checkGameOver() {
+  if (G.over) return true;
+  if (G.throneHolder && G.throneHoldSeasons >= META.throneWinSeasons) {
+    const w = G.throneHolder;
+    if (w === G.player) return endGame(true, 'throne', `${F(w).leaderName} ขึ้นครองราชบัลลังก์แห่งอัสดง! ยุคใหม่ของ${factionName(w)}เริ่มต้นขึ้น`, w);
+    return endGame(false, 'throne', `${F(w).leaderName} แห่ง${factionName(w)} ขึ้นครองบัลลังก์ คุณต้องคุกเข่าหรือตาย`, w);
+  }
+  if (checkConquest()) return true;
+  if (!F(G.player).alive) return endGame(false, 'eliminated', `${factionName(G.player)}ถูกลบออกจากประวัติศาสตร์`, null);
+  if (G.turn >= META.maxTurns) {
+    const w = ranking()[0];
+    if (w === G.player) return endGame(true, 'score', `สิบสองปีแห่งสงครามสิ้นสุด สภาขุนนางเลือก${factionName(w)}ซึ่งทรงอำนาจที่สุดขึ้นครองบัลลังก์`, w);
+    return endGame(false, 'score', `สภาขุนนางเลือก${factionName(w)}ขึ้นครองบัลลังก์ คุณพ่ายแพ้ทางการเมือง`, w);
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- เฟสต่าง ๆ
+function phaseEconomy() {
+  aliveMain().forEach(id => {
+    const f = F(id), inc = incomeOf(id);
+    f.gold += inc.gold; f.food += inc.food; f.influence += inc.influence;
+    if (f.food < 0) {
+      f.food = 0;
+      const lost = desert(id, 0.15);
+      addLog(`🥀 ความอดอยากใน${factionName(id)}! ทหารหนีทัพ ${lost} นาย`, id === G.player ? 'bad' : '', [id]);
+    }
+    if (f.gold < 0) {
+      f.gold = 0;
+      const lost = desert(id, 0.10);
+      addLog(`💸 ${factionName(id)}ล้มละลาย! ไม่มีเงินจ่ายทหาร หนีทัพ ${lost} นาย`, id === G.player ? 'bad' : '', [id]);
+    }
+  });
+  REGION_IDS.forEach(rid => {
+    const r = R(rid);
+    if (isNeutral(r.owner)) { r.unrest = 0; if (r.troops < REGION[rid].initialTroops) r.troops = Math.min(REGION[rid].initialTroops, r.troops + META.neutralRegenPerTurn); }
+  });
+}
+
+function phaseUnrest() {
+  REGION_IDS.forEach(rid => {
+    const r = R(rid);
+    if (isNeutral(r.owner)) return;
+    r.unrest = Math.max(0, r.unrest - 5);
+    if (r.unrest > 75 && chance((r.unrest - 60) / 100)) {
+      const owner = r.owner;
+      const rebels = 120 + r.unrest * 2;
+      const rp = rebels * rand(0.8, 1.2);
+      const gp = r.troops * (1 + FACTION[owner].bonuses.defenseMultBonus - (leaderDead(owner) ? 0.1 : 0)) * rand(0.8, 1.2);
+      if (rp > gp) {
+        const survivors = Math.max(1, Math.round(rebels * (1 - clamp((gp / rp) * 0.65, 0.05, 0.70))));
+        setOwner(r, rid === THRONE_ID ? 'neutral_royal' : 'neutral_lord');
+        r.troops = survivors; r.unrest = 0;
+        addLog(`🔥 กบฏที่ ${REGION[rid].name} ขับไล่${factionName(owner)}ออกจากเมือง!`, owner === G.player ? 'bad' : '', [owner]);
+        addChronicle(`ราษฎร ${REGION[rid].name} ลุกฮือขับไล่${factionName(owner)}`);
+        eliminateIfEmpty(owner);
+      } else {
+        const loss = Math.min(r.troops - 1, Math.round(r.troops * clamp((rp / gp) * 0.65, 0.05, 0.75)));
+        r.troops -= loss; r.unrest = 40;
+        addLog(`🔥 กบฏที่ ${REGION[rid].name} ถูกปราบลง ทหาร${factionName(owner)}เสียชีวิต ${loss} นาย`, owner === G.player ? 'warn' : '', [owner]);
+      }
+    }
+  });
+  Object.keys(G.relations).forEach(k => {
+    const v = G.relations[k];
+    if (G.alliances[k]) {
+      if (v > 20) G.relations[k] = Math.max(20, v - 2);
+      else if (v < 0) G.relations[k] = Math.min(0, v + 2);
+    } else if (v > 0) G.relations[k] = Math.max(0, v - 2);
+    else if (v < 0) G.relations[k] = Math.min(0, v + 2);
+  });
+}
+
+function phaseThroneAndAdvance() {
+  const owner = R(THRONE_ID).owner;
+  if (isNeutral(owner)) { G.throneHolder = null; G.throneHoldSeasons = 0; }
+  else {
+    if (G.throneHolder !== owner) { G.throneHolder = owner; G.throneHoldSeasons = 0; }
+    G.throneHoldSeasons++;
+    addLog(`👑 ${factionName(owner)} ครองนครบัลลังก์ ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู`, owner === G.player ? 'good' : 'big', [owner]);
+  }
+  recordPower();
+  if (checkGameOver()) return false;
+  G.turn++;
+  return true;
+}
+
+function phaseStartSeason() {
+  G.ap = META.apPerTurn;
+  MAIN_IDS.forEach(id => {
+    const f = F(id);
+    f.taxLevyUsed = false; f.blackMarketUsed = false; f.espionageTargetsUsed = []; f.goldIncomePenalty = 0;
+    if (f.leaderDeadTurns > 0) {
+      f.leaderDeadTurns--;
+      if (f.leaderDeadTurns === 0 && f.alive) addLog(`👑 ${f.leaderName} ขึ้นเป็นประมุขคนใหม่ของ${factionName(id)}`, id === G.player ? 'good' : '', [id]);
+    }
+    ['assassinResist', 'betrayalPrep', 'secretTunnel'].forEach(b => { if (f.buffs[b] > 0) f.buffs[b]--; });
+    if (f.offerCooldown > 0) f.offerCooldown--;
+  });
+  REGION_IDS.forEach(rid => {
+    const r = R(rid);
+    r.capturedThisTurn = false; r.goldBlockedThisTurn = false;
+    if (r.wallSabotagedTurns > 0) r.wallSabotagedTurns--;
+  });
+  addLog(`${seasonIcon()} ฤดู${season().nameTh} ปีที่ ${year()} เริ่มต้น`, 'season', [G.player]);
+  rollEvent();
+}
+function seasonIcon() { return { spring: '🌱', summer: '☀', autumn: '🍂', winter: '❄' }[season().id]; }
+
+// กด "จบฤดู": Phase 3 → 4 → 5 → 6 → 1 (ของฤดูถัดไป)
+function endSeason() {
+  if (G.over) return;
+  G.seasonLog = [];
+  G.pendingOffers = []; // ข้อเสนอเก่าที่ไม่ได้ตอบถือว่าหมดอายุ
+  shuffle(aliveMain().filter(id => id !== G.player)).forEach(id => { if (F(id).alive && !G.over) aiTakeTurn(id); });
+  phaseEconomy();
+  phaseUnrest();
+  if (!phaseThroneAndAdvance()) return;
+  phaseStartSeason();
+  saveGame();
+}
+
+// ---------------------------------------------------------------- บันทึก
+const SAVE_KEY = 'dusk-of-crowns-save';
+function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); return true; } catch (e) { return false; } }
+function readSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return s && s.saveVersion === META.saveVersion && !s.over ? s : null;
+  } catch (e) { return null; }
+}
+function loadGame() { const s = readSave(); if (s) G = s; return !!s; }
