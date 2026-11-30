@@ -26,6 +26,8 @@ const THEME = {
   },
 };
 const fcolor = id => THEME.fill[id] || '#847B6E';
+// สีพื้นเขตแดนที่ต่างจากสีตรา: ศิลาธารส้มอิฐเข้มขึ้น ส่วนลอร์ดอิสระหม่นลง ให้แยกกันออกตอนดูภาพรวม
+const TERRITORY_FILL = { silathan: { color: '#C8631A', op: 0.5 }, neutral_lord: { color: '#8C877D', op: 0.3 } };
 const fedge = id => THEME.edge[id] || '#4A443C';
 
 // ---------------------------------------------------------------- แผนรบ: ไอคอน คำอธิบาย และสิ่งที่ผู้เล่นรู้
@@ -167,6 +169,14 @@ const MapView = {
     if (!r.width) return;
     const s = Math.max(MapView.fitScale(), (r.height - i.top - i.bottom) / MapView.full.h);
     MapView.centerOn(REGION[rid].x, REGION[rid].y, s);
+  },
+  // มุมเริ่มเกมบนมือถือแนวตั้ง: ใกล้กว่า focus() ราว 18% และจัดกึ่งกลางระหว่างเมืองหลวงกับนครบัลลังก์
+  focusStart(rid) {
+    const r = MapView.rect(), i = MapView.insets();
+    if (!r.width) return;
+    const base = Math.max(MapView.fitScale(), (r.height - i.top - i.bottom) / MapView.full.h);
+    const a = REGION[rid], t = REGION[THRONE_ID];
+    MapView.centerOn((a.x + t.x) / 2, (a.y + t.y) / 2, base * 1.18);
   },
   init() {
     const svg = MapView.svg();
@@ -621,7 +631,9 @@ const UI = {
       newGame(c.dataset.id, UI.difficulty);
       UI.enterGame();
       const f = FACTION[G.player];
-      UI.modal({
+      // คัตซีนบทนำเล่นเองครั้งแรกที่เริ่มเกมใหม่ แล้วจึงเปิดหน้าต่างแนะนำตระกูล
+      const intro = Cutscene.introSeen() ? Promise.resolve() : Cutscene.run([{ id: 'intro' }]).then(Cutscene.markIntroSeen);
+      intro.then(() => UI.modal({
         iconName: FACTION_ICON[f.id], title: `${f.leaderName}`, sub: f.nameTh,
         html: `<p>${f.lore}</p>
           <div class="callout"><b>คุณคือสี ${emblem(f.id, 22)} ${f.shortName}</b> — เมืองของคุณมีธง <span class="me-flag">คุณ</span> อีก 4 ตระกูลคือคู่แข่งที่แย่งบัลลังก์เหมือนคุณ (ดูได้จากป้าย <b>ใครเป็นใคร</b> บนแผนที่)</div>
@@ -629,8 +641,9 @@ const UI = {
           <p>แต่ละฤดูคุณมี <b>3 แต้มคำสั่ง</b> ดู <b>คำแนะนำฤดูนี้</b> ในแผงคำสั่ง หรือแตะเมืองของคุณที่ติดศัตรูเพื่อบุก เกณฑ์ทหาร หรือย้ายทัพ แล้วกด <b>จบฤดู</b></p>
           <div class="callout">เหมันต์ไร่นาไม่ให้ผลผลิต และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</div>`,
         buttons: [{ label: 'เริ่มการชิงบัลลังก์', kind: 'primary' }],
-      });
+      }));
     });
+    $('#btn-intro').onclick = () => Cutscene.run([{ id: 'intro', force: true }]).then(Cutscene.markIntroSeen);
     const save = readSave();
     if (save) {
       const b = $('#btn-continue');
@@ -650,7 +663,7 @@ const UI = {
     UI.render();
     requestAnimationFrame(() => {
       const cap = regionsOf(G.player).find(r => REGION[r.id].isCapital) || regionsOf(G.player)[0];
-      if (isMobile() && cap) MapView.focus(cap.id); else MapView.reset();
+      if (isMobile() && cap) MapView.focusStart(cap.id); else MapView.reset();
     });
   },
 
@@ -1044,8 +1057,10 @@ const UI = {
       FX.float(f.to, `+${f.n}`, 'gain', 500);
       return;
     }
+    const snap = Cutscene.snap();
     const res = Cmd.attack(p, f.from, f.to, f.n, f.tactic);
     if (res.error) { UI.toast(res.error); return; }
+    const scenes = Cutscene.diff(snap);
     const rep = res.report;
     UI.form = null; UI.sel = rep.captured ? f.to : f.from;
     UI.render();
@@ -1056,7 +1071,7 @@ const UI = {
     if (rep.stance === 'scorched') FX.smokeBurst(f.to, 700);
     FX.float(f.to, rep.captured ? 'ยึดได้!' : rep.raid ? `เผาเสบียง −${rep.foodBurned}` : `−${rep.atkLoss}`, rep.captured || rep.raid ? 'gold' : 'loss', 1100);
     if (rep.captured && rep.plunderGold) FX.float(f.to, `+${rep.plunderGold} ทอง`, 'gold', 1500);
-    setTimeout(() => UI.battleReport(rep), FX.reduced() ? 0 : 1500);
+    setTimeout(() => Cutscene.run(scenes).then(() => UI.battleReport(rep)), FX.reduced() ? 0 : 1500);
   },
   askMove(from, to) { UI.openForm('move', from, to); },
   askAttack(from, to) { UI.openForm('attack', from, to); },
@@ -1070,6 +1085,7 @@ const UI = {
         <button class="btn" type="button" id="m-help">${icon('help')} วิธีเล่น</button>
         <button class="btn" type="button" id="m-save">${icon('save')} บันทึกเกม</button>
         <button class="btn" type="button" id="m-calm" aria-pressed="${calm}">${icon('summer')} ${calm ? 'เปิดแอนิเมชัน' : 'ลดแอนิเมชัน'}</button>
+        <button class="btn" type="button" id="m-cut" aria-pressed="${Cutscene.enabled()}">${icon('scroll')} ${Cutscene.enabled() ? 'ปิดคัตซีน' : 'เปิดคัตซีน'}</button>
         <button class="btn btn-danger" type="button" id="m-new">${icon('skull')} เริ่มเกมใหม่</button>
       </div><div class="reason" id="m-msg"></div>`,
       buttons: [{ label: 'ปิด' }],
@@ -1081,6 +1097,7 @@ const UI = {
           try { localStorage.setItem('dusk-calm', document.body.classList.contains('calm') ? '1' : '0'); } catch (e) { /* ไม่มี storage */ }
           UI.closeModal(); UI.openMenu();
         };
+        box.querySelector('#m-cut').onclick = () => { Cutscene.setEnabled(!Cutscene.enabled()); UI.closeModal(); UI.openMenu(); };
         const nb = box.querySelector('#m-new');
         nb.onclick = () => {
           if (nb.dataset.armed) { location.reload(); return; }
@@ -1216,7 +1233,8 @@ const UI = {
       const d = TERRITORY_PATHS[rid];
       const dashed = owner === 'neutral_lord' ? ' stroke-dasharray="7 6"' : '';
       const fog = view(rid).level === 0;
-      return `<path class="territory${fog ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fog ? mixHex(fcolor(owner), '#5E574C', 0.45) : fcolor(owner)}" fill-opacity=".38" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
+      const tf = TERRITORY_FILL[owner] || { color: fcolor(owner), op: 0.38 };
+      return `<path class="territory${fog ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fog ? mixHex(tf.color, '#5E574C', 0.45) : tf.color}" fill-opacity="${tf.op}" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
     }).join('');
     g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
   },
@@ -1724,8 +1742,10 @@ const UI = {
           <div class="reason">${err || ''}</div>`,
         buttons: [{ label: 'ปิด' }, {
           label: `ดำเนินแผน${ESPIONAGE_LABEL[st.type]}`, kind: 'primary', disabled: !!err || G.over, onClick: () => {
+            const snap = Cutscene.snap();
             const res = Cmd.espionage(p, st.type, opts);
             if (res.error) { UI.toast(res.error); return 'keep'; }
+            Cutscene.run(Cutscene.diff(snap));
             UI.render();
             const msg = res.success ? `<b class="good">สำเร็จ!</b> ${res.detail}` : `<b class="bad">ล้มเหลว</b> — ${res.detail}`;
             UI.repaint(paint(msg));
@@ -1822,18 +1842,20 @@ const UI = {
     const go = () => {
       UI.mode = null; UI.form = null;
       const before = Object.fromEntries(REGION_IDS.map(id => [id, { owner: R(id).owner, troops: R(id).troops }]));
+      const snap = Cutscene.snap();
       endSeason();
+      const scenes = Cutscene.diff(snap);
       UI.phase = 3;
       UI.render();
       const played = UI.playSeasonFx(before);
       const wait = played && !FX.reduced() ? 1600 : FX.reduced() ? 0 : 700;
       // ไล่จุดเฟส 3 → 6 ระหว่างเอฟเฟกต์ แล้วกลับมาเฟส 1–2 ของฤดูใหม่
       [4, 5, 6].forEach((ph, i) => setTimeout(() => { UI.phase = ph; UI.renderHUD(); }, (wait / 4) * (i + 1)));
-      setTimeout(() => {
+      setTimeout(() => Cutscene.run(scenes).then(() => {
         UI.phase = 1; UI.renderHUD();
         if (G.over) { UI.gameOver(); return; }
         setTimeout(() => { UI.phase = 2; UI.renderHUD(); UI.beginTurn(false); }, FX.reduced() ? 0 : 250);
-      }, wait);
+      }), wait);
     };
     if (G.ap > 0) {
       UI.modal({
@@ -1902,6 +1924,11 @@ const UI = {
 
   gameOver() {
     const r = G.result;
+    if (!UI._endScene) {
+      UI._endScene = true;
+      Cutscene.run([{ id: r.win ? 'victory' : 'defeat', data: r }]).then(() => UI.gameOver());
+      return;
+    }
     UI.modal({
       iconName: r.win ? 'crown' : 'skull', title: r.win ? 'ชัยชนะ' : 'พ่ายแพ้', wide: true,
       sub: `${{ throne: 'ชัยชนะด้วยบัลลังก์', conquest: 'ชัยชนะด้วยการพิชิต', score: 'ตัดสินด้วยคะแนนอำนาจ', eliminated: 'ตระกูลล่มสลาย' }[r.reason]} · ปีที่ ${year()} ฤดู${season().nameTh}`,
