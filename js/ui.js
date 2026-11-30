@@ -654,6 +654,7 @@ const UI = {
   },
 
   enterGame() {
+    Sfx.bgmStart();
     $('#start').classList.add('hidden');
     $('#game').classList.remove('hidden');
     UI.sel = null; UI.mode = null; UI.form = null; UI.phase = 2;
@@ -696,7 +697,7 @@ const UI = {
       ${throne}
       <button class="btn hud-goal" type="button" id="t-goal" title="เป้าหมายและอันดับ" aria-label="เป้าหมาย: อันดับ ${goal.rank} จาก ${MAIN_IDS.length}">${icon('chart')}<span><span class="hide-m">อันดับ </span>#${goal.rank}<span class="hide-m">/${MAIN_IDS.length} · เหลือ ${Guide.seasonsLeft()} ฤดู</span></span></button>
       <div class="hud-tools hide-m">
-        ${tool('t-court', 'court', 'ราชสำนัก')}${tool('t-plot', 'eye', 'แผนลับ')}${tool('t-chron', 'book', 'พงศาวดาร')}${tool('t-chart', 'chart', 'กราฟอำนาจ')}<button class="btn icon-btn" type="button" id="t-sound" aria-pressed="${Sfx.enabled()}" title="${Sfx.enabled() ? 'ปิดเสียง' : 'เปิดเสียง'}" aria-label="${Sfx.enabled() ? 'ปิดเสียง' : 'เปิดเสียง'}">${Sfx.icon()}</button>${tool('t-menu', 'gear', 'ตั้งค่าและเมนู')}
+        ${tool('t-court', 'court', 'ราชสำนัก')}${tool('t-plot', 'eye', 'แผนลับ')}${tool('t-chron', 'book', 'พงศาวดาร')}${tool('t-chart', 'chart', 'กราฟอำนาจ')}<button class="btn icon-btn" type="button" id="t-sound" aria-pressed="${Sfx.anyEnabled()}" title="${Sfx.anyEnabled() ? 'ปิดเสียงทั้งหมด' : 'เปิดเสียงทั้งหมด'}" aria-label="${Sfx.anyEnabled() ? 'ปิดเสียงทั้งหมด' : 'เปิดเสียงทั้งหมด'}">${Sfx.hudIcon()}</button>${tool('t-menu', 'gear', 'ตั้งค่าและเมนู')}
       </div>
       <button class="btn icon-btn hud-toggle" type="button" id="hud-toggle" aria-expanded="${!$('#hud-more').classList.contains('hidden')}" aria-label="ดูรายละเอียดทรัพยากร" style="margin-left:auto">${icon('chevronLeft', 'rot-down')}</button>`;
     const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
@@ -705,7 +706,7 @@ const UI = {
     on('#t-chron', () => UI.openChronicle('news'));
     on('#t-chart', () => UI.openChronicle('power'));
     on('#t-menu', () => UI.openMenu());
-    on('#t-sound', () => { Sfx.setEnabled(!Sfx.enabled()); Sfx.play('click'); UI.renderHUD(); });
+    on('#t-sound', () => { Sfx.setAll(!Sfx.anyEnabled()); Sfx.play('click'); UI.renderHUD(); });
     on('#t-goal', () => Guide.open());
     on('#hud-toggle', () => { $('#hud-more').classList.toggle('hidden'); UI.renderHUD(); });
     $('#hud').onclick = e => { if (isMobile() && !e.target.closest('button')) { $('#hud-more').classList.toggle('hidden'); UI.renderHUD(); } };
@@ -1089,7 +1090,8 @@ const UI = {
         <button class="btn" type="button" id="m-help">${icon('help')} วิธีเล่น</button>
         <button class="btn" type="button" id="m-save">${icon('save')} บันทึกเกม</button>
         <button class="btn" type="button" id="m-calm" aria-pressed="${calm}">${icon('summer')} ${calm ? 'เปิดแอนิเมชัน' : 'ลดแอนิเมชัน'}</button>
-        <button class="btn" type="button" id="m-sound" aria-pressed="${Sfx.enabled()}">${Sfx.icon()} ${Sfx.enabled() ? 'ปิดเสียง' : 'เปิดเสียง'}</button>
+        <button class="btn" type="button" id="m-sound" aria-pressed="${Sfx.enabled()}">${Sfx.icon()} เสียงเอฟเฟกต์<small>${Sfx.enabled() ? 'เปิดอยู่ · แตะเพื่อปิด' : 'ปิดอยู่ · แตะเพื่อเปิด'}</small></button>
+        <button class="btn" type="button" id="m-bgm" aria-pressed="${Sfx.bgmEnabled()}">${Sfx.musicIcon()} เพลงพื้นหลัง<small>${Sfx.bgmEnabled() ? 'เปิดอยู่ · แตะเพื่อปิด' : 'ปิดอยู่ · แตะเพื่อเปิด'}</small></button>
         <button class="btn" type="button" id="m-cut" aria-pressed="${Cutscene.enabled()}">${icon('scroll')} ${Cutscene.enabled() ? 'ปิดคัตซีน' : 'เปิดคัตซีน'}</button>
         <button class="btn btn-danger" type="button" id="m-new">${icon('skull')} เริ่มเกมใหม่</button>
       </div><div class="reason" id="m-msg"></div>`,
@@ -1103,6 +1105,7 @@ const UI = {
           UI.closeModal(); UI.openMenu();
         };
         box.querySelector('#m-sound').onclick = () => { Sfx.setEnabled(!Sfx.enabled()); Sfx.play('click'); UI.closeModal(); UI.openMenu(); UI.renderHUD(); };
+        box.querySelector('#m-bgm').onclick = () => { Sfx.setBgmEnabled(!Sfx.bgmEnabled()); Sfx.play('click'); UI.closeModal(); UI.openMenu(); UI.renderHUD(); };
         box.querySelector('#m-cut').onclick = () => { Cutscene.setEnabled(!Cutscene.enabled()); UI.closeModal(); UI.openMenu(); };
         const nb = box.querySelector('#m-new');
         nb.onclick = () => {
@@ -1513,6 +1516,7 @@ const UI = {
 
   render() {
     if (!G) return;
+    Sfx.mood({ winter: season().id === 'winter', tension: !!G.throneHolder && !G.over });
     UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend();
   },
 
@@ -1956,7 +1960,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // เสียงคลิกไม้/กระดาษ: ปุ่ม แท็บ ชิป การ์ดตระกูล และการแตะเมือง (เสียงเฉพาะเหตุการณ์ดังซ้อนตามมาเอง)
   document.addEventListener('click', e => {
     const el = e.target.closest('button, .chip, .faction-card, .city, .territory');
-    if (!el || el.disabled || el.id === 't-sound' || el.id === 'm-sound') return;
+    if (!el || el.disabled || el.id === 't-sound' || el.id === 'm-sound' || el.id === 'm-bgm') return;
     if (MapView.moved && el.closest('#map')) return; // ปล่อยนิ้วหลังลากแผนที่ ไม่ใช่การแตะเมือง
     Sfx.play('click');
   }, true);

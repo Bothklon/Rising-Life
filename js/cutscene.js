@@ -282,7 +282,7 @@ const Cutscene = (() => {
         <div class="cs-cap ${sc.tone || ''}"><b>${sc.title}</b>${sc.sub ? `<span>${sc.sub}</span>` : ''}</div>`;
       // เสียงประกอบฉาก (ชนะ/แพ้เล่นจาก UI.gameOver เพื่อให้ดังแม้ปิดคัตซีน)
       const sfx = { intro: 'war', throne: 'capture', assassination: 'covert', betrayal: 'covert', eliminated: 'war' }[item.id];
-      if (sfx && typeof Sfx !== 'undefined') Sfx.play(sfx);
+      if (typeof Sfx !== 'undefined') { Sfx.duck(true); if (sfx) Sfx.play(sfx); } // หรี่เพลงพื้นหลังระหว่างฉาก
       const prevFocus = document.activeElement;
       el.querySelector('.cs-skip').focus({ preventScroll: true });
       const token = {};
@@ -292,6 +292,7 @@ const Cutscene = (() => {
         cur = null;
         el.classList.add('hidden');
         el.style.display = 'none'; // ซ่อนทันที ไม่ค้างเป็นชั้นโปร่งใสทับแผนที่
+        if (typeof Sfx !== 'undefined' && !queue.length) Sfx.duck(false); // คืนเพลงเมื่อหมดคิว
         el.querySelector('.cs-wrap').innerHTML = '';
         if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true });
         resolve();
