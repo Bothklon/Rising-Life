@@ -12,6 +12,7 @@ const difficulty = process.argv[3] || 'normal';
 
 const tally = {}, reasons = {};
 const famineBy = {}, throneTakes = {}, maxHold = {}, finalScore = {};
+const tacTot = {}, stanceTot = {};
 let turns = 0, captures = 0, betrayals = 0, assassinations = 0, rebellions = 0, starve = 0;
 for (let i = 0; i < N; i++) {
   const ctx = { console, Math, JSON, Object, Array, Set, localStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } };
@@ -35,6 +36,8 @@ for (let i = 0; i < N; i++) {
   }
   for (const l of A.G.log) { const m = l.text.match(/ความอดอยากใน(\S+?)!/); if (m) famineBy[m[1]] = (famineBy[m[1]] || 0) + 1; const t = l.text.match(/ครองนครบัลลังก์ (\d)\//); if (t) { const who = l.text.split(' ')[1]; maxHold[t[1]] = (maxHold[t[1]] || 0) + 1; } if (/ยึด <b>นครบัลลังก์/.test(l.text)) { const who = l.text.split(' ')[1]; throneTakes[who] = (throneTakes[who] || 0) + 1; } }
   for (const id of A.MAIN_IDS) finalScore[id] = (finalScore[id] || 0) + (A.G.factions[id].alive ? 1 : 0);
+  Object.entries(A.G.tacticStats).forEach(([k, v]) => { tacTot[k] = tacTot[k] || { used: 0, won: 0 }; tacTot[k].used += v.used; tacTot[k].won += v.won; });
+  Object.entries(A.G.stanceStats).forEach(([k, v]) => { stanceTot[k] = stanceTot[k] || { used: 0, held: 0 }; stanceTot[k].used += v.used; stanceTot[k].held += v.held; });
   const res = A.G.result;
   tally[res.winner || 'none'] = (tally[res.winner || 'none'] || 0) + 1;
   reasons[res.reason] = (reasons[res.reason] || 0) + 1;
@@ -54,3 +57,43 @@ console.log('famine by faction:', famineBy);
 console.log('throne captures:', throneTakes, 'hold-count log lines:', maxHold);
 console.log('survived to end:', finalScore);
 console.log(`avg turns ${avg(turns)} | per game: captures ${avg(captures)}, betrayals ${avg(betrayals)}, assassinations ${avg(assassinations)}, rebellions ${avg(rebellions)}, famine ${avg(starve)}`);
+// สถิติแผนรบ: ถ้าแผนไหนถูกใช้หรือชนะเกิน 60–70% ให้กลับไปปรับตัวเลขใน docs/dusk_of_crowns_data.json
+const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '-');
+const tacUsed = Object.values(tacTot).reduce((t, v) => t + v.used, 0);
+const stUsed = Object.values(stanceTot).reduce((t, v) => t + v.used, 0);
+console.log('แผนบุก (ใช้ / สำเร็จ):', Object.entries(tacTot).map(([k, v]) => `${k} ${pct(v.used, tacUsed)} / ${pct(v.won, v.used)}`).join(' · '));
+console.log('แผนรับ (เจอศึก / ต้านได้):', Object.entries(stanceTot).map(([k, v]) => `${k} ${pct(v.used, stUsed)} / ${pct(v.held, v.used)}`).join(' · '));
+
+// ศึกทดลองแบบสูสี: ทุกคู่แผนบุก × แผนรับ ด้วยกำลังใกล้เคียงกัน (ตัดผลจากการเลือกเป้าหมายของ AI ออก)
+{
+  const ctx = { console, Math, JSON, Object, Array, Set, localStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(src + '\n;this.api = { newGame, resolveAttack, get G() { return G; }, DATA };', ctx);
+  const A = ctx.api;
+  const tactics = Object.keys(A.DATA.combatTactics.attack), stances = Object.keys(A.DATA.combatTactics.defense);
+  const rows = [];
+  for (const t of tactics) {
+    const row = [t];
+    for (const st of stances) {
+      let wins = 0, loss = 0;
+      const N2 = 600;
+      for (let i = 0; i < N2; i++) {
+        A.newGame('morakot', difficulty);
+        const G = A.G;
+        G.regions.R03.owner = 'morakot'; G.regions.R03.troops = 400;
+        G.regions.R12.owner = 'ploengsuriya'; G.regions.R12.troops = 220; G.regions.R12.wall = 1;
+        G.regions.R05.owner = 'ploengsuriya';
+        G.regions.R12.defenseStance = st;
+        const rep = A.resolveAttack('morakot', 'R03', 'R12', 300, t);
+        if (rep.win) wins++;
+        loss += rep.atkLoss / rep.sent;
+      }
+      row.push(`${pct(wins, N2)} (เสีย ${Math.round((loss / N2) * 100)}%)`);
+    }
+    rows.push(row);
+  }
+  console.log(`ศึกทดลองแบบสูสี (300 บุก vs 220 กำแพง 1) — อัตราสำเร็จของฝ่ายบุก (และสัดส่วนทหารที่เสีย):`);
+  console.log(['', ...stances].join(' | '));
+  rows.forEach(r => console.log(r.join(' | ')));
+}
+

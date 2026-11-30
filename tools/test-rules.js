@@ -13,7 +13,7 @@ function fresh(player = 'asawar', difficulty = 'normal') {
   vm.runInContext(src + `
     ;this.api = { newGame, endSeason, Cmd, resolveEvent, eventChoiceEnabled, eventEligible, resolveAttack, incomeOf, phaseEconomy, phaseUnrest,
       phaseThroneAndAdvance, phaseStartSeason, checkGameOver, score, ranking, Rng, EVENT, DATA, F, R, rel, isAllied, alliesOf,
-      get G() { return G; } };`, ctx);
+      battlePreview, aiTakeTurn, get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty);
   return ctx.api;
 }
@@ -149,6 +149,119 @@ test('เพลิงสุริยา: ค่าแผนลับลด 20% �
   assert.ok(r.success);
   assert.strictEqual(A.F('ploengsuriya').gold, 1000 - 48);
   assert.strictEqual(A.F('morakot').food, 60);
+});
+
+
+console.log('แผนบุก × แผนรับ');
+test('ทิ้งเมือง: เมืองสุดท้าย/โดดเดี่ยวตั้งไม่ได้', () => {
+  const A = fresh('silathan');
+  A.R('R04').owner = 'neutral_lord';
+  assert.ok(A.Cmd.checkStance('silathan', 'R05', 'scorched'));
+  const B = fresh('silathan');
+  assert.strictEqual(B.Cmd.checkStance('silathan', 'R05', 'scorched'), null);
+});
+test('ทิ้งเมือง: ถอย 65% ไปเมืองข้างเคียง อิทธิพล −5 เมืองติด scorchedTurns 2 และโหมตีติดกับดัก 15%', () => {
+  const A = fresh('silathan');
+  A.Cmd.setStance('silathan', 'R05', 'scorched');
+  A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false;
+  const rep = A.Cmd.attack('kalawari', 'R07', 'R05', 300, 'assault').report;
+  assert.ok(rep.captured);
+  assert.strictEqual(A.R('R05').owner, 'kalawari');
+  assert.strictEqual(A.R('R04').troops, 220 + Math.floor(180 * 0.65));
+  assert.strictEqual(A.F('silathan').influence, 15 - 5);
+  assert.strictEqual(A.R('R05').scorchedTurns, 2);
+  assert.strictEqual(rep.trapLoss, Math.floor(300 * 0.15));
+  assert.strictEqual(A.R('R05').troops, 300 - rep.trapLoss);
+  assert.strictEqual(A.R('R05').defenseStance, 'hold');
+});
+test('ทิ้งเมือง: ล้อมหรือตีโอบได้เมืองโดยไม่เสียทหาร', () => {
+  ['siege', 'flank'].forEach(t => {
+    const A = fresh('silathan');
+    A.Cmd.setStance('silathan', 'R05', 'scorched');
+    A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false;
+    const rep = A.Cmd.attack('kalawari', 'R07', 'R05', 300, t).report;
+    assert.ok(rep.captured && rep.atkLoss === 0, t);
+  });
+});
+test('เมืองที่ถูกเผา: ไม่มีผลผลิต และทหารในเมืองกินเสบียง 1.5 เท่า', () => {
+  const A = fresh('silathan');
+  const before = A.incomeOf('silathan');
+  A.R('R05').scorchedTurns = 2;
+  const after = A.incomeOf('silathan');
+  assert.strictEqual(after.grossFood, before.grossFood - 35);
+  assert.strictEqual(after.upFood, Math.round((400 + 180 * 0.5) * 0.1));
+});
+test('ล้อมตัดเสบียง vs ปักหลัก: ไม่ยึดเมือง เผาเสบียง 45 ไม่สงบ +15 ป้อมพัง ทหารกลับเมืองต้นทาง', () => {
+  const A = fresh();
+  A.R('R12').owner = 'silathan'; A.R('R12').troops = 220; A.R('R12').wall = 1;
+  A.R('R03').troops = 400; A.Rng.random = () => 0.5;
+  const rep = A.Cmd.attack('asawar', 'R03', 'R12', 300, 'siege').report;
+  assert.ok(rep.raid && !rep.captured);
+  assert.strictEqual(A.R('R12').owner, 'silathan');
+  assert.strictEqual(A.F('silathan').food, 120 - 45);
+  assert.strictEqual(A.R('R12').unrest, 15);
+  assert.strictEqual(A.R('R12').fortBrokenTurns, 1);
+  assert.strictEqual(A.R('R03').troops, 100 + rep.returned);
+  assert.ok(A.Cmd.checkStance('silathan', 'R12', 'hold'), 'ป้อมพังต้องปักหลักไม่ได้');
+});
+test('ล้อมตัดเสบียง vs ซุ่มตีสวน: เผาไม่สำเร็จ', () => {
+  const A = fresh();
+  A.R('R12').owner = 'silathan'; A.R('R12').troops = 220;
+  A.R('R12').defenseStance = 'ambush';
+  A.R('R03').troops = 400; A.Rng.random = () => 0.5;
+  const rep = A.Cmd.attack('asawar', 'R03', 'R12', 300, 'siege').report;
+  assert.ok(!rep.raid && !rep.win);
+  assert.strictEqual(A.F('silathan').food, 120);
+});
+test('วงจรแพ้ทาง: ตีโอบแรงขึ้นเมื่อเจอซุ่ม และอ่อนลงเมื่อเจอปักหลัก', () => {
+  const A = fresh();
+  A.R('R12').owner = 'silathan'; A.R('R12').troops = 220; A.R('R12').wall = 1;
+  const vsAmbush = A.battlePreview('asawar', 'R12', 300, 'flank', 'ambush');
+  const vsHold = A.battlePreview('asawar', 'R12', 300, 'flank', 'hold');
+  assert.ok(vsAmbush.ratio > vsHold.ratio * 1.5);
+  assert.strictEqual(vsAmbush.tag, 'atk_win');
+  assert.strictEqual(vsHold.tag, 'def_win');
+});
+test('หน้าหนาว: โหมตีเสียทหารเพิ่ม 15%', () => {
+  const run = turn => {
+    const A = fresh();
+    A.G.turn = turn;
+    A.R('R03').troops = 2000; A.Rng.random = () => 0.5;
+    return A.Cmd.attack('asawar', 'R03', 'R12', 1500, 'assault').report;
+  };
+  const spring = run(1), winter = run(4);
+  assert.ok(winter.winterLoss && !spring.winterLoss);
+  assert.ok(winter.atkLoss > spring.atkLoss);
+});
+test('บ่อนทำลายกำแพงสำเร็จ: ศัตรูปักหลักไม่ได้ฤดูนี้ (เปลี่ยนเป็นซุ่ม)', () => {
+  const A = fresh('ploengsuriya');
+  A.F('ploengsuriya').gold = 500; A.Rng.random = () => 0.01;
+  assert.ok(A.Cmd.espionage('ploengsuriya', 'sabotageWall', { region: 'R04' }).success);
+  assert.strictEqual(A.R('R04').defenseStance, 'ambush');
+  assert.ok(A.Cmd.checkStance('silathan', 'R04', 'hold'));
+  A.phaseStartSeason();
+  assert.strictEqual(A.Cmd.checkStance('silathan', 'R04', 'hold'), null);
+});
+test('สอดแนมแผนรับ: เปิดดูได้ 2 ฤดู', () => {
+  const A = fresh();
+  A.F('asawar').gold = 500; A.Rng.random = () => 0.01;
+  A.R('R05').defenseStance = 'ambush';
+  const res = A.Cmd.espionage('asawar', 'scout', { region: 'R05' });
+  assert.ok(res.success && /ซุ่มตีสวน/.test(res.detail));
+  assert.strictEqual(A.R('R05').intelRevealedTurns, 2);
+  A.phaseStartSeason(); A.phaseStartSeason();
+  assert.strictEqual(A.R('R05').intelRevealedTurns, 0);
+});
+test('โหมดง่าย: AI ไม่บุกเมืองผู้เล่นใน 4 ฤดูแรก', () => {
+  const A = fresh('asawar', 'easy');
+  A.G.regions.R12.owner = 'silathan'; A.G.regions.R12.troops = 3000;
+  A.R('R03').troops = 10; A.R('R03').wall = 0;
+  for (let i = 0; i < 4; i++) { A.G.turn = 1 + i; A.aiTakeTurn('silathan'); }
+  assert.strictEqual(A.R('R03').owner, 'asawar');
+});
+test('โหมดง่าย: AI ไม่ใช้แผนทิ้งเมือง', () => {
+  const A = fresh('asawar', 'easy');
+  assert.ok(A.Cmd.checkStance('morakot', 'R09', 'scorched'));
 });
 
 console.log('เศรษฐกิจ / ฤดูกาล');

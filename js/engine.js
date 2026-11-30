@@ -21,7 +21,7 @@ const REGION = Object.fromEntries(DATA.regions.map(r => [r.id, r]));
 const REGION_IDS = DATA.regions.map(r => r.id);
 const THRONE_ID = DATA.regions.find(r => r.isThrone).id;
 const EVENT = Object.fromEntries(DATA.events.map(e => [e.id, e]));
-const ESPIONAGE_TYPES = ['burnGranary', 'sabotageWall', 'inciteRevolt', 'spreadRumors', 'assassinate'];
+const ESPIONAGE_TYPES = ['scout', 'burnGranary', 'sabotageWall', 'inciteRevolt', 'spreadRumors', 'assassinate'];
 
 const isNeutral = id => !FACTION[id];
 const factionName = id => (FACTION[id] ? FACTION[id].nameTh : NEUTRAL[id].nameTh);
@@ -29,6 +29,15 @@ const shortName = id => (FACTION[id] ? FACTION[id].shortName : NEUTRAL[id].nameT
 const factionColor = id => (FACTION[id] ? FACTION[id].color : NEUTRAL[id].color);
 
 // ---------------------------------------------------------------- สร้างเกม
+// ฟิลด์ระบบแผนรบประจำเมือง และสถิติ (ใช้ทั้งเกมใหม่และแปลงเซฟเก่า)
+const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, intelRevealedTurns: 0, cannotHoldTurns: 0 };
+function tacticStateDefaults() {
+  return {
+    playerTactics: [],
+    tacticStats: Object.fromEntries(Object.keys(DATA.combatTactics.attack).map(k => [k, { used: 0, won: 0 }])),
+    stanceStats: Object.fromEntries(Object.keys(DATA.combatTactics.defense).map(k => [k, { used: 0, held: 0 }])),
+  };
+}
 function newGame(playerId, difficulty = 'normal') {
   const factions = {};
   DATA.factions.forEach(f => {
@@ -46,6 +55,7 @@ function newGame(playerId, difficulty = 'normal') {
     regions[r.id] = {
       id: r.id, owner: r.initialOwner, troops: r.initialTroops, wall: r.wallLevel, unrest: 0,
       baseGold: r.baseGold, capturedThisTurn: false, wallSabotagedTurns: 0, goldBlockedThisTurn: false,
+      ...REGION_TACTIC_DEFAULTS,
     };
   });
   const relations = {};
@@ -60,6 +70,7 @@ function newGame(playerId, difficulty = 'normal') {
     recentEvents: [], usedOnceEvents: [],
     seasonLog: [], log: [], chronicle: [], powerHistory: [],
     over: false, result: null, stats: { battlesWon: 0, battlesLost: 0, plotsSucceeded: 0 },
+    ...tacticStateDefaults(),
   };
   recordPower(0);
   addLog(`ปีที่ 1 ฤดูใบไม้ผลิ — ${META.introLore}`, 'big');
@@ -121,6 +132,7 @@ function incomeOf(id) {
   let gold = 0, food = 0;
   rs.forEach(r => {
     const uf = 1 - r.unrest * 0.005;
+    if (r.scorchedTurns > 0) return; // เมืองที่ถูกเผา: ไม่มีผลผลิต
     if (!r.goldBlockedThisTurn) gold += r.baseGold * s.goldMult * uf * fac.bonuses.goldIncomeMult;
     food += REGION[r.id].baseFood * s.foodMult * uf;
   });
@@ -129,7 +141,9 @@ function incomeOf(id) {
   food *= aiMult;
   const troops = rs.reduce((t, r) => t + r.troops, 0);
   const upGold = troops * 0.05;
-  const upFood = troops * 0.10 * s.foodUpkeepMult;
+  // ทหารที่ตั้งอยู่ในเมืองที่ถูกเผากินเสบียงเพิ่ม 1.5 เท่า
+  const scorchedTroops = rs.reduce((t, r) => t + (r.scorchedTurns > 0 ? r.troops : 0), 0);
+  const upFood = (troops + scorchedTroops * (TAC.defense.scorched.scorchedUpkeepMult - 1)) * 0.10 * s.foodUpkeepMult;
   const influence = Math.floor(2 + 0.5 * rs.length + (R(THRONE_ID).owner === id ? 5 : 0));
   return {
     grossGold: Math.round(gold), grossFood: Math.round(food), upGold: Math.round(upGold), upFood: Math.round(upFood),
@@ -181,17 +195,42 @@ function moveTargets(id, fromId) {
 }
 function seaCost(id, sea) { return sea && !FACTION[id].bonuses.freeSeaCrossing ? META.seaCrossingCost : 0; }
 
-// ---------------------------------------------------------------- การรบ
+// ---------------------------------------------------------------- การรบ: 3 แผนบุก × 3 แผนรับ (DATA.combatTactics)
+const TAC = DATA.combatTactics;
+const ATTACK_TACTICS = Object.keys(TAC.attack);    // assault, flank, siege
+const DEFENSE_STANCES = Object.keys(TAC.defense);  // hold, ambush, scorched
+const tacticDiff = () => TAC.difficulty[G.difficulty];
+const MATCHUP_TEXT = { atk_win: 'บุกชนะทาง!', def_win: 'รับชนะทาง!', neutral: 'สูสี' };
+
 function attackMult(attacker, betrayal) {
   return 1 + FACTION[attacker].bonuses.attackMultBonus + (betrayal ? ACT.betrayal.attackBonus : 0) - (leaderDead(attacker) ? 0.1 : 0);
 }
 function effectiveWall(attacker, region) {
+  if (region.fortBrokenTurns > 0) return 0; // ป้อมพังจากการล้อมตัดเสบียง
   if (region.id === THRONE_ID && attacker && !isNeutral(attacker) && F(attacker).buffs.secretTunnel > 0) return 0;
   return Math.max(0, region.wall - (region.wallSabotagedTurns > 0 ? 1 : 0));
 }
-function defenseMult(region, attacker, betrayal) {
+// ทิ้งเมืองได้เฉพาะเมื่อมีเมืองของตัวเองติดกันทางบกให้ถอยไป
+function canScorch(region) {
+  const o = region.owner;
+  if (isNeutral(o)) return false;
+  return REGION[region.id].neighbors.some(n => R(n).owner === o);
+}
+function holdBlocked(region) { return region.cannotHoldTurns > 0 || region.fortBrokenTurns > 0; }
+// แผนรับที่มีผลจริงเมื่อถูกบุก (ฝ่ายอิสระปักหลักเสมอ)
+function effectiveStance(region) {
+  if (isNeutral(region.owner)) return 'hold';
+  let s = region.defenseStance || 'hold';
+  if (s === 'scorched' && !canScorch(region)) s = 'hold';
+  if (s === 'hold' && holdBlocked(region)) s = 'ambush';
+  return s;
+}
+// stance = null คือสูตรเดิมไม่คิดแผน (ใช้ประเมินคร่าว ๆ)
+function defenseMult(region, attacker, betrayal, stance = null) {
   const d = region.owner;
-  let m = 1.1 + 0.3 * effectiveWall(attacker, region) + (region.id === THRONE_ID ? 0.15 : 0);
+  const ds = stance && TAC.defense[stance];
+  const fortMult = ds && ds.fortMult != null ? ds.fortMult : 1;
+  let m = 1.1 + 0.3 * effectiveWall(attacker, region) * fortMult + (region.id === THRONE_ID ? 0.15 : 0);
   if (!isNeutral(d)) {
     m += FACTION[d].bonuses.defenseMultBonus;
     if (leaderDead(d)) m -= 0.1;
@@ -199,14 +238,34 @@ function defenseMult(region, attacker, betrayal) {
   }
   return m;
 }
-function battlePreview(attacker, targetId, troops) {
+function matchupOf(tactic, stance) {
+  return TAC.matchups[`${tactic}_${stance}`] || { tag: 'neutral', atkMod: 0, atkLossMod: 0, defLossMod: 0 };
+}
+function tacticAttackMult(attacker, betrayal, tactic, stance) {
+  return attackMult(attacker, betrayal) * TAC.attack[tactic].atkMult * (1 + (matchupOf(tactic, stance).atkMod || 0));
+}
+function tacticLossMults(tactic, stance) {
+  const AT = TAC.attack[tactic], m = matchupOf(tactic, stance), DS = TAC.defense[stance] || {};
+  const winter = season().id === 'winter' && AT.winterExtraLoss ? 1 + AT.winterExtraLoss : 1;
+  return {
+    atk: AT.atkLossMult * (1 + (m.atkLossMod || 0)) * winter,
+    def: AT.defLossMult * (DS.defLossMult != null ? DS.defLossMult : 1) * (1 + (m.defLossMod || 0)),
+    winter: winter > 1,
+  };
+}
+// tactic/stance ไม่ใส่ = ประเมินแบบเดิม · ใส่ = ประเมินตามแผน (ไม่รู้แผนรับให้สมมติว่า hold)
+function battlePreview(attacker, targetId, troops, tactic = null, stance = null) {
   const t = R(targetId);
   const betrayal = isAllied(attacker, t.owner);
-  const atk = troops * attackMult(attacker, betrayal);
-  const def = t.troops * defenseMult(t, attacker, betrayal);
+  if (tactic && stance === 'scorched') {
+    return { atk: Math.round(troops), def: 0, ratio: Infinity, verdict: 'strong', betrayal, empty: true, tag: matchupOf(tactic, 'scorched').tag };
+  }
+  const st = tactic ? (stance || 'hold') : null;
+  const atk = troops * (tactic ? tacticAttackMult(attacker, betrayal, tactic, st) : attackMult(attacker, betrayal));
+  const def = t.troops * defenseMult(t, attacker, betrayal, st);
   const ratio = def <= 0 ? Infinity : atk / def;
   const verdict = ratio >= 1.35 ? 'strong' : ratio >= 1.05 ? 'edge' : ratio >= 0.8 ? 'even' : 'weak';
-  return { atk: Math.round(atk), def: Math.round(def), ratio, verdict, betrayal };
+  return { atk: Math.round(atk), def: Math.round(def), ratio, verdict, betrayal, tag: tactic ? matchupOf(tactic, st).tag : null };
 }
 
 function betray(traitor, victim) {
@@ -222,8 +281,15 @@ function betray(traitor, victim) {
 function setOwner(region, newOwner) {
   const old = region.owner;
   region.owner = newOwner;
+  if (old !== newOwner) resetRegionTactics(region);
   if (region.id === THRONE_ID && old !== newOwner) { G.throneHoldSeasons = 0; G.throneHolder = isNeutral(newOwner) ? null : newOwner; }
   return old;
+}
+// เมืองเปลี่ยนมือ: แผนรับกลับเป็นปักหลัก และข่าวกรองเก่าหมดอายุ
+function resetRegionTactics(region) {
+  region.defenseStance = 'hold';
+  region.intelRevealedTurns = 0;
+  region.cannotHoldTurns = 0;
 }
 
 function eliminateIfEmpty(id) {
@@ -238,63 +304,128 @@ function eliminateIfEmpty(id) {
 }
 
 // คืนรายงานการรบเพื่อแสดงผล
-function resolveAttack(attacker, fromId, targetId, troops) {
+function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault') {
   const from = R(fromId), to = R(targetId);
   const defender = to.owner;
+  if (!TAC.attack[tactic]) tactic = 'assault';
   troops = clamp(Math.floor(troops), 1, from.troops - 1);
+  const stance = effectiveStance(to);
   const betrayal = isAllied(attacker, defender);
   if (betrayal) betray(attacker, defender);
   else if (!isNeutral(defender)) addRel(attacker, defender, -20);
 
-  const am = attackMult(attacker, betrayal);
-  const dm = defenseMult(to, attacker, betrayal);
+  const AT = TAC.attack[tactic];
+  const m = matchupOf(tactic, stance);
+  const am = tacticAttackMult(attacker, betrayal, tactic, stance);
+  const dm = defenseMult(to, attacker, betrayal, stance);
+  const loss = tacticLossMults(tactic, stance);
   if (to.id === THRONE_ID && F(attacker).buffs.secretTunnel > 0) {
     F(attacker).buffs.secretTunnel = 0;
     addLog(`🕳 ทัพ${factionName(attacker)} ลอบเข้าทางท่อระบายน้ำ กำแพงนครบัลลังก์ไร้ความหมาย`, 'big', [attacker]);
   }
   from.troops -= troops;
-  const report = { attacker, defender, fromId, targetId, sent: troops, defTroops: to.troops, betrayal, win: false, atkLoss: 0, defLoss: 0, plunderGold: 0, plunderFood: 0, returned: 0 };
+  const report = {
+    attacker, defender, fromId, targetId, sent: troops, defTroops: to.troops, betrayal, tactic, stance, tag: m.tag,
+    win: false, captured: false, raid: null, atkLoss: 0, defLoss: 0, plunderGold: 0, plunderFood: 0, returned: 0,
+    trapLoss: 0, retreated: 0, retreatTo: null, foodBurned: 0, fortBroken: false, winterLoss: loss.winter,
+  };
+  const tn = AT.name, sn = TAC.defense[stance].name;
+  const cls = attacker === G.player ? 'good' : defender === G.player ? 'bad' : '';
+  const clsLose = attacker === G.player ? 'bad' : defender === G.player ? 'good' : '';
 
-  if (to.troops <= 0) {
-    report.win = true;
-  } else {
-    const atkPower = troops * am * rand(0.8, 1.2);
-    const defPower = to.troops * dm * rand(0.8, 1.2);
-    report.atkPower = Math.round(atkPower); report.defPower = Math.round(defPower);
-    if (atkPower >= defPower) {
-      report.win = true;
-      report.atkLoss = Math.min(troops - 1, Math.round(troops * clamp((defPower / atkPower) * 0.65, 0.05, 0.70)));
-    } else {
-      const defRate = clamp((atkPower / defPower) * 0.65, 0.05, 0.75);
-      report.defLoss = Math.min(to.troops - 1, Math.round(to.troops * defRate));
-      to.troops -= report.defLoss;
-      report.returned = Math.round(troops * rand(0.10, 0.30));
-      report.atkLoss = troops - report.returned;
-      from.troops += report.returned;
-    }
-  }
-
-  if (report.win) {
-    report.defLoss = to.troops;
+  if (stance === 'scorched') {
+    // ฝ่ายรับทิ้งเมือง: ถอยทัพ 65% ไปเมืองข้างเคียงที่มีทหารมากที่สุด แล้วเผาเสบียงทิ้ง
+    const SD = TAC.defense.scorched;
+    const back = REGION[targetId].neighbors.map(R).filter(r => r.owner === defender).sort((a, b) => b.troops - a.troops)[0];
+    report.retreated = Math.floor(to.troops * SD.retreatRate);
+    report.defLoss = to.troops - report.retreated;
+    back.troops += report.retreated;
+    report.retreatTo = back.id;
+    F(defender).influence = Math.max(0, F(defender).influence - SD.influenceCost);
+    if (m.trap) report.trapLoss = report.atkLoss = Math.min(troops - 1, Math.floor(troops * SD.assaultTrapLoss));
+    report.win = true; report.captured = true;
     setOwner(to, attacker);
     to.troops = Math.max(1, troops - report.atkLoss);
     to.unrest = 40;
     to.capturedThisTurn = true;
-    if (to.wall > 0 && chance(0.5)) { to.wall--; report.wallDamaged = true; }
-    const b = FACTION[attacker].bonuses;
-    report.plunderGold = Math.floor(to.baseGold * b.plunderGoldMult);
-    report.plunderFood = b.plunderBonusFood;
-    F(attacker).gold += report.plunderGold;
-    F(attacker).food += report.plunderFood;
-    addLog(`⚔ ${factionName(attacker)} ยึด <b>${REGION[targetId].name}</b> จาก${factionName(defender)} (เสียทหาร ${report.atkLoss}, ปล้นได้ ${report.plunderGold} ทอง${report.plunderFood ? ` และเสบียง ${report.plunderFood}` : ''})`,
-      attacker === G.player ? 'good' : defender === G.player ? 'bad' : '', [attacker, defender]);
+    to.scorchedTurns = SD.scorchedTurns;
+    addLog(`🔥 ${factionName(defender)}ทิ้ง <b>${REGION[targetId].name}</b> เผาเสบียงแล้วถอยไป ${REGION[back.id].name} — ${factionName(attacker)}ได้เมืองร้าง${report.trapLoss ? ` แต่ติดกับดักไฟ เสียทหาร ${report.trapLoss}` : ''}`,
+      cls, [attacker, defender]);
+  } else {
+    if (to.troops <= 0) {
+      report.win = true; report.captured = true;
+    } else {
+      const atkPower = troops * am * rand(0.8, 1.2);
+      const defPower = to.troops * dm * rand(0.8, 1.2);
+      report.atkPower = Math.round(atkPower); report.defPower = Math.round(defPower);
+      if (AT.noCapture) {
+        // ล้อมตัดเสบียง: ปะทะเบา ไม่ยึดเมือง (เว้นฝ่ายรับตายหมด) ทัพที่เหลือกลับเมืองต้นทาง
+        report.atkLoss = Math.min(troops, Math.round(troops * clamp((defPower / atkPower) * 0.65, 0.05, 0.70) * loss.atk));
+        report.defLoss = Math.min(to.troops, Math.round(to.troops * clamp((atkPower / defPower) * 0.65, 0.05, 0.75) * loss.def));
+        to.troops -= report.defLoss;
+        report.raid = !!m.raidSuccess;
+        if (to.troops <= 0 && troops - report.atkLoss >= 1) { report.win = true; report.captured = true; } else {
+          to.troops = Math.max(1, to.troops);
+          report.returned = troops - report.atkLoss;
+          from.troops += report.returned;
+        }
+        if (report.raid) {
+          report.win = true;
+          if (!isNeutral(defender)) {
+            report.foodBurned = Math.min(F(defender).food, AT.foodBurn);
+            F(defender).food -= report.foodBurned;
+            to.unrest = clamp(to.unrest + AT.unrestAdd, 0, 100);
+          }
+          to.fortBrokenTurns = Math.max(to.fortBrokenTurns || 0, AT.fortBreakTurns);
+          report.fortBroken = true;
+        }
+        if (!report.captured) {
+          addLog(report.raid
+            ? `🔥 ${factionName(attacker)}${tn}ที่ <b>${REGION[targetId].name}</b> — ${MATCHUP_TEXT.atk_win} เผาเสบียง ${report.foodBurned} ป้อมพัง 1 ฤดู (เสียทหาร ${report.atkLoss})`
+            : `⚡ ${factionName(defender)}${sn} โฉบค่ายล้อมของ${factionName(attacker)}ที่ <b>${REGION[targetId].name}</b> — ${MATCHUP_TEXT.def_win} (ผู้บุกเสีย ${report.atkLoss})`,
+          report.raid ? cls : clsLose, [attacker, defender]);
+        }
+      } else if (atkPower >= defPower) {
+        report.win = true; report.captured = true;
+        report.atkLoss = Math.min(troops - 1, Math.round(troops * clamp((defPower / atkPower) * 0.65, 0.05, 0.70) * loss.atk));
+      } else {
+        report.defLoss = Math.min(to.troops - 1, Math.round(to.troops * clamp((atkPower / defPower) * 0.65, 0.05, 0.75) * loss.def));
+        to.troops -= report.defLoss;
+        report.returned = Math.min(troops, Math.round(troops * rand(0.10, 0.30) * clamp(2 - loss.atk, 0.2, 1.5)));
+        report.atkLoss = troops - report.returned;
+        from.troops += report.returned;
+      }
+    }
+    if (report.captured) {
+      report.defLoss = Math.max(report.defLoss, to.troops);
+      setOwner(to, attacker);
+      to.troops = Math.max(1, troops - report.atkLoss);
+      to.unrest = 40;
+      to.capturedThisTurn = true;
+      if (to.wall > 0 && chance(0.5)) { to.wall--; report.wallDamaged = true; }
+      const b = FACTION[attacker].bonuses;
+      report.plunderGold = Math.floor(to.baseGold * b.plunderGoldMult);
+      report.plunderFood = b.plunderBonusFood;
+      F(attacker).gold += report.plunderGold;
+      F(attacker).food += report.plunderFood;
+      addLog(`⚔ ${factionName(attacker)}${tn}ยึด <b>${REGION[targetId].name}</b> จาก${factionName(defender)}${m.tag !== 'neutral' ? ` (${MATCHUP_TEXT[m.tag]})` : ''} เสียทหาร ${report.atkLoss}, ปล้นได้ ${report.plunderGold} ทอง${report.plunderFood ? ` และเสบียง ${report.plunderFood}` : ''}`,
+        cls, [attacker, defender]);
+    } else if (!AT.noCapture) {
+      addLog(`🛡 ${factionName(defender)}${sn}ต้าน${factionName(attacker)}ที่ <b>${REGION[targetId].name}</b> ได้${m.tag !== 'neutral' ? ` (${MATCHUP_TEXT[m.tag]})` : ''} ผู้บุกเสีย ${report.atkLoss}, ผู้ตั้งรับเสีย ${report.defLoss}`,
+        clsLose, [attacker, defender]);
+    }
+  }
+  if (report.captured) {
     if (targetId === THRONE_ID) addChronicle(`${factionName(attacker)} ยึดนครบัลลังก์`);
     eliminateIfEmpty(defender);
-  } else {
-    addLog(`🛡 ${factionName(defender)} ต้านทัพ${factionName(attacker)}ที่ <b>${REGION[targetId].name}</b> ได้ (ผู้บุกเสีย ${report.atkLoss}, ผู้ตั้งรับเสีย ${report.defLoss})`,
-      attacker === G.player ? 'bad' : defender === G.player ? 'good' : '', [attacker, defender]);
   }
-  if (attacker === G.player) G.stats[report.win ? 'battlesWon' : 'battlesLost']++;
+  // สถิติการใช้แผน (simulate.js อ่านค่านี้)
+  const ts = G.tacticStats[tactic]; ts.used++; if (report.win) ts.won++;
+  const ss = G.stanceStats[stance]; ss.used++; if (!report.win) ss.held++;
+  if (attacker === G.player) {
+    G.stats[report.win ? 'battlesWon' : 'battlesLost']++;
+    G.playerTactics = G.playerTactics.concat(tactic).slice(-2);
+  }
   return report;
 }
 
@@ -334,11 +465,30 @@ const Cmd = {
     if (F(id).gold < seaCost(id, t.sea)) return `ข้ามทะเลต้องใช้ ${META.seaCrossingCost} ทอง`;
     return needAP(id);
   },
-  attack(id, fromId, targetId, n) {
+  attack(id, fromId, targetId, n, tactic = 'assault') {
     const err = this.checkAttack(id, fromId, targetId); if (err) return { error: err };
     const t = attackTargets(id, fromId).find(a => a.target === targetId);
     spendAP(id); F(id).gold -= seaCost(id, t.sea);
-    return { ok: true, report: resolveAttack(id, fromId, targetId, n) };
+    return { ok: true, report: resolveAttack(id, fromId, targetId, n, tactic) };
+  },
+
+  // ตั้งแผนรับค้างไว้ที่เมือง (ฟรี 0 แต้ม) — มีผลตอนถูกบุก
+  checkStance(id, rid, stance) {
+    const r = R(rid);
+    if (r.owner !== id) return 'ไม่ใช่เมืองของคุณ';
+    if (!TAC.defense[stance]) return 'ไม่มีแผนรับนี้';
+    if (stance === 'hold' && holdBlocked(r)) return r.fortBrokenTurns > 0 ? 'ป้อมพังอยู่ ปักหลักไม่ได้ฤดูนี้' : 'ถูกบ่อนทำลาย ปักหลักไม่ได้ฤดูนี้';
+    if (stance === 'scorched') {
+      if (!canScorch(r)) return 'ต้องมีเมืองของตัวเองติดกันให้ถอยทัพ';
+      if (!F(id).isPlayer && !tacticDiff().allowScorched) return 'AI ระดับนี้ไม่ใช้แผนนี้';
+      if (F(id).influence < TAC.defense.scorched.influenceCost) return `ต้องมีอิทธิพลอย่างน้อย ${TAC.defense.scorched.influenceCost}`;
+    }
+    return null;
+  },
+  setStance(id, rid, stance) {
+    const err = this.checkStance(id, rid, stance); if (err) return { error: err };
+    R(rid).defenseStance = stance;
+    return { ok: true };
   },
 
   checkRecruit(id, regionId) {
@@ -527,6 +677,7 @@ const Cmd = {
     }
     if (type === 'spreadRumors' && opts.faction === opts.faction2) return 'ต้องเลือกสองตระกูลที่ต่างกัน';
     if (type === 'assassinate' && F(opts.faction).leaderDeadTurns > 0) return 'ประมุขของตระกูลนี้เพิ่งเสียชีวิต';
+    if (type === 'scout' && R(opts.region).intelRevealedTurns > 0 && F(id).isPlayer) return 'รู้แผนรับของเมืองนี้อยู่แล้ว';
     if (type === 'sabotageWall' && R(opts.region).wall - (R(opts.region).wallSabotagedTurns > 0 ? 1 : 0) <= 0) return 'เมืองนี้ไม่มีกำแพงให้บ่อนทำลาย';
     if (F(id).gold < cost.gold) return `ต้องใช้ ${cost.gold} ทอง`;
     if (F(id).influence < cost.influence) return `ต้องใช้อิทธิพล ${cost.influence}`;
@@ -557,16 +708,25 @@ const Cmd = {
             isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
           break;
         }
+        case 'scout': {
+          const r = R(opts.region);
+          if (isMe) r.intelRevealedTurns = c.revealTurns;
+          res.detail = `แผนรับของ${REGION[opts.region].name}: ${TAC.defense[effectiveStance(r)].name} (รู้ได้ ${c.revealTurns} ฤดู)`;
+          if (isMe) addLog(`🔍 สอดแนม ${REGION[opts.region].name}: ตั้ง${TAC.defense[effectiveStance(r)].name}`, 'good', [id]);
+          break;
+        }
         case 'sabotageWall': {
           R(opts.region).wallSabotagedTurns = 2;
-          res.detail = `กำแพง${REGION[opts.region].name}อ่อนแอลง 1 ระดับจนถึงสิ้นฤดูหน้า`;
+          blockHold(R(opts.region));
+          res.detail = `กำแพง${REGION[opts.region].name}อ่อนแอลง 1 ระดับจนถึงสิ้นฤดูหน้า และปักหลักหลังกำแพงไม่ได้ฤดูนี้`;
           addLog(isMe ? `⛏ บ่อนทำลายกำแพง ${REGION[opts.region].name} สำเร็จ` : `⛏ กำแพง ${REGION[opts.region].name} ถูกบ่อนทำลายโดยไม่ทราบผู้ก่อเหตุ`,
             isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
           break;
         }
         case 'inciteRevolt': {
           const r = R(opts.region); r.unrest = clamp(r.unrest + c.unrestGain, 0, 100);
-          res.detail = `ความไม่สงบที่${REGION[opts.region].name} +${c.unrestGain}`;
+          blockHold(r);
+          res.detail = `ความไม่สงบที่${REGION[opts.region].name} +${c.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้`;
           addLog(isMe ? `📣 ปลุกปั่นชาว ${REGION[opts.region].name} ได้สำเร็จ` : `📣 มีผู้ปลุกปั่นราษฎรที่ ${REGION[opts.region].name}`,
             isMe ? 'good' : main === G.player ? 'bad' : '', [id, main]);
           break;
@@ -606,9 +766,14 @@ const Cmd = {
   },
 };
 
-const ESPIONAGE_LABEL = { burnGranary: 'เผายุ้งฉาง', sabotageWall: 'บ่อนทำลายกำแพง', inciteRevolt: 'ปลุกปั่นกบฏ', spreadRumors: 'ปล่อยข่าวลือ', assassinate: 'ลอบสังหาร' };
+// แผนลับที่ทำให้เมืองตั้งปักหลักไม่ได้ 1 ฤดู (ถ้าตั้งอยู่จะเปลี่ยนเป็นซุ่มตีสวน)
+function blockHold(r) {
+  r.cannotHoldTurns = Math.max(r.cannotHoldTurns || 0, 1);
+  if (r.defenseStance === 'hold') r.defenseStance = 'ambush';
+}
+const ESPIONAGE_LABEL = { scout: 'สอดแนมแผนรับ', burnGranary: 'เผายุ้งฉาง', sabotageWall: 'บ่อนทำลายกำแพง', inciteRevolt: 'ปลุกปั่นกบฏ', spreadRumors: 'ปล่อยข่าวลือ', assassinate: 'ลอบสังหาร' };
 function espionageTargetsOf(type, opts = {}) {
-  if (type === 'sabotageWall' || type === 'inciteRevolt') return opts.region ? [R(opts.region).owner] : [];
+  if (type === 'sabotageWall' || type === 'inciteRevolt' || type === 'scout') return opts.region ? [R(opts.region).owner] : [];
   if (type === 'spreadRumors') return opts.faction && opts.faction2 ? [opts.faction, opts.faction2] : [];
   return opts.faction ? [opts.faction] : [];
 }
@@ -863,6 +1028,7 @@ function phaseStartSeason() {
     const r = R(rid);
     r.capturedThisTurn = false; r.goldBlockedThisTurn = false;
     if (r.wallSabotagedTurns > 0) r.wallSabotagedTurns--;
+    ['scorchedTurns', 'fortBrokenTurns', 'intelRevealedTurns', 'cannotHoldTurns'].forEach(k => { if (r[k] > 0) r[k]--; });
   });
   addLog(`${seasonIcon()} ฤดู${season().nameTh} ปีที่ ${year()} เริ่มต้น`, 'season', [G.player]);
   rollEvent();
@@ -891,4 +1057,11 @@ function readSave() {
     return s && s.saveVersion === META.saveVersion && !s.over ? s : null;
   } catch (e) { return null; }
 }
-function loadGame() { const s = readSave(); if (s) G = s; return !!s; }
+// เซฟก่อนมีระบบแผนรบ: เติมฟิลด์ที่ขาด
+function migrateSave(s) {
+  Object.values(s.regions).forEach(r => { Object.entries(REGION_TACTIC_DEFAULTS).forEach(([k, v]) => { if (r[k] === undefined) r[k] = v; }); });
+  const d = tacticStateDefaults();
+  Object.keys(d).forEach(k => { if (s[k] === undefined) s[k] = d[k]; });
+  return s;
+}
+function loadGame() { const s = readSave(); if (s) G = migrateSave(s); return !!s; }

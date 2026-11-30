@@ -1,7 +1,7 @@
 // AI ของตระกูลคอมพิวเตอร์ — ลำดับความสำคัญตามข้อ 8.2 ใน docs/RULES.md
 'use strict';
 
-/* global G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
+/* global TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
    aliveMain, rel, isAllied, alliesOf, isNeutral, attackTargets, battlePreview, wallCost, recruitGoldCost,
    espionageCost, incomeOf, chance, rand, pick, clamp */
 
@@ -42,9 +42,57 @@ function aiCanFeed(id, extra) {
   return true;
 }
 
+// ---------------------------------------------------------------- แผนรบของ AI (น้ำหนักจาก FACTION[id].ai.tactics)
+function weightedPick(weights) {
+  const entries = Object.entries(weights).filter(([, w]) => w > 0);
+  const total = entries.reduce((t, [, w]) => t + w, 0);
+  let x = rand(0, total);
+  for (const [k, w] of entries) { if ((x -= w) <= 0) return k; }
+  return entries.length ? entries[entries.length - 1][0] : null;
+}
+
+// เลือกแผนบุก: นิสัยตระกูล + เช็กพื้นฐาน · ง่าย = เลือกพลาดบ่อย
+function chooseAttackTactic(id, fromId, toId) {
+  const td = tacticDiff(), tr = R(toId);
+  if (chance(td.aiBlunderChance)) return pick(ATTACK_TACTICS);
+  // ฝ่ายอิสระปักหลักเสมอ และไม่มีเสบียงให้เผา: ล้อมไม่ได้ประโยชน์ ตีโอบแพ้ทาง จึงโหมตี
+  if (isNeutral(tr.owner)) return 'assault';
+  const w = { ...FACTION[id].ai.tactics.attack };
+  if (effectiveWall(id, tr) >= 2) w.siege += 0.25;                         // ป้อมสูง → ล้อมตัดเสบียง
+  if (id === 'kalawari' && season().id === 'autumn') w.siege *= 2.5;         // ก่อนเข้าหน้าหนาว ล้อมหนักมาก
+  if (id === 'asawar') {                                                     // อ่านจำนวนทหารก่อนเลือก
+    const pv = battlePreview(id, toId, Math.floor(R(fromId).troops * 0.8));
+    if (pv.ratio > 1.6) w.assault += 0.25; else w.flank += 0.2;
+  }
+  if (season().id === 'winter') w.assault *= 0.6;                           // หน้าหนาวโหมตีเสียทหารเพิ่ม
+  if (toId === THRONE_ID) w.siege *= 0.4;                                    // อยากยึดบัลลังก์จริง ไม่ใช่แค่ล้อม
+  return weightedPick(w) || 'assault';
+}
+
+// ตั้งแผนรับที่เมืองชายแดน · ยาก = จำแผนบุกล่าสุดของผู้เล่นแล้วตั้งดักทาง
+function aiUpdateStances(id) {
+  const td = tacticDiff(), base = FACTION[id].ai.tactics.defense;
+  const counterOf = { assault: 'ambush', flank: 'hold', siege: 'ambush' };
+  regionsOf(id).forEach(r => {
+    if (!aiIsBorder(id, r)) return;
+    const w = { ...base };
+    if (!td.allowScorched) w.scorched = 0;
+    if (id === 'silathan' && (r.wall === 0 || r.fortBrokenTurns > 0)) { w.ambush += w.hold; w.hold = 0; }
+    if (id === 'morakot' && aiThreat(id, r) > r.troops * 2) w.scorched += 0.5;
+    if (td.counterPlayerMemory && G.playerTactics.length && REGION[r.id].neighbors.some(n => R(n).owner === G.player)) {
+      G.playerTactics.forEach((t, i) => { w[counterOf[t]] += i === G.playerTactics.length - 1 ? 1.5 : 0.75; });
+    }
+    const want = chance(td.aiBlunderChance) ? pick(DEFENSE_STANCES) : weightedPick(w);
+    for (const st of [want, 'ambush', 'hold']) {
+      if (st && !Cmd.checkStance(id, r.id, st)) { Cmd.setStance(id, r.id, st); break; }
+    }
+  });
+}
+
 function aiTakeTurn(id) {
   const memo = { betrayRoll: {}, proposed: false };
   const d = diff();
+  aiUpdateStances(id);
   // 0) ฉุกเฉินหน้าหนาว (0 AP)
   if (season().id === 'winter') {
     const inc = incomeOf(id);
@@ -78,6 +126,9 @@ function aiAct(id, memo, d) {
     if (src.capturedThisTurn || src.troops < 40) return;
     attackTargets(id, src.id).forEach(t => {
       const tr = R(t.target);
+      // โหมดง่าย: ช่วงแรกของเกมไม่บุกเมืองผู้เล่นก่อน
+      const grace = tacticDiff().playerGraceSeasons;
+      if (grace && G.turn <= grace && tr.owner === G.player) return;
       if (t.sea && !FACTION[id].bonuses.freeSeaCrossing && f.gold < META.seaCrossingCost) return;
       if (t.betrayal) {
         const victim = tr.owner;
@@ -103,7 +154,7 @@ function aiAct(id, memo, d) {
   options.sort((a, b) => b.s - a.s);
   if (options.length) {
     const o = options[0];
-    if (!Cmd.attack(id, o.from, o.to, o.send).error) return true;
+    if (!Cmd.attack(id, o.from, o.to, o.send, chooseAttackTactic(id, o.from, o.to)).error) return true;
   }
 
   // 4) แผนลับ

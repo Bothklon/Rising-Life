@@ -192,6 +192,15 @@
         "failDetectChance": 0.75,
         "failRelationPenalty": -60,
         "failGlobalPenalty": -10
+      },
+      "scout": {
+        "ap": 1,
+        "goldCost": 30,
+        "influenceCost": 0,
+        "baseChance": 0.8,
+        "failDetectChance": 0.3,
+        "failRelationPenalty": -10,
+        "revealTurns": 2
       }
     },
     "betrayal": {
@@ -231,7 +240,20 @@
         "defense": 0.3,
         "diplomacy": 0.4,
         "intrigue": 0.15,
-        "betrayal": 0.15
+        "betrayal": 0.15,
+        "tactics": {
+          "attack": {
+            "assault": 0.35,
+            "flank": 0.5,
+            "siege": 0.15
+          },
+          "defense": {
+            "hold": 0.5,
+            "ambush": 0.4,
+            "scorched": 0.1
+          },
+          "note": "สมดุล ชอบอ่านจำนวนทหารก่อนเลือก"
+        }
       }
     },
     {
@@ -263,7 +285,20 @@
         "defense": 0.9,
         "diplomacy": 0.55,
         "intrigue": 0.2,
-        "betrayal": 0.1
+        "betrayal": 0.1,
+        "tactics": {
+          "attack": {
+            "assault": 0.25,
+            "flank": 0.3,
+            "siege": 0.45
+          },
+          "defense": {
+            "hold": 0.75,
+            "ambush": 0.25,
+            "scorched": 0
+          },
+          "note": "เน้นป้อมหนา ถ้าป้อมพังค่อยสลับซุ่มสวน"
+        }
       }
     },
     {
@@ -295,7 +330,20 @@
         "defense": 0.25,
         "diplomacy": 0.3,
         "intrigue": 0.45,
-        "betrayal": 0.65
+        "betrayal": 0.65,
+        "tactics": {
+          "attack": {
+            "assault": 0.25,
+            "flank": 0.25,
+            "siege": 0.5
+          },
+          "defense": {
+            "hold": 0.15,
+            "ambush": 0.6,
+            "scorched": 0.25
+          },
+          "note": "ก่อนเข้าหน้าหนาวจะเน้นล้อมตัดเสบียงหนักมาก"
+        }
       }
     },
     {
@@ -327,7 +375,20 @@
         "defense": 0.55,
         "diplomacy": 0.85,
         "intrigue": 0.7,
-        "betrayal": 0.6
+        "betrayal": 0.6,
+        "tactics": {
+          "attack": {
+            "assault": 0.15,
+            "flank": 0.5,
+            "siege": 0.35
+          },
+          "defense": {
+            "hold": 0.55,
+            "ambush": 0.15,
+            "scorched": 0.3
+          },
+          "note": "หวงทหาร ถ้าทหารน้อยกว่าครึ่งของศัตรูมักชิงเผาเมืองถอย"
+        }
       }
     },
     {
@@ -359,7 +420,20 @@
         "defense": 0.45,
         "diplomacy": 0.35,
         "intrigue": 0.95,
-        "betrayal": 0.75
+        "betrayal": 0.75,
+        "tactics": {
+          "attack": {
+            "assault": 0.6,
+            "flank": 0.2,
+            "siege": 0.2
+          },
+          "defense": {
+            "hold": 0.5,
+            "ambush": 0.5,
+            "scorched": 0
+          },
+          "note": "ไม่ชอบเผาเมืองถอย ยอมสู้ตาย"
+        }
       }
     }
   ],
@@ -1429,5 +1503,120 @@
         }
       ]
     }
-  ]
+  ],
+  "combatTactics": {
+    "attack": {
+      "assault": {
+        "name": "โหมตีแตกหัก",
+        "atkMult": 1.15,
+        "atkLossMult": 1.3,
+        "defLossMult": 1.0,
+        "winterExtraLoss": 0.15
+      },
+      "flank": {
+        "name": "ตีโอบคุมเชิง",
+        "atkMult": 1.0,
+        "atkLossMult": 0.85,
+        "defLossMult": 1.0
+      },
+      "siege": {
+        "name": "ล้อมตัดเสบียง",
+        "atkMult": 0.7,
+        "atkLossMult": 0.45,
+        "defLossMult": 0.45,
+        "noCapture": true,
+        "foodBurn": 45,
+        "unrestAdd": 15,
+        "fortBreakTurns": 1
+      }
+    },
+    "defense": {
+      "hold": {
+        "name": "ปักหลักหลังกำแพง",
+        "fortMult": 1.2,
+        "defLossMult": 0.85
+      },
+      "ambush": {
+        "name": "ซุ่มตีสวนกลับ",
+        "fortMult": 0.4,
+        "defLossMult": 1.0
+      },
+      "scorched": {
+        "name": "ทิ้งเมืองเผาเสบียง",
+        "retreatRate": 0.65,
+        "influenceCost": 5,
+        "scorchedTurns": 2,
+        "assaultTrapLoss": 0.15,
+        "scorchedUpkeepMult": 1.5
+      }
+    },
+    "matchups": {
+      "assault_hold": {
+        "tag": "neutral",
+        "atkMod": 0.0,
+        "atkLossMod": 0.0,
+        "defLossMod": 0.0
+      },
+      "assault_ambush": {
+        "tag": "def_win",
+        "atkMod": -0.2,
+        "atkLossMod": 0.35,
+        "defLossMod": -0.1
+      },
+      "flank_hold": {
+        "tag": "def_win",
+        "atkMod": -0.2,
+        "atkLossMod": 0.0,
+        "defLossMod": -0.15
+      },
+      "flank_ambush": {
+        "tag": "atk_win",
+        "atkMod": 0.25,
+        "atkLossMod": -0.15,
+        "defLossMod": 0.25
+      },
+      "siege_hold": {
+        "tag": "atk_win",
+        "atkMod": 0.0,
+        "atkLossMod": -0.1,
+        "defLossMod": 0.0,
+        "raidSuccess": true
+      },
+      "siege_ambush": {
+        "tag": "def_win",
+        "atkMod": -0.3,
+        "atkLossMod": 0.45,
+        "defLossMod": -0.2,
+        "raidSuccess": false
+      },
+      "assault_scorched": {
+        "tag": "def_win",
+        "trap": true
+      },
+      "flank_scorched": {
+        "tag": "neutral"
+      },
+      "siege_scorched": {
+        "tag": "atk_win"
+      }
+    },
+    "difficulty": {
+      "easy": {
+        "aiBlunderChance": 0.35,
+        "playerGraceSeasons": 4,
+        "allowScorched": false
+      },
+      "normal": {
+        "aiBlunderChance": 0.1,
+        "playerGraceSeasons": 0,
+        "allowScorched": true
+      },
+      "hard": {
+        "aiBlunderChance": 0.0,
+        "playerGraceSeasons": 0,
+        "allowScorched": true,
+        "counterPlayerMemory": true
+      }
+    }
+  }
 }
