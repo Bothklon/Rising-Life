@@ -280,6 +280,9 @@ const Cutscene = (() => {
       el.style.setProperty('--cs-dur', `${still ? 1.8 : sc.dur}s`);
       el.querySelector('.cs-wrap').innerHTML = `${sc.svg}
         <div class="cs-cap ${sc.tone || ''}"><b>${sc.title}</b>${sc.sub ? `<span>${sc.sub}</span>` : ''}</div>`;
+      // เสียงประกอบฉาก (ชนะ/แพ้เล่นจาก UI.gameOver เพื่อให้ดังแม้ปิดคัตซีน)
+      const sfx = { intro: 'war', throne: 'capture', assassination: 'covert', betrayal: 'covert', eliminated: 'war' }[item.id];
+      if (sfx && typeof Sfx !== 'undefined') Sfx.play(sfx);
       const prevFocus = document.activeElement;
       el.querySelector('.cs-skip').focus({ preventScroll: true });
       const token = {};
