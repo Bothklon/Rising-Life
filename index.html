@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.5.1">
-  <link rel="stylesheet" href="css/theme.css?v=1.5.1">
+  <link rel="stylesheet" href="css/style.css?v=1.6.0">
+  <link rel="stylesheet" href="css/theme.css?v=1.6.0">
 </head>
 <body>
   <!-- หน้าเริ่มเกม -->
@@ -20,7 +20,7 @@
       <div class="wincons">
         <div><b>ชนะด้วยบัลลังก์</b><span>ครองนครบัลลังก์ 4 ฤดูติดกัน</span></div>
         <div><b>ชนะด้วยการพิชิต</b><span>กำจัดตระกูลอื่นทั้ง 4</span></div>
-        <div><b>ชนะด้วยอำนาจ</b><span>คะแนนสูงสุดเมื่อครบ 12 ปี</span></div>
+        <div><b>ชนะด้วยอำนาจ</b><span>ครบ 12 ปี ใครมีดินแดนและกองทัพมากสุดชนะ</span></div>
       </div>
       <button id="btn-tutorial" class="btn btn-tutorial" type="button">สอนเล่น</button>
       <h2 class="section-h">ระดับความยาก</h2>
@@ -40,6 +40,7 @@
     <header id="hud" class="hud"></header>
     <div id="hud-more" class="hud-more hidden"></div>
     <div id="pick-hint" class="pick-hint hidden"></div>
+    <div id="legend" class="legend" aria-label="ใครเป็นใครบนแผนที่"></div>
     <aside id="sheet" class="sheet" data-state="peek" aria-label="แผงคำสั่ง">
       <div class="sheet-grip" id="sheet-grip">
         <span class="grip-bar" aria-hidden="true"></span>
@@ -57,14 +58,15 @@
   <div id="toast" class="toast" role="status"></div>
   <div id="tip" class="chart-tip hidden"></div>
 
-  <script src="js/version.js?v=1.5.1"></script>
-  <script src="js/data.js?v=1.5.1"></script>
-  <script src="js/icons.js?v=1.5.1"></script>
-  <script src="js/engine.js?v=1.5.1"></script>
-  <script src="js/ai.js?v=1.5.1"></script>
-  <script src="js/chart.js?v=1.5.1"></script>
-  <script src="js/ui.js?v=1.5.1"></script>
-  <script src="js/tutorial.js?v=1.5.1"></script>
-  <script src="js/updates.js?v=1.5.1"></script>
+  <script src="js/version.js?v=1.6.0"></script>
+  <script src="js/data.js?v=1.6.0"></script>
+  <script src="js/icons.js?v=1.6.0"></script>
+  <script src="js/engine.js?v=1.6.0"></script>
+  <script src="js/ai.js?v=1.6.0"></script>
+  <script src="js/chart.js?v=1.6.0"></script>
+  <script src="js/ui.js?v=1.6.0"></script>
+  <script src="js/guide.js?v=1.6.0"></script>
+  <script src="js/tutorial.js?v=1.6.0"></script>
+  <script src="js/updates.js?v=1.6.0"></script>
 </body>
 </html>
