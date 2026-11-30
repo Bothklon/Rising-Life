@@ -247,6 +247,35 @@ const ROUTES = (() => {
   return out;
 })();
 
+// ขอบดินแดนแบบกระดาษฉีก: แบ่งแต่ละขอบเป็นช่วงสั้น ๆ แล้วเยื้องตั้งฉากแบบสุ่มคงที่
+// สุ่มจากพิกัดปลายขอบที่เรียงแล้ว ขอบที่สองดินแดนใช้ร่วมกันจึงหยักเหมือนกันทุกจุด (ไม่มีรูรั่วระหว่างเขต)
+function tornPath(poly) {
+  const key = p => `${Math.round(p[0])},${Math.round(p[1])}`;
+  const hash = str => { let h = 2166136261; for (let k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rng = seed => () => { seed = (Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x6D2B79F5) >>> 0; return (seed >>> 8) / 16777216; };
+  const pts = [];
+  for (let n = 0; n < poly.length; n++) {
+    let P = poly[n], Q = poly[(n + 1) % poly.length];
+    const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+    pts.push(P);
+    if (len < 6) continue;
+    // ทิศของขอบมาตรฐาน: จากจุดที่ key น้อยกว่าไปจุดที่มากกว่า แล้วกลับลำดับถ้าเดินสวนทาง
+    const flip = key(P) > key(Q);
+    const A = flip ? Q : P, B = flip ? P : Q;
+    const r = rng(hash(key(A) + '|' + key(B)));
+    const seg = Math.max(2, Math.round(len / 11));
+    const nx = -(B[1] - A[1]) / len, ny = (B[0] - A[0]) / len;
+    const mid = [];
+    for (let k = 1; k < seg; k++) {
+      const t = k / seg + (r() - 0.5) * 0.5 / seg;
+      const amp = (r() - 0.5) * 4.2 * Math.min(1, (k / seg) * 6, ((seg - k) / seg) * 6);
+      mid.push([A[0] + (B[0] - A[0]) * t + nx * amp, A[1] + (B[1] - A[1]) * t + ny * amp]);
+    }
+    pts.push(...(flip ? mid.reverse() : mid));
+  }
+  return 'M' + pts.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
+}
+
 // เขตแดนแบบ power diagram (Voronoi ถ่วงน้ำหนัก ให้นครบัลลังก์กว้างกว่าเมืองอื่น) ตัดด้วยกรอบแผนที่
 const TERRITORY_PATHS = (() => {
   const rect = [[56, 56], [944, 56], [944, 924], [56, 924]];
@@ -274,7 +303,7 @@ const TERRITORY_PATHS = (() => {
       const c = (pj.x * pj.x + pj.y * pj.y - pi.x * pi.x - pi.y * pi.y + weight(i) - weight(j)) / 2;
       poly = clipHalf(poly, pj.x - pi.x, pj.y - pi.y, c);
     });
-    paths[i] = 'M' + poly.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
+    paths[i] = tornPath(poly);
   });
   return paths;
 })();
@@ -621,14 +650,16 @@ const UI = {
       UI.difficulty = c.dataset.id;
       chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-checked', x === c));
     });
+    document.querySelectorAll('.wincons .seal[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
     $('#faction-cards').innerHTML = DATA.factions.map(f => `
-      <button type="button" class="faction-card" data-id="${f.id}" style="--fc:${fcolor(f.id)};--fe:${fedge(f.id)}">
-        <span class="emblem">${icon(FACTION_ICON[f.id])}</span>
-        <h3>${f.nameTh}</h3>
-        <div class="motto">“${f.motto}”</div>
-        <div class="leader">${esc(f.leaderName)}</div>
-        <div class="trait">${f.traitSummary}</div>
-        <div class="desc">${f.lore}</div>
+      <button type="button" class="faction-card" data-id="${f.id}" style="--fc:${fcolor(f.id)};--fe:${fedge(f.id)}" aria-label="${esc(f.nameTh)}">
+        <span class="fc-rod" aria-hidden="true"></span>
+        <span class="fc-banner"><span class="fc-cloth"><span class="fc-seal">${icon(FACTION_ICON[f.id])}</span><span class="fc-name">${f.shortName}</span></span></span>
+        <span class="fc-note">
+          <span class="fc-leader">${esc(f.leaderName)}</span>
+          <span class="fc-trait">${f.traitSummary}</span>
+          <span class="fc-lore">${f.lore}</span>
+        </span>
       </button>`).join('');
     $('#faction-cards').querySelectorAll('.faction-card').forEach(c => c.onclick = () => {
       newGame(c.dataset.id, UI.difficulty);
@@ -1240,7 +1271,10 @@ const UI = {
       const fog = view(rid).level === 0;
       const tf = TERRITORY_FILL[owner] || { color: fcolor(owner), op: 0.38 };
       return `<path class="territory${fog ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fog ? mixHex(tf.color, '#5E574C', 0.45) : tf.color}" fill-opacity="${tf.op}" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
-    }).join('');
+    }).join('') +
+      // รอยตัดกระดาษ: เส้นครีมบาง ๆ เยื้องซ้ายบน และเงาเยื้องขวาล่าง ตามขอบหยัก (ไม่รับคลิก)
+      `<g pointer-events="none">${REGION_IDS.map(rid => `<path d="${TERRITORY_PATHS[rid]}" fill="none" stroke="${PAPER.shadow}" stroke-opacity=".28" stroke-width="1.4" transform="translate(1.2 1.6)"/>`).join('')}
+      ${REGION_IDS.map(rid => `<path d="${TERRITORY_PATHS[rid]}" fill="none" stroke="${PAPER.cut}" stroke-opacity=".7" stroke-width="1.1" transform="translate(-.8 -.8)"/>`).join('')}</g>`;
     g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
   },
 

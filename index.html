@@ -7,31 +7,52 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.13.0">
-  <link rel="stylesheet" href="css/theme.css?v=1.13.0">
+  <link rel="stylesheet" href="css/style.css?v=1.14.0">
+  <link rel="stylesheet" href="css/theme.css?v=1.14.0">
+  <link rel="stylesheet" href="css/paper.css?v=1.14.0">
 </head>
 <body>
   <!-- หน้าเริ่มเกม -->
   <section id="start" class="start">
     <div class="start-inner">
-      <p class="eyebrow">Dusk of Crowns</p>
-      <h1 class="title">ศึกชิงบัลลังก์อัสดง</h1>
+      <header class="title-stage">
+        <svg viewBox="0 0 760 200" aria-hidden="true" focusable="false">
+          <circle cx="560" cy="92" r="52" fill="#F2C46B"/><circle cx="560" cy="92" r="40" fill="#F7D98F"/>
+          <path d="M0 150 L70 112 L130 132 L210 86 L290 126 L360 98 L440 136 L520 104 L600 130 L690 92 L760 118 V200 H0 Z" fill="#1B1410" opacity=".55" transform="translate(5 6)"/>
+          <path d="M0 150 L70 112 L130 132 L210 86 L290 126 L360 98 L440 136 L520 104 L600 130 L690 92 L760 118 V200 H0 Z" fill="#6E5235"/>
+          <path d="M0 150 L70 112 L130 132 L210 86 L290 126 L360 98 L440 136 L520 104 L600 130 L690 92 L760 118" fill="none" stroke="#F6ECD3" stroke-width="2"/>
+          <g transform="translate(380 0)">
+            <path d="M-42 172 V116 H-30 V104 H-22 V116 H-10 V90 L0 72 L10 90 V116 H22 V104 H30 V116 H42 V172 Z" fill="#1B1410" opacity=".55" transform="translate(4 5)"/>
+            <path d="M-42 172 V116 H-30 V104 H-22 V116 H-10 V90 L0 72 L10 90 V116 H22 V104 H30 V116 H42 V172 Z" fill="#D4A017" stroke="#F6ECD3" stroke-width="2"/>
+            <path d="M-8 172 V150 A8 8 0 0 1 8 150 V172 Z" fill="#7A5200"/>
+          </g>
+          <path d="M0 176 L90 150 L180 166 L270 144 L380 168 L470 146 L560 164 L650 142 L760 160 V200 H0 Z" fill="#1B1410" opacity=".55" transform="translate(5 6)"/>
+          <path d="M0 176 L90 150 L180 166 L270 144 L380 168 L470 146 L560 164 L650 142 L760 160 V200 H0 Z" fill="#B9A47D"/>
+          <path d="M0 176 L90 150 L180 166 L270 144 L380 168 L470 146 L560 164 L650 142 L760 160" fill="none" stroke="#F6ECD3" stroke-width="2"/>
+          <path d="M0 194 L120 178 L240 190 L360 176 L500 192 L620 178 L760 188 V200 H0 Z" fill="#E8D8B5"/>
+        </svg>
+        <div class="title-ribbon-wrap"><div class="title-ribbon">
+          <h1 class="title">ศึกชิงบัลลังก์อัสดง</h1>
+        </div></div>
+      </header>
       <p class="lore" id="lore"></p>
-      <div class="wincons">
-        <div><b>ชนะด้วยบัลลังก์</b><span>ครองนครบัลลังก์ 4 ฤดูติดกัน</span></div>
-        <div><b>ชนะด้วยการพิชิต</b><span>กำจัดตระกูลอื่นทั้ง 4</span></div>
-        <div><b>ชนะด้วยอำนาจ</b><span>ครบ 12 ปี ใครมีดินแดนและกองทัพมากสุดชนะ</span></div>
+      <ul class="wincons" aria-label="วิธีชนะ">
+        <li><span class="seal" data-ic="crown"></span><span><b>บัลลังก์</b> ครองนครบัลลังก์ 4 ฤดูติดกัน</span></li>
+        <li><span class="seal" data-ic="sword"></span><span><b>พิชิต</b> กำจัดอีก 4 ตระกูล</span></li>
+        <li><span class="seal" data-ic="scroll"></span><span><b>อำนาจ</b> คะแนนสูงสุดเมื่อครบ 12 ปี</span></li>
+      </ul>
+      <div class="start-actions">
+        <div class="btn-tutorial-wrap"><button id="btn-tutorial" class="btn btn-tutorial" type="button">สอนเล่น</button></div>
+        <div class="start-row">
+          <button id="btn-intro" class="btn btn-ghost btn-intro" type="button">ดูบทนำ</button>
+          <button id="btn-hall" class="btn btn-ghost btn-intro" type="button">ทำเนียบเกียรติยศ</button>
+        </div>
       </div>
-      <button id="btn-tutorial" class="btn btn-tutorial" type="button">สอนเล่น</button>
-      <div class="start-row">
-        <button id="btn-intro" class="btn btn-ghost btn-intro" type="button">ดูบทนำ</button>
-        <button id="btn-hall" class="btn btn-ghost btn-intro" type="button">ทำเนียบเกียรติยศ</button>
-      </div>
+      <button id="btn-continue" class="btn btn-ghost hidden" type="button"></button>
       <h2 class="section-h">ระดับความยาก</h2>
       <div id="difficulty" class="chips" role="radiogroup" aria-label="ระดับความยาก"></div>
       <h2 class="section-h">เลือกตระกูลของคุณ</h2>
       <div id="faction-cards" class="faction-cards"></div>
-      <button id="btn-continue" class="btn btn-ghost hidden" type="button"></button>
       <button id="btn-news" class="btn-news" type="button">มีอะไรใหม่</button>
     </div>
   </section>
@@ -62,18 +83,18 @@
   <div id="toast" class="toast" role="status"></div>
   <div id="tip" class="chart-tip hidden"></div>
 
-  <script src="js/version.js?v=1.13.0"></script>
-  <script src="js/data.js?v=1.13.0"></script>
-  <script src="js/icons.js?v=1.13.0"></script>
-  <script src="js/audio.js?v=1.13.0"></script>
-  <script src="js/achievements.js?v=1.13.0"></script>
-  <script src="js/engine.js?v=1.13.0"></script>
-  <script src="js/ai.js?v=1.13.0"></script>
-  <script src="js/chart.js?v=1.13.0"></script>
-  <script src="js/ui.js?v=1.13.0"></script>
-  <script src="js/cutscene.js?v=1.13.0"></script>
-  <script src="js/guide.js?v=1.13.0"></script>
-  <script src="js/tutorial.js?v=1.13.0"></script>
-  <script src="js/updates.js?v=1.13.0"></script>
+  <script src="js/version.js?v=1.14.0"></script>
+  <script src="js/data.js?v=1.14.0"></script>
+  <script src="js/icons.js?v=1.14.0"></script>
+  <script src="js/audio.js?v=1.14.0"></script>
+  <script src="js/achievements.js?v=1.14.0"></script>
+  <script src="js/engine.js?v=1.14.0"></script>
+  <script src="js/ai.js?v=1.14.0"></script>
+  <script src="js/chart.js?v=1.14.0"></script>
+  <script src="js/ui.js?v=1.14.0"></script>
+  <script src="js/cutscene.js?v=1.14.0"></script>
+  <script src="js/guide.js?v=1.14.0"></script>
+  <script src="js/tutorial.js?v=1.14.0"></script>
+  <script src="js/updates.js?v=1.14.0"></script>
 </body>
 </html>
