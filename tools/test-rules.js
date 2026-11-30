@@ -262,7 +262,7 @@ test('สอดแนมเมืองขุนนางอิสระได�
   const A = fresh();
   A.F('asawar').gold = 500; A.Rng.random = () => 0.01;
   assert.ok(A.Cmd.espionage('asawar', 'scout', { region: 'R01' }).success);
-  assert.strictEqual(A.getVisibleRegionInfo('asawar', 'R01').troopsText, '550');
+  assert.strictEqual(A.getVisibleRegionInfo('asawar', 'R01').troopsText, String(A.R('R01').troops));
 });
 test('กาฬวารีสอดแนมนานขึ้น 1 ฤดู', () => {
   const A = fresh('kalawari');
@@ -419,8 +419,9 @@ test('ใช้ได้เฉพาะผู้ครองนครบัล�
 test('ระดมพลหลวง +80 ทหาร (เสบียง 60) · ตราหน้ากบฏให้ทุกคนตีได้ +15%', () => {
   const A = fresh();
   A.R('R01').owner = 'asawar';
+  const t0 = A.R('R01').troops;
   A.Cmd.decree('asawar', 'royalLevy');
-  assert.deepStrictEqual([A.R('R01').troops, A.F('asawar').food], [630, 60]);
+  assert.deepStrictEqual([A.R('R01').troops, A.F('asawar').food], [t0 + 80, 60]);
   A.F('asawar').decreeCooldown = 0; A.G.ap = 3;
   const before = A.attackMult('morakot', false, 'silathan');
   A.Cmd.decree('asawar', 'brandTraitor', { faction: 'silathan' });
@@ -552,7 +553,7 @@ test('E15 ซื้อแผนที่ลับ: บุก R01 ไม่คิ
   assert.ok(A.F('asawar').buffs.secretTunnel > 0);
   A.R('R03').troops = 2000; A.Rng.random = () => 0.5; A.G.ap = 3;
   const rep = A.Cmd.attack('asawar', 'R03', 'R01', 1200).report;
-  assert.strictEqual(rep.defPower, Math.round(550 * (1.1 + 0.15)));
+  assert.strictEqual(rep.defPower, Math.round(rep.defTroops * (1.1 + 0.15)));
   assert.strictEqual(A.F('asawar').buffs.secretTunnel, 0);
 });
 

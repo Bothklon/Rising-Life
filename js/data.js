@@ -414,8 +414,8 @@ const DATA = {
    "traitSummary": "แผนลับสำเร็จ +20% และค่าใช้จ่ายแผนลับลด 20%",
    "ai": {
     "personality": "เงาแห่งแผนลับ",
-    "aggression": 0.5,
-    "defense": 0.45,
+    "aggression": 0.35,
+    "defense": 0.7,
     "diplomacy": 0.35,
     "intrigue": 0.95,
     "betrayal": 0.75,
@@ -488,7 +488,7 @@ const DATA = {
    "isCapital": true,
    "baseGold": 55,
    "baseFood": 50,
-   "initialTroops": 550,
+   "initialTroops": 380,
    "wallLevel": 2,
    "x": 500,
    "y": 500,
@@ -1572,13 +1572,13 @@ const DATA = {
    },
    "assault_ambush": {
     "tag": "def_win",
-    "atkMod": -0.2,
+    "atkMod": -0.3,
     "atkLossMod": 0.35,
     "defLossMod": -0.1
    },
    "flank_hold": {
     "tag": "def_win",
-    "atkMod": -0.2,
+    "atkMod": -0.1,
     "atkLossMod": 0,
     "defLossMod": -0.15
    },
