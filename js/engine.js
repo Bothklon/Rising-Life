@@ -254,7 +254,7 @@ function wallCost(id, region) {
 function freeScoutAvailable(id) { return advisorActive(id, 'spymaster') && F(id).freeScoutYear !== year(); }
 function espionageCost(id, type) {
   const c = ACT.espionage[type];
-  if (type === 'scout' && freeScoutAvailable(id)) return { gold: 0, influence: 0, free: true }; // เจ้ากรมข่าวกรอง: สอดแนมฟรีปีละครั้ง
+  if (type === 'scout' && freeScoutAvailable(id)) return { gold: 0, influence: 0, free: true }; // หัวหน้าสายลับ: สอดแนมฟรีปีละครั้ง
   return { gold: Math.floor(c.goldCost * FACTION[id].bonuses.espionageCostMult), influence: c.influenceCost };
 }
 function espionageChance(actor, type, targetFaction) {
@@ -262,7 +262,7 @@ function espionageChance(actor, type, targetFaction) {
   let p = c.baseChance + FACTION[actor].bonuses.espionageChanceBonus + F(actor).buffs.nextEspionageBonus;
   const sm = ADV.council.roles.spymaster;
   if (advisorActive(actor, 'spymaster')) p += sm.spyBonus;
-  if (targetFaction && advisorVacant(targetFaction, 'spymaster')) p += sm.vacantSpyVuln; // ไม่มีเจ้ากรมข่าวกรองคอยกัน
+  if (targetFaction && advisorVacant(targetFaction, 'spymaster')) p += sm.vacantSpyVuln; // ไม่มีหัวหน้าสายลับคอยกัน
   if (type === 'assassinate' && targetFaction && F(targetFaction).buffs.assassinResist > 0) p -= F(targetFaction).buffs.assassinResistAmount;
   return clamp(p, 0.05, 0.95);
 }
@@ -892,7 +892,7 @@ const Cmd = {
   checkEspionage(id, type, opts) {
     const cost = espionageCost(id, type);
     if (type === 'scout') {
-      // สอดแนมได้ทุกเมืองที่ไม่ใช่ของเราหรือพันธมิตร รวมเมืองของขุนนางอิสระ
+      // สอดแนมได้ทุกเมืองที่ไม่ใช่ของเราหรือพันธมิตร รวมเมืองของลอร์ดอิสระ
       if (!opts.region) return 'ยังไม่ได้เลือกเป้าหมาย';
       const r = R(opts.region);
       if (r.owner === id) return 'เป็นเมืองของคุณเอง';
@@ -1028,7 +1028,7 @@ function espionageTargetsOf(type, opts = {}) {
   if (type === 'spreadRumors') return opts.faction && opts.faction2 ? [opts.faction, opts.faction2] : [];
   return opts.faction ? [opts.faction] : [];
 }
-const SUCCESSOR_FIRST = ['ลอร์ดภาคิน', 'ท่านหญิงพิมพ์ลดา', 'เจ้าชายกฤษณ์', 'ท่านหญิงนภัส', 'ลอร์ดศิวัช', 'ท่านหญิงปรางค์', 'ลอร์ดภูริ', 'ท่านหญิงมณีรัตน์'];
+const SUCCESSOR_FIRST = ['ลอร์ดอัลริก', 'เลดี้อิซาเบล', 'เจ้าชายเอเดรียน', 'เลดี้เอเลนอร์', 'ลอร์ดแกเร็ธ', 'เลดี้โรซาลินด์', 'ลอร์ดเซดริก', 'เลดี้วิเวียน'];
 function successorName(id) { return `${pick(SUCCESSOR_FIRST)} ${FACTION[id].shortName}`; }
 
 // ---------------------------------------------------------------- เหตุการณ์สุ่ม
