@@ -37,12 +37,12 @@ const TACTIC_SHORT = {
   hold: 'ป้อม ×1.2 · ชนะทางตีโอบ', ambush: 'ชนะทางโหมตีและล้อม', scorched: 'ถอย 65% เผาเมืองทิ้ง',
 };
 const TACTIC_DESC = {
-  assault: 'โหมตีแตกหัก: พลังบุก +15% แต่เสียทหารเพิ่ม 30% · แพ้ทางซุ่มตีสวน · หน้าหนาวเสียทหารเพิ่มอีก 15%',
-  flank: 'ตีโอบคุมเชิง: เสียทหารน้อย · ชนะทางซุ่มตีสวน (+25%) · แพ้ทางปักหลัก (−20%)',
-  siege: 'ล้อมตัดเสบียง: ไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) · ชนะทางปักหลัก: เผาเสบียง −45 ไม่สงบ +15 ป้อมพัง 1 ฤดู · แพ้ทางซุ่มตีสวน',
-  hold: 'ปักหลักหลังกำแพง: โบนัสป้อม ×1.2 เสียทหารน้อยลง · ชนะทางตีโอบ · แพ้ทางล้อมตัดเสบียง',
-  ambush: 'ซุ่มตีสวนกลับ: ใช้ป้อมได้แค่ 40% · ชนะทางโหมตีและล้อม · แพ้ทางตีโอบ',
-  scorched: 'ทิ้งเมืองเผาเสบียง: ถอยทหาร 65% ไปเมืองข้างเคียง (อิทธิพล −5) เมืองไม่มีผลผลิต 2 ฤดู · ทัพโหมตีติดกับดักไฟเสีย 15%',
+  assault: 'โหมตีแตกหัก: พลังบุก +15% แต่เสียทหารเพิ่ม 30% · แพ้ทางซุ่มตีสวน (−20%) · หน้าหนาวเสียทหารเพิ่มอีก 15%',
+  flank: 'ตีโอบคุมเชิง: เสียทหารน้อย · ชนะทางซุ่มตีสวน (+25%) · เสียเปรียบปักหลักเล็กน้อย (−5%)',
+  siege: 'ล้อมตัดเสบียง: ไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) · ถ้าพลังล้อมถึง 65% ของฝ่ายรับ: เผาเสบียง −45 ไม่สงบ +15 ป้อมพัง 1 ฤดู · ชนะทางปักหลัก (+25%) · แพ้ทางซุ่มตีสวน (−20%)',
+  hold: 'ปักหลักหลังกำแพง: โบนัสป้อม ×1.5 ตั้งรับ +10% เสียทหารน้อยลง · ได้เปรียบตีโอบ · แพ้ทางล้อมตัดเสบียง',
+  ambush: 'ซุ่มตีสวนกลับ: ใช้ป้อมได้ 70% ตั้งรับ +10% · ชนะทางโหมตีและล้อม · แพ้ทางตีโอบ',
+  scorched: 'ทิ้งเมืองเผาเสบียง: ถอยทหาร 65% (อิทธิพล −5) เมืองไม่มีผลผลิต 2 ฤดู · ผู้บุกติดกับดักไฟ (โหมตี 50% ตีโอบ 40% ล้อม 30%) แล้วทัพที่ถอยตีกลับทันที',
 };
 const TAG_UI = { atk_win: ['ชนะทาง', 'v-strong'], def_win: ['แพ้ทาง', 'v-weak'], neutral: ['สูสี', 'v-even'] };
 // แผนรับที่ผู้เล่นรู้: เมืองตัวเอง / ฝ่ายอิสระ (ปักหลักเสมอ) / เมืองที่สอดแนมแล้ว
@@ -59,7 +59,8 @@ function defenseView(rid, attacker, betrayal, stance) {
   if (v.level === 2) mult = defenseMult(r, attacker, betrayal, stance);
   else {
     const fm = stance && TAC.defense[stance] && TAC.defense[stance].fortMult != null ? TAC.defense[stance].fortMult : 1;
-    mult = 1.1 + 0.3 * (v.wall != null ? v.wall : 1) * fm + (REGION[rid].isThrone ? 0.15 : 0);
+    const fd = stance && TAC.defense[stance] && TAC.defense[stance].flatDef ? TAC.defense[stance].flatDef : 0;
+    mult = 1.1 + 0.3 * (v.wall != null ? v.wall : 1) * fm + (REGION[rid].isThrone ? 0.15 : 0) + fd;
     if (!isNeutral(v.owner)) { mult += FACTION[v.owner].bonuses.defenseMultBonus; if (F(v.owner).leaderDeadTurns > 0) mult -= 0.1; }
   }
   const lo = v.troopsMin != null ? v.troopsMin * mult : null;
@@ -931,8 +932,9 @@ const UI = {
     const pct = v => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
     const AT = TAC.attack[tactic], mu = matchupOf(tactic, st), loss = tacticLossMults(tactic, st);
     if (pv.empty) {
-      return `<div class="combat"><div class="callout">ฝ่ายรับตั้ง<b>ทิ้งเมืองเผาเสบียง</b>: จะถอยทหาร 65% ออกไป คุณได้เมืองร้างที่ไม่มีผลผลิต 2 ฤดู
-        ${mu.trap ? `<br><b class="bad">โหมตีจะติดกับดักไฟ เสียทหาร ${Math.round(TAC.defense.scorched.assaultTrapLoss * 100)}%</b>` : '<br>แผนนี้ไม่ติดกับดักไฟ'}</div></div>`;
+      return `<div class="combat"><div class="callout">ฝ่ายรับตั้ง<b>ทิ้งเมืองเผาเสบียง</b>: จะถอยทหาร 65% ออกไป เมืองที่ได้ไม่มีผลผลิต 2 ฤดู
+        <br><b class="bad">ติดกับดักไฟ เสียทหาร ${Math.round((mu.trapLoss || 0) * 100)}% (เหลือ ${pv.atk} นาย)</b>
+        <br>ทัพที่ถอยไปจะตีกลับทันที ถ้าเหลือทหารน้อยอาจเสียเมืองคืน</div></div>`;
     }
     const atkRows = [['ฐานกำลังโจมตี', '×1.00'], [`แผน${AT.name}`, `×${AT.atkMult.toFixed(2)}`]];
     if (mu.atkMod) atkRows.push([`${TAG_UI[mu.tag][0]}กับ${TAC.defense[st].name}`, pct(mu.atkMod)]);
@@ -961,7 +963,7 @@ const UI = {
     const seasonNote = loss.winter ? `ฤดูหนาว: โหมตีเสียทหารเพิ่ม ${Math.round(AT.winterExtraLoss * 100)}%` : `ฤดู${season().nameTh} ±0%`;
     return `<div class="combat">
       ${ks ? '' : '<p class="muted" style="font-size:12px;margin:0">คำนวณโดยสมมติว่าฝ่ายรับปักหลักหลังกำแพง</p>'}
-      ${AT.noCapture ? `<div class="callout">ล้อมตัดเสบียงไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) ทหารที่รอดจะกลับ${REGION[from].name}${mu.raidSuccess ? ' · ถ้าฝ่ายรับปักหลัก: เผาเสบียง −45 ไม่สงบ +15 ป้อมพัง 1 ฤดู' : ''}</div>` : ''}
+      ${AT.noCapture ? `<div class="callout">ล้อมตัดเสบียงไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) ทหารที่รอดจะกลับ${REGION[from].name} · ถ้าพลังล้อมถึง ${Math.round(AT.raidThreshold * 100)}% ของฝ่ายรับ: เผาเสบียง −${AT.foodBurn} ไม่สงบ +${AT.unrestAdd} ป้อมพัง 1 ฤดู</div>` : ''}
       <div class="cbar-legend"><span>ฝ่ายเรา<br><b id="cb-a">${pv.atk}</b></span><span id="cb-v">${verdictTag(pv.verdict)}</span><span style="text-align:right">ฝ่ายรับ<br><b id="cb-d">${pv.def}</b></span></div>
       <div class="cbar" role="img" aria-label="พลังโจมตี ${pv.atk} ต่อพลังป้องกัน ${pv.def}"><div class="a" id="cb-ab" style="width:${(pv.atk / total) * 100}%"></div><div class="d" style="flex:1"></div></div>
       <div class="bonus-line">${[`${AT.name} ×${AT.atkMult}`, mu.atkMod ? `${TAG_UI[mu.tag][0]} ${pct(mu.atkMod)}` : '', eff ? `ป้อม +${Math.round(30 * eff * fm)}%` : 'ไม่มีป้อม', REGION[to].isThrone ? 'นครบัลลังก์ +15%' : '', seasonNote].filter(Boolean).join(' · ')}</div>
@@ -1579,13 +1581,15 @@ const UI = {
   battleReport(rep) {
     const ok = rep.win;
     const tName = TAC.attack[rep.tactic].name, sName = TAC.defense[rep.stance].name;
-    const title = rep.captured ? `ยึด ${REGION[rep.targetId].name} ได้!` : rep.raid ? `ล้อม ${REGION[rep.targetId].name} สำเร็จ` : `บุก ${REGION[rep.targetId].name} ไม่สำเร็จ`;
+    const title = rep.counterWon ? `เสีย ${REGION[rep.targetId].name} คืนให้ฝ่ายรับ` : rep.captured ? `ยึด ${REGION[rep.targetId].name} ได้!` : rep.raid ? `ล้อม ${REGION[rep.targetId].name} สำเร็จ` : `บุก ${REGION[rep.targetId].name} ไม่สำเร็จ`;
     const tag = TAG_UI[rep.tag];
     const items = [];
     if (rep.stance === 'scorched') {
       items.push(`<li class="warn">ฝ่ายรับทิ้งเมือง ถอยทหาร ${rep.retreated} นายไป ${REGION[rep.retreatTo].name} · เมืองไม่มีผลผลิต 2 ฤดู</li>`);
       if (rep.trapLoss) items.push(`<li class="bad">ติดกับดักไฟ! เสียทหาร ${rep.trapLoss} นาย</li>`);
-      else items.push('<li class="good">ไม่ติดกับดักไฟ ได้เมืองโดยไม่เสียทหาร</li>');
+      if (rep.counterSent) items.push(rep.counterWon
+        ? `<li class="bad">ฝ่ายรับตีกลับ ${rep.counterSent} นาย ยึดเมืองคืน ทัพที่เข้ายึดแตกทั้งกอง</li>`
+        : `<li class="good">ต้านการตีกลับ ${rep.counterSent} นายได้ (รวมเสียทหาร ${rep.atkLoss} นาย)</li>`);
     } else {
       items.push(`<li class="${ok ? 'good' : 'bad'}">คุณเสียทหาร ${rep.atkLoss} นาย${rep.captured ? ` · เหลือเข้ายึดเมือง ${rep.sent - rep.atkLoss} นาย` : ` · กลับ${REGION[rep.fromId].name} ${rep.returned} นาย`}</li>`);
       items.push(`<li>ฝ่ายตั้งรับเสียทหาร ${rep.defLoss} นาย</li>`);
@@ -1810,7 +1814,7 @@ const UI = {
         <li><b>คะแนน:</b> ${Guide.formula()}</li>
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
         <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>
-        <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกได้เมืองร้าง (โหมตีติดกับดักไฟ)</li>
+        <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกติดกับดักไฟและเจอการตีกลับทันที</li>
         <li><b>สายเสบียง:</b> เมืองที่ลากเส้นผ่านเมืองเราหรือพันธมิตร (ถนนหรือทะเล) กลับเมืองหลวงไม่ได้จะถูกตัดขาด ⛓ ผลผลิตครึ่งเดียว เกณฑ์ทหารไม่ได้ ความไม่สงบ +10/ฤดู และหน้าหนาวทหารอดตาย 15% · เมืองหลวงแตกจะย้ายไปเมืองที่ทหารมากที่สุด</li>
         <li><b>ชื่อเสียง:</b> ช่วยประชาชน รักษาพันธมิตรครบปี อภิเษก = ดีขึ้น · แผนลับสายทำลาย ลอบสังหาร ทิ้งเมือง ทรยศ = แย่ลง · ผู้ทรงธรรม (+40) เจรจาง่าย เมืองสงบเร็ว · ทรราช (−40) ศัตรูเสียทหารเพิ่ม รีดภาษีได้มาก แต่เจรจายากและเสี่ยงกบฏ</li>
         <li><b>พระราชโองการ:</b> ผู้ครองนครบัลลังก์ออกได้ปีละครั้ง: เก็บส่วย / ระดมพลหลวง / ตราหน้ากบฏ — และทุกตระกูลจะรวมหัวรุมผู้ครองบัลลังก์ (โหมดง่ายรุมเบาลง)</li>

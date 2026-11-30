@@ -382,7 +382,7 @@ function defenseMult(region, attacker, betrayal, stance = null) {
   const d = region.owner;
   const ds = stance && TAC.defense[stance];
   const fortMult = ds && ds.fortMult != null ? ds.fortMult : 1;
-  let m = 1.1 + 0.3 * effectiveWall(attacker, region) * fortMult + (region.id === THRONE_ID ? 0.15 : 0);
+  let m = 1.1 + 0.3 * effectiveWall(attacker, region) * fortMult + (region.id === THRONE_ID ? 0.15 : 0) + (ds && ds.flatDef ? ds.flatDef : 0);
   if (!isNeutral(d)) {
     m += FACTION[d].bonuses.defenseMultBonus;
     if (leaderDead(d)) m -= 0.1;
@@ -411,7 +411,9 @@ function battlePreview(attacker, targetId, troops, tactic = null, stance = null)
   const t = R(targetId);
   const betrayal = isAllied(attacker, t.owner);
   if (tactic && stance === 'scorched') {
-    return { atk: Math.round(troops), def: 0, ratio: Infinity, verdict: 'strong', betrayal, empty: true, tag: matchupOf(tactic, 'scorched').tag };
+    const mu = matchupOf(tactic, 'scorched');
+    const left = Math.round(troops * (1 - (mu.trapLoss || 0)));
+    return { atk: left, def: 0, ratio: Infinity, verdict: 'strong', betrayal, empty: true, tag: mu.tag, trapLoss: mu.trapLoss || 0 };
   }
   const st = tactic ? (stance || 'hold') : null;
   const atk = troops * (tactic ? tacticAttackMult(attacker, betrayal, tactic, st, t.owner) : attackMult(attacker, betrayal, t.owner));
@@ -492,7 +494,8 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault') {
   const clsLose = attacker === G.player ? 'bad' : defender === G.player ? 'good' : '';
 
   if (stance === 'scorched') {
-    // ฝ่ายรับทิ้งเมือง: ถอยทัพ 65% ไปเมืองข้างเคียงที่มีทหารมากที่สุด แล้วเผาเสบียงทิ้ง
+    // ฝ่ายรับทิ้งเมือง: ถอยทัพไปเมืองข้างเคียงที่มีทหารมากที่สุด เผาเสบียงและวางกับดักไฟ
+    // แล้วกองที่ถอยออกไปตีกลับทันทีถ้าทัพที่ยึดเมืองร้างอ่อนแรงพอ
     const SD = TAC.defense.scorched;
     const back = REGION[targetId].neighbors.map(R).filter(r => r.owner === defender).sort((a, b) => b.troops - a.troops)[0];
     report.retreated = Math.floor(to.troops * SD.retreatRate);
@@ -501,28 +504,55 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault') {
     report.retreatTo = back.id;
     F(defender).influence = Math.max(0, F(defender).influence - SD.influenceCost);
     addRep(defender, REP.changes.scorchedEarth);
-    if (m.trap) report.trapLoss = report.atkLoss = Math.min(troops - 1, Math.floor(troops * SD.assaultTrapLoss));
-    report.win = true; report.captured = true;
+    report.trapLoss = report.atkLoss = Math.min(troops - 1, Math.floor(troops * (m.trapLoss || 0)));
+    let occupiers = Math.max(1, troops - report.atkLoss);
     setOwner(to, attacker);
-    to.troops = Math.max(1, troops - report.atkLoss);
-    to.unrest = 40;
-    to.capturedThisTurn = true;
+    to.troops = occupiers;
     to.scorchedTurns = SD.scorchedTurns;
-    addLog(`🔥 ${factionName(defender)}ทิ้ง <b>${REGION[targetId].name}</b> เผาเสบียงแล้วถอยไป ${REGION[back.id].name} — ${factionName(attacker)}ได้เมืองร้าง${report.trapLoss ? ` แต่ติดกับดักไฟ เสียทหาร ${report.trapLoss}` : ''}`,
-      cls, [attacker, defender]);
+    // ตีกลับ: ใช้เฉพาะทหารที่ถอยออกไป เมืองถูกเผาจึงไม่มีกำแพงให้ผู้ยึดใช้
+    const counter = Math.min(report.retreated, back.troops - 1);
+    let retaken = false;
+    if (counter > 0) {
+      const cPow = counter * attackMult(defender, false, attacker) * SD.counterMult * rand(...TAC.battleRoll);
+      const oPow = occupiers * 1.0 * rand(...TAC.battleRoll);
+      report.counterSent = counter;
+      if (cPow >= oPow) {
+        const cLoss = Math.min(counter - 1, Math.round(counter * clamp((oPow / cPow) * 0.65, 0.05, 0.70)));
+        report.atkLoss += occupiers; report.defLoss += cLoss;
+        back.troops -= counter;
+        setOwner(to, defender);
+        to.troops = counter - cLoss;
+        to.scorchedTurns = SD.scorchedTurns;
+        retaken = true;
+      } else {
+        const oLoss = Math.min(occupiers - 1, Math.round(occupiers * clamp((cPow / oPow) * 0.65, 0.05, 0.70)));
+        const back2 = Math.round(counter * rand(0.15, 0.35));
+        report.defLoss += counter - back2; report.atkLoss += oLoss;
+        back.troops -= counter - back2;
+        to.troops = occupiers - oLoss;
+      }
+    }
+    report.counterWon = retaken;
+    report.win = !retaken; report.captured = !retaken;
+    if (!retaken) { to.unrest = 40; to.capturedThisTurn = true; }
+    addLog(retaken
+      ? `🔥 ${factionName(defender)}ทิ้ง <b>${REGION[targetId].name}</b> วางกับดักไฟ แล้วตีกลับยึดคืนได้ — ${factionName(attacker)}เสียทัพทั้งกอง (${report.atkLoss})`
+      : `🔥 ${factionName(defender)}ทิ้ง <b>${REGION[targetId].name}</b> เผาเสบียงแล้วถอยไป ${REGION[back.id].name} — ${factionName(attacker)}ได้เมืองร้าง เสียทหาร ${report.atkLoss}${report.counterSent ? ' (ต้านการตีกลับได้)' : ''}`,
+      retaken ? clsLose : cls, [attacker, defender]);
   } else {
     if (to.troops <= 0) {
       report.win = true; report.captured = true;
     } else {
-      const atkPower = troops * am * rand(0.8, 1.2);
-      const defPower = to.troops * dm * rand(0.8, 1.2);
+      const atkPower = troops * am * rand(...TAC.battleRoll);
+      const defPower = to.troops * dm * rand(...TAC.battleRoll);
       report.atkPower = Math.round(atkPower); report.defPower = Math.round(defPower);
       if (AT.noCapture) {
         // ล้อมตัดเสบียง: ปะทะเบา ไม่ยึดเมือง (เว้นฝ่ายรับตายหมด) ทัพที่เหลือกลับเมืองต้นทาง
         report.atkLoss = Math.min(troops, Math.round(troops * clamp((defPower / atkPower) * 0.65, 0.05, 0.70) * loss.atk));
         report.defLoss = Math.min(to.troops, Math.round(to.troops * clamp((atkPower / defPower) * 0.65, 0.05, 0.75) * loss.def));
         to.troops -= report.defLoss;
-        report.raid = !!m.raidSuccess;
+        // เผาเสบียงสำเร็จเมื่อพลังล้อมถึงเกณฑ์ (แผนรับที่ชนะทางลดพลังล้อมผ่าน atkMod ไม่ได้ปิดตาย)
+        report.raid = atkPower >= defPower * AT.raidThreshold;
         if (to.troops <= 0 && troops - report.atkLoss >= 1) { report.win = true; report.captured = true; } else {
           to.troops = Math.max(1, to.troops);
           report.returned = troops - report.atkLoss;

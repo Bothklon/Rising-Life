@@ -163,27 +163,40 @@ test('ทิ้งเมือง: เมืองสุดท้าย/โด�
   const B = fresh('silathan');
   assert.strictEqual(B.Cmd.checkStance('silathan', 'R05', 'scorched'), null);
 });
-test('ทิ้งเมือง: ถอย 65% ไปเมืองข้างเคียง อิทธิพล −5 เมืองติด scorchedTurns 2 และโหมตีติดกับดัก 15%', () => {
+test('ทิ้งเมือง: ถอย 65% อิทธิพล −5 เมืองติด scorchedTurns 2 · โหมตีติดกับดัก 50% · ทัพที่ถอยตีกลับแต่ต้านได้', () => {
   const A = fresh('silathan');
   A.Cmd.setStance('silathan', 'R05', 'scorched');
-  A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false;
+  A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false; A.Rng.random = () => 0.5;
   const rep = A.Cmd.attack('kalawari', 'R07', 'R05', 300, 'assault').report;
-  assert.ok(rep.captured);
-  assert.strictEqual(A.R('R05').owner, 'kalawari');
-  assert.strictEqual(A.R('R04').troops, 220 + Math.floor(180 * 0.65));
+  assert.strictEqual(rep.retreated, Math.floor(180 * 0.65));
+  assert.strictEqual(rep.trapLoss, Math.floor(300 * 0.5));
   assert.strictEqual(A.F('silathan').influence, 15 - 5);
+  assert.strictEqual(rep.counterSent, rep.retreated);
+  assert.ok(rep.captured && !rep.counterWon, 'ผู้ยึด 150 นายต้านการตีกลับ 117 นายได้');
+  assert.strictEqual(A.R('R05').owner, 'kalawari');
   assert.strictEqual(A.R('R05').scorchedTurns, 2);
-  assert.strictEqual(rep.trapLoss, Math.floor(300 * 0.15));
-  assert.strictEqual(A.R('R05').troops, 300 - rep.trapLoss);
+  assert.ok(A.R('R05').troops < 150);
   assert.strictEqual(A.R('R05').defenseStance, 'hold');
 });
-test('ทิ้งเมือง: ล้อมหรือตีโอบได้เมืองโดยไม่เสียทหาร', () => {
-  ['siege', 'flank'].forEach(t => {
+test('ทิ้งเมือง: ทัพที่ยึดเมืองร้างเหลือน้อย โดนตีกลับเสียเมืองคืน (นับเป็นฝ่ายรับต้านได้)', () => {
+  const A = fresh('silathan');
+  A.Cmd.setStance('silathan', 'R05', 'scorched');
+  A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false; A.Rng.random = () => 0.5;
+  const rep = A.Cmd.attack('kalawari', 'R07', 'R05', 160, 'assault').report;
+  assert.ok(rep.counterWon && !rep.win && !rep.captured);
+  assert.strictEqual(A.R('R05').owner, 'silathan');
+  assert.strictEqual(A.R('R05').scorchedTurns, 2, 'เมืองยังถูกเผาอยู่');
+  assert.strictEqual(rep.atkLoss, 160, 'ทัพที่เข้ายึดแตกทั้งกอง');
+  assert.strictEqual(A.G.stanceStats.scorched.held, 1);
+});
+test('ทิ้งเมือง: กับดักไฟตามแผน ตีโอบ 40% ล้อม 30%', () => {
+  [['flank', 0.4], ['siege', 0.3]].forEach(([t, rate]) => {
     const A = fresh('silathan');
     A.Cmd.setStance('silathan', 'R05', 'scorched');
-    A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false;
+    A.R('R07').troops = 400; A.G.factions.kalawari.isPlayer = false; A.Rng.random = () => 0.5;
     const rep = A.Cmd.attack('kalawari', 'R07', 'R05', 300, t).report;
-    assert.ok(rep.captured && rep.atkLoss === 0, t);
+    assert.strictEqual(rep.trapLoss, Math.floor(300 * rate), t);
+    assert.ok(rep.captured, t);
   });
 });
 test('เมืองที่ถูกเผา: ไม่มีผลผลิต และทหารในเมืองกินเสบียง 1.5 เท่า', () => {
@@ -207,14 +220,23 @@ test('ล้อมตัดเสบียง vs ปักหลัก: ไม�
   assert.strictEqual(A.R('R03').troops, 100 + rep.returned);
   assert.ok(A.Cmd.checkStance('silathan', 'R12', 'hold'), 'ป้อมพังต้องปักหลักไม่ได้');
 });
-test('ล้อมตัดเสบียง vs ซุ่มตีสวน: เผาไม่สำเร็จ', () => {
+test('ล้อมตัดเสบียง vs ซุ่มตีสวน (กำลังสูสี): พลังล้อมไม่ถึงเกณฑ์ เผาไม่สำเร็จ', () => {
   const A = fresh();
-  A.R('R12').owner = 'silathan'; A.R('R12').troops = 220;
+  A.R('R12').owner = 'silathan'; A.R('R12').troops = 220; A.R('R12').wall = 1;
   A.R('R12').defenseStance = 'ambush';
   A.R('R03').troops = 400; A.Rng.random = () => 0.5;
   const rep = A.Cmd.attack('asawar', 'R03', 'R12', 300, 'siege').report;
   assert.ok(!rep.raid && !rep.win);
   assert.strictEqual(A.F('silathan').food, 120);
+});
+test('ล้อมตัดเสบียง vs ซุ่มตีสวน: ไม่ใช่แพ้ทางตายตัว ทัพล้อมใหญ่พอยังเผาเสบียงได้', () => {
+  const A = fresh();
+  A.R('R12').owner = 'silathan'; A.R('R12').troops = 220; A.R('R12').wall = 1;
+  A.R('R12').defenseStance = 'ambush';
+  A.R('R03').troops = 700; A.Rng.random = () => 0.5;
+  const rep = A.Cmd.attack('asawar', 'R03', 'R12', 450, 'siege').report;
+  assert.ok(rep.raid && !rep.captured);
+  assert.strictEqual(A.F('silathan').food, 120 - 45);
 });
 test('วงจรแพ้ทาง: ตีโอบแรงขึ้นเมื่อเจอซุ่ม และอ่อนลงเมื่อเจอปักหลัก', () => {
   const A = fresh();
@@ -614,7 +636,7 @@ test('บทที่ 3 ตั้งรับ: ซุ่มต้านโหม
     Object.assign(A.R('R03'), { troops: 300, wall: 1 });
     Object.assign(A.R('R12'), { owner: 'silathan', troops: 400, wall: 0 });
     Object.assign(A.R('R14'), { owner: 'ploengsuriya', troops: 510, wall: 1 });
-    A.G.lesson.attacks = [{ turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 340, tactic: 'assault' }, { turn: 2, by: 'ploengsuriya', from: 'R14', to: 'R03', n: 450, tactic: 'flank' }];
+    A.G.lesson.attacks = [{ turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 385, tactic: 'assault' }, { turn: 2, by: 'ploengsuriya', from: 'R14', to: 'R03', n: 450, tactic: 'flank' }];
     A.Cmd.setStance('asawar', 'R03', s1); A.endSeason();
     const r1 = A.R('R03').owner === 'asawar';
     if (!s2) return r1;
@@ -710,7 +732,7 @@ test('E15 ซื้อแผนที่ลับ: บุก R01 ไม่คิ
   assert.ok(A.F('asawar').buffs.secretTunnel > 0);
   A.R('R03').troops = 2000; A.Rng.random = () => 0.5; A.G.ap = 3;
   const rep = A.Cmd.attack('asawar', 'R03', 'R01', 1200).report;
-  assert.strictEqual(rep.defPower, Math.round(rep.defTroops * (1.1 + 0.15)));
+  assert.strictEqual(rep.defPower, Math.round(rep.defTroops * (1.1 + 0.15 + A.DATA.combatTactics.defense.hold.flatDef)));
   assert.strictEqual(A.F('asawar').buffs.secretTunnel, 0);
 });
 

@@ -1554,27 +1554,30 @@ const DATA = {
     "noCapture": true,
     "foodBurn": 45,
     "unrestAdd": 15,
-    "fortBreakTurns": 1
+    "fortBreakTurns": 1,
+    "raidThreshold": 0.65
    }
   },
   "defense": {
    "hold": {
     "name": "ปักหลักหลังกำแพง",
-    "fortMult": 1.2,
-    "defLossMult": 0.85
+    "fortMult": 1.5,
+    "defLossMult": 0.75,
+    "flatDef": 0.1
    },
    "ambush": {
     "name": "ซุ่มตีสวนกลับ",
-    "fortMult": 0.4,
-    "defLossMult": 1
+    "fortMult": 0.7,
+    "defLossMult": 1,
+    "flatDef": 0.1
    },
    "scorched": {
     "name": "ทิ้งเมืองเผาเสบียง",
     "retreatRate": 0.65,
     "influenceCost": 5,
     "scorchedTurns": 2,
-    "assaultTrapLoss": 0.15,
-    "scorchedUpkeepMult": 1.5
+    "scorchedUpkeepMult": 1.5,
+    "counterMult": 1
    }
   },
   "matchups": {
@@ -1586,13 +1589,13 @@ const DATA = {
    },
    "assault_ambush": {
     "tag": "def_win",
-    "atkMod": -0.3,
+    "atkMod": -0.2,
     "atkLossMod": 0.35,
     "defLossMod": -0.1
    },
    "flank_hold": {
     "tag": "def_win",
-    "atkMod": -0.1,
+    "atkMod": -0.05,
     "atkLossMod": 0,
     "defLossMod": -0.15
    },
@@ -1604,27 +1607,27 @@ const DATA = {
    },
    "siege_hold": {
     "tag": "atk_win",
-    "atkMod": 0,
+    "atkMod": 0.25,
     "atkLossMod": -0.1,
-    "defLossMod": 0,
-    "raidSuccess": true
+    "defLossMod": 0
    },
    "siege_ambush": {
     "tag": "def_win",
-    "atkMod": -0.3,
-    "atkLossMod": 0.45,
-    "defLossMod": -0.2,
-    "raidSuccess": false
+    "atkMod": -0.2,
+    "atkLossMod": 0.3,
+    "defLossMod": -0.2
    },
    "assault_scorched": {
     "tag": "def_win",
-    "trap": true
+    "trapLoss": 0.5
    },
    "flank_scorched": {
-    "tag": "neutral"
+    "tag": "neutral",
+    "trapLoss": 0.4
    },
    "siege_scorched": {
-    "tag": "atk_win"
+    "tag": "atk_win",
+    "trapLoss": 0.3
    }
   },
   "difficulty": {
@@ -1644,7 +1647,11 @@ const DATA = {
     "allowScorched": true,
     "counterPlayerMemory": true
    }
-  }
+  },
+  "battleRoll": [
+   0.75,
+   1.25
+  ]
  },
  "fogOfWar": {
   "enabled": true,

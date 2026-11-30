@@ -159,7 +159,7 @@ const LESSONS = [
           text: `สรุปวงจรแพ้ทาง:
             <ul><li>${tn('flank')} ชนะทาง ${tn('ambush')}</li><li>${tn('ambush')} ชนะทาง ${tn('assault')} และ ${tn('siege')}</li>
             <li>${tn('siege')} ชนะทาง ${tn('hold')} (แต่ไม่ได้เมือง)</li><li>${tn('hold')} ชนะทาง ${tn('flank')}</li>
-            <li>${tn('scorched')}: ฝ่ายรับถอยหนีแล้วเผาเมือง ใครโหมตีเข้าไปจะติดกับดักไฟ</li></ul>`,
+            <li>${tn('scorched')}: ฝ่ายรับถอยแล้วเผาเมือง ผู้บุกติดกับดักไฟ (โหมตีหนักสุด) แล้วโดนตีกลับทันที</li></ul>`,
         }),
       },
     ],
@@ -174,7 +174,7 @@ const LESSONS = [
       Object.assign(R('R14'), { owner: 'ploengsuriya', troops: 510, wall: 1 });
       revealIntel(G.player, 'R12', 3); revealIntel(G.player, 'R14', 3);
       G.lesson.attacks = [
-        { turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 340, tactic: 'assault' },
+        { turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 385, tactic: 'assault' },
         { turn: 2, by: 'ploengsuriya', from: 'R14', to: 'R03', n: 450, tactic: 'flank' },
       ];
     },
