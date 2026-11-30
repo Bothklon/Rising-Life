@@ -971,7 +971,7 @@ const UI = {
       buttons: [{ label: 'ปิด' }],
       onOpen: box => {
         box.querySelector('#m-help').onclick = () => { UI.closeModal(); UI.openHelp(); };
-        box.querySelector('#m-save').onclick = () => { box.querySelector('#m-msg').textContent = saveGame() ? 'บันทึกแล้ว' : 'บันทึกไม่สำเร็จ (เบราว์เซอร์ไม่อนุญาตให้เก็บข้อมูล)'; };
+        box.querySelector('#m-save').onclick = () => { box.querySelector('#m-msg').textContent = G.tutorial ? 'บทเรียนไม่บันทึกเกม' : saveGame() ? 'บันทึกแล้ว' : 'บันทึกไม่สำเร็จ (เบราว์เซอร์ไม่อนุญาตให้เก็บข้อมูล)'; };
         box.querySelector('#m-calm').onclick = () => {
           document.body.classList.toggle('calm');
           try { localStorage.setItem('dusk-calm', document.body.classList.contains('calm') ? '1' : '0'); } catch (e) { /* ไม่มี storage */ }
@@ -1657,7 +1657,7 @@ const UI = {
     UI.modal({
       iconName: 'help', title: 'วิธีเล่น', wide: true,
       html: `<ul class="news">
-        <li><b>มือใหม่:</b> กด <b>สอนเล่น</b> ที่หน้าแรก เพื่อลองเล่นจริง 2 ฤดูพร้อมคำแนะนำทีละขั้น</li>
+        <li><b>มือใหม่:</b> กด <b>โรงเรียนนายทัพ</b> ที่หน้าแรก มีบทเรียนสั้น ๆ ทีละเรื่อง</li>
         <li><b>เป้าหมาย:</b> ครองนครบัลลังก์ 4 ฤดูติดกัน, กำจัดทุกตระกูล หรือมีคะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears}</li>
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
         <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>

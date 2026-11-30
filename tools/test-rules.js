@@ -516,7 +516,7 @@ test('สูตรคะแนน', () => {
 });
 
 console.log('บทเรียนสอนเล่น');
-test('เส้นทางบทเรียน (อัศวาร ระดับง่าย): เกณฑ์ · ซุ่ม · ย้ายทัพ → ฤดู 2 โหมตีทุ่งรวงทองได้เมือง', () => {
+test('บทที่ 1 ก้าวแรก: เกณฑ์ · ซุ่ม · ย้ายทัพ ผ่านเงื่อนไขของบท และทัพที่รวมแล้วยึดทุ่งรวงทองได้แน่นอน', () => {
   for (const roll of [0.01, 0.5, 0.99]) {
     const A = fresh('asawar', 'easy');
     const orig = A.Rng.random;
@@ -549,6 +549,43 @@ test('เกมบทเรียนไม่บันทึกอัตโน�
   ctx.api.endSeason();
   assert.strictEqual(Object.keys(store).length, 1, 'เล่นต่อหลังจบบทเรียนแล้วบันทึกตามปกติ');
   assert.ok(ctx.api.loadGame() && !ctx.api.G.tutorial);
+});
+
+test('บทเรียนแช่แข็งโลก: AI ไม่เดิน และไม่มีเหตุการณ์สุ่ม', () => {
+  const A = fresh('asawar', 'easy');
+  A.G.lesson = { freezeAI: true, noEvents: true };
+  const owners = () => JSON.stringify(Object.values(A.G.regions).map(r => r.owner));
+  const before = owners();
+  A.Rng.random = () => 0; // ถ้าไม่ปิดไว้ เหตุการณ์จะเกิดแน่นอน
+  for (let i = 0; i < 3; i++) { A.endSeason(); assert.strictEqual(A.G.currentEvent, null); }
+  A.Rng.random = Math.random;
+  assert.strictEqual(owners(), before, 'ไม่มีเมืองไหนเปลี่ยนมือ');
+  assert.strictEqual(A.G.stats.battlesWon + A.G.stats.battlesLost, 0);
+});
+test('บทที่ 2 ศิลปะการรบ: โหมตี 300 ใส่ซุ่มแพ้ → ตีโอบยึดได้ → ล้อมเมืองปักหลักได้แค่เผาเสบียง (ล็อกผลสุ่ม 0.5)', () => {
+  const A = fresh('asawar', 'easy');
+  A.Rng.random = () => 0.5;
+  Object.assign(A.R('R03'), { troops: 600 }); Object.assign(A.R('R02'), { troops: 300 });
+  Object.assign(A.R('R12'), { owner: 'silathan', troops: 280, wall: 0, defenseStance: 'ambush' });
+  Object.assign(A.R('R14'), { owner: 'ploengsuriya', troops: 220, wall: 1, defenseStance: 'hold' });
+  const a = A.Cmd.attack('asawar', 'R03', 'R12', 300, 'assault').report;
+  assert.ok(!a.win && a.tag === 'def_win', 'โหมตีแพ้ทางซุ่ม');
+  const b = A.Cmd.attack('asawar', 'R03', 'R12', A.R('R03').troops - 1, 'flank').report;
+  assert.ok(b.captured && A.R('R12').owner === 'asawar', 'ตีโอบยึดได้');
+  const c = A.Cmd.attack('asawar', 'R02', 'R14', A.R('R02').troops - 1, 'siege').report;
+  assert.ok(c.raid && !c.captured && A.R('R14').owner === 'ploengsuriya', 'ล้อมได้แค่เผาเสบียง');
+});
+test('เวอร์ชัน: version.json และเลขท้ายไฟล์ใน index.html ตรงกับ js/version.js', () => {
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/version.js'), 'utf8') + ';this.v = GAME_VERSION; this.c = CHANGELOG;', ctx);
+  const vj = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
+  assert.strictEqual(vj.version, ctx.v, 'รัน node tools/build-data.js หลังแก้ js/version.js');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const tags = html.match(/(?:src|href)="(?:js|css)\/[^"]+"/g);
+  assert.ok(tags.length >= 10 && tags.every(t => t.includes(`?v=${ctx.v}`)), 'ทุกไฟล์ js/css ต้องติด ?v=เวอร์ชัน');
+  const vs = JSON.parse(JSON.stringify(ctx.c.map(e => e.version)));
+  assert.deepStrictEqual(vs, [...vs].sort((x, y) => y.localeCompare(x, undefined, { numeric: true })), 'CHANGELOG เรียงใหม่สุดก่อน');
 });
 
 console.log('เหตุการณ์สุ่มทั้ง 15 แบบ × 2 ทางเลือก');

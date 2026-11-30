@@ -1050,6 +1050,7 @@ function eventEligible(ev) {
   }
 }
 function rollEvent() {
+  if (G.lesson && G.lesson.noEvents) return null; // บทเรียน: ไม่มีเหตุการณ์สุ่มมาขัดจังหวะ
   if (G.turn === 1 || !chance(META.eventChance)) return null;
   const pool = DATA.events.filter(eventEligible);
   if (!pool.length) return null;
@@ -1326,7 +1327,8 @@ function endSeason() {
   if (G.over) return;
   G.seasonLog = [];
   G.pendingOffers = []; // ข้อเสนอเก่าที่ไม่ได้ตอบถือว่าหมดอายุ
-  shuffle(aliveMain().filter(id => id !== G.player)).forEach(id => { if (F(id).alive && !G.over) aiTakeTurn(id); });
+  // บทเรียนแช่แข็งตระกูลอื่นไว้ เพื่อให้ทุกคนเจอสถานการณ์เดียวกัน
+  if (!(G.lesson && G.lesson.freezeAI)) shuffle(aliveMain().filter(id => id !== G.player)).forEach(id => { if (F(id).alive && !G.over) aiTakeTurn(id); });
   phaseEconomy();
   phaseUnrest();
   if (!phaseThroneAndAdvance()) return;
@@ -1358,4 +1360,4 @@ function migrateSave(s) {
   });
   return s;
 }
-function loadGame() { const s = readSave(); if (s) { G = migrateSave(s); delete G.tutorial; updateSupplyLines(); } return !!s; }
+function loadGame() { const s = readSave(); if (s) { G = migrateSave(s); delete G.tutorial; delete G.lesson; updateSupplyLines(); } return !!s; }

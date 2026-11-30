@@ -411,3 +411,28 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
 @media (min-width: 900px) and (max-width: 1100px) { .tut { max-width: calc(100% - 420px); min-width: 280px; } }
 @media (prefers-reduced-motion: reduce) { .tut-target:not(.city), .city.tut-target .c-body { animation: none; } }
 body.calm .tut-target:not(.city), body.calm .city.tut-target .c-body { animation: none; }
+
+/* โรงเรียนนายทัพ: รายการบท */
+.lesson-list { display: flex; flex-direction: column; gap: 8px; }
+.lesson { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 12px; min-height: 64px; }
+.lesson-no { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--gold); font-family: var(--serif); font-weight: 700; }
+.lesson.done .lesson-no { background: var(--v-strong-bg); color: var(--v-strong-fg); border-color: var(--good); }
+.lesson-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.lesson-txt small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.lesson-meta { flex: none; font-size: 12px; color: var(--gold-bright); }
+.lesson.soon { opacity: .55; }
+
+/* แจ้งอัปเดต */
+.btn-news { display: block; margin: 22px auto 0; background: none; border: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+.btn-news:hover { color: var(--gold-bright); }
+.changelog { display: flex; flex-direction: column; gap: 14px; }
+.cl-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.cl-head b { color: var(--gold-bright); font-family: var(--serif); }
+.cl-head small { margin-left: auto; }
+.update-bar { position: fixed; z-index: 45; top: 60px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px);
+  background: var(--surface-solid); border: 1px solid var(--gold-bright); border-radius: 12px; padding: 6px 6px 6px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); font-size: 14px; }
+.update-bar .ub-txt { flex: 1; min-width: 0; }
+.update-bar .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--gold-bright); }
+.update-bar .ub-x { width: 36px; height: 36px; min-height: 36px; font-size: 20px; color: var(--text); }
+@media (max-width: 899px) { .update-bar { top: auto; bottom: calc(var(--sheet-h, 120px) + 10px); left: 8px; right: 8px; transform: none; max-width: none; } }
+@media (max-width: 899px) { .update-bar .hide-m { display: none; } }
