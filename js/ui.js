@@ -696,7 +696,7 @@ const UI = {
       ${throne}
       <button class="btn hud-goal" type="button" id="t-goal" title="เป้าหมายและอันดับ" aria-label="เป้าหมาย: อันดับ ${goal.rank} จาก ${MAIN_IDS.length}">${icon('chart')}<span><span class="hide-m">อันดับ </span>#${goal.rank}<span class="hide-m">/${MAIN_IDS.length} · เหลือ ${Guide.seasonsLeft()} ฤดู</span></span></button>
       <div class="hud-tools hide-m">
-        ${tool('t-court', 'court', 'ราชสำนัก')}${tool('t-plot', 'eye', 'แผนลับ')}${tool('t-chron', 'book', 'พงศาวดาร')}${tool('t-chart', 'chart', 'กราฟอำนาจ')}${tool('t-menu', 'gear', 'ตั้งค่าและเมนู')}
+        ${tool('t-court', 'court', 'ราชสำนัก')}${tool('t-plot', 'eye', 'แผนลับ')}${tool('t-chron', 'book', 'พงศาวดาร')}${tool('t-chart', 'chart', 'กราฟอำนาจ')}<button class="btn icon-btn" type="button" id="t-sound" aria-pressed="${Sfx.enabled()}" title="${Sfx.enabled() ? 'ปิดเสียง' : 'เปิดเสียง'}" aria-label="${Sfx.enabled() ? 'ปิดเสียง' : 'เปิดเสียง'}">${Sfx.icon()}</button>${tool('t-menu', 'gear', 'ตั้งค่าและเมนู')}
       </div>
       <button class="btn icon-btn hud-toggle" type="button" id="hud-toggle" aria-expanded="${!$('#hud-more').classList.contains('hidden')}" aria-label="ดูรายละเอียดทรัพยากร" style="margin-left:auto">${icon('chevronLeft', 'rot-down')}</button>`;
     const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
@@ -705,6 +705,7 @@ const UI = {
     on('#t-chron', () => UI.openChronicle('news'));
     on('#t-chart', () => UI.openChronicle('power'));
     on('#t-menu', () => UI.openMenu());
+    on('#t-sound', () => { Sfx.setEnabled(!Sfx.enabled()); Sfx.play('click'); UI.renderHUD(); });
     on('#t-goal', () => Guide.open());
     on('#hud-toggle', () => { $('#hud-more').classList.toggle('hidden'); UI.renderHUD(); });
     $('#hud').onclick = e => { if (isMobile() && !e.target.closest('button')) { $('#hud-more').classList.toggle('hidden'); UI.renderHUD(); } };
@@ -885,7 +886,7 @@ const UI = {
       buttons: [{ label: 'ยกเลิก' }],
       onOpen: box => box.querySelectorAll('[data-brand]').forEach(btn => { btn.onclick = () => {
         const res = Cmd.decree(p, 'brandTraitor', { faction: btn.dataset.brand });
-        if (res.error) UI.toast(res.error);
+        if (res.error) UI.toast(res.error); else Sfx.play('coin');
         UI.closeModal(); UI.render();
       }; }),
     });
@@ -1062,6 +1063,9 @@ const UI = {
     if (res.error) { UI.toast(res.error); return; }
     const scenes = Cutscene.diff(snap);
     const rep = res.report;
+    Sfx.play('war');
+    if (rep.betrayal) setTimeout(() => Sfx.play('covert'), 450);
+    if (rep.captured) setTimeout(() => Sfx.play('capture'), FX.reduced() ? 300 : 1100);
     UI.form = null; UI.sel = rep.captured ? f.to : f.from;
     UI.render();
     // ลูกศรเดินทัพ → ดาบปะทะ + เมืองสั่น → ผลแพ้ทาง/ชนะทาง แล้วจึงเปิดรายงาน
@@ -1085,6 +1089,7 @@ const UI = {
         <button class="btn" type="button" id="m-help">${icon('help')} วิธีเล่น</button>
         <button class="btn" type="button" id="m-save">${icon('save')} บันทึกเกม</button>
         <button class="btn" type="button" id="m-calm" aria-pressed="${calm}">${icon('summer')} ${calm ? 'เปิดแอนิเมชัน' : 'ลดแอนิเมชัน'}</button>
+        <button class="btn" type="button" id="m-sound" aria-pressed="${Sfx.enabled()}">${Sfx.icon()} ${Sfx.enabled() ? 'ปิดเสียง' : 'เปิดเสียง'}</button>
         <button class="btn" type="button" id="m-cut" aria-pressed="${Cutscene.enabled()}">${icon('scroll')} ${Cutscene.enabled() ? 'ปิดคัตซีน' : 'เปิดคัตซีน'}</button>
         <button class="btn btn-danger" type="button" id="m-new">${icon('skull')} เริ่มเกมใหม่</button>
       </div><div class="reason" id="m-msg"></div>`,
@@ -1097,6 +1102,7 @@ const UI = {
           try { localStorage.setItem('dusk-calm', document.body.classList.contains('calm') ? '1' : '0'); } catch (e) { /* ไม่มี storage */ }
           UI.closeModal(); UI.openMenu();
         };
+        box.querySelector('#m-sound').onclick = () => { Sfx.setEnabled(!Sfx.enabled()); Sfx.play('click'); UI.closeModal(); UI.openMenu(); UI.renderHUD(); };
         box.querySelector('#m-cut').onclick = () => { Cutscene.setEnabled(!Cutscene.enabled()); UI.closeModal(); UI.openMenu(); };
         const nb = box.querySelector('#m-new');
         nb.onclick = () => {
@@ -1500,7 +1506,7 @@ const UI = {
 
   run(res, okMsg) {
     if (res.error) UI.toast(res.error);
-    else if (okMsg) UI.toast(okMsg);
+    else { Sfx.play('coin'); if (okMsg) UI.toast(okMsg); }
     UI.render();
     return res;
   },
@@ -1598,7 +1604,7 @@ const UI = {
     UI.modal({
       iconName: 'tax', title: 'รีดภาษีพิเศษ', html: `<p>ได้ทองทันที <b>${Cmd.taxAmount(p)}</b> แต่ความไม่สงบทุกเมืองของคุณ <b class="bad">+${ACT.taxLevy.unrestDeltaAll}</b></p>
         ${regionsOf(p).some(r => r.unrest + ACT.taxLevy.unrestDeltaAll > 75) ? '<div class="callout danger">บางเมืองจะเกิน 75% และเสี่ยงต่อกบฏ</div>' : ''}`,
-      buttons: [{ label: 'ยกเลิก' }, { label: 'รีดภาษี', kind: 'primary', onClick: () => { const r = Cmd.tax(p); if (!r.error) { UI.toast(`ได้ ${r.gold} ทอง`); regionsOf(p).forEach((rg, i) => FX.float(rg.id, `+${rg.baseGold} ทอง`, 'gold', i * 120)); } } }],
+      buttons: [{ label: 'ยกเลิก' }, { label: 'รีดภาษี', kind: 'primary', onClick: () => { const r = Cmd.tax(p); if (!r.error) { Sfx.play('coin'); UI.toast(`ได้ ${r.gold} ทอง`); regionsOf(p).forEach((rg, i) => FX.float(rg.id, `+${rg.baseGold} ทอง`, 'gold', i * 120)); } } }],
     });
   },
   blackMarket() {
@@ -1657,6 +1663,7 @@ const UI = {
           default:
         }
         if (res.error) { UI.toast(res.error); return; }
+        if (b.dataset.act !== 'break' && !(b.dataset.act === 'ally' && !res.accepted)) Sfx.play('coin');
         UI.render();
         UI.openCourt(msg);
       }),
@@ -1732,6 +1739,7 @@ const UI = {
             const snap = Cutscene.snap();
             const res = Cmd.espionage(p, st.type, opts);
             if (res.error) { UI.toast(res.error); return 'keep'; }
+            Sfx.play('covert');
             Cutscene.run(Cutscene.diff(snap));
             UI.render();
             const msg = res.success ? `<b class="good">สำเร็จ!</b> ${res.detail}` : `<b class="bad">ล้มเหลว</b> — ${res.detail}`;
@@ -1830,7 +1838,9 @@ const UI = {
       UI.mode = null; UI.form = null;
       const before = Object.fromEntries(REGION_IDS.map(id => [id, { owner: R(id).owner, troops: R(id).troops }]));
       const snap = Cutscene.snap();
+      Sfx.play('season');
       endSeason();
+      if (season().id === 'winter') setTimeout(() => Sfx.play('winter'), 350);
       const scenes = Cutscene.diff(snap);
       UI.phase = 3;
       UI.render();
@@ -1913,6 +1923,7 @@ const UI = {
     const r = G.result;
     if (!UI._endScene) {
       UI._endScene = true;
+      Sfx.play(r.win ? 'victory' : 'defeat');
       Cutscene.run([{ id: r.win ? 'victory' : 'defeat', data: r }]).then(() => UI.gameOver());
       return;
     }
@@ -1942,6 +1953,13 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#z-out').onclick = () => MapView.zoomCenter(1 / 1.3);
   $('#z-fit').onclick = () => MapView.reset();
   UI.initSheetDrag();
+  // เสียงคลิกไม้/กระดาษ: ปุ่ม แท็บ ชิป การ์ดตระกูล และการแตะเมือง (เสียงเฉพาะเหตุการณ์ดังซ้อนตามมาเอง)
+  document.addEventListener('click', e => {
+    const el = e.target.closest('button, .chip, .faction-card, .city, .territory');
+    if (!el || el.disabled || el.id === 't-sound' || el.id === 'm-sound') return;
+    if (MapView.moved && el.closest('#map')) return; // ปล่อยนิ้วหลังลากแผนที่ ไม่ใช่การแตะเมือง
+    Sfx.play('click');
+  }, true);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (UI.current && UI.current.buttons && UI.current.buttons.length) UI.closeModal();
