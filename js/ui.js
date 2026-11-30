@@ -561,6 +561,8 @@ function drawMarchArrow(from, to, isAttack = false, extraClass = '') {
 
 const FLOAT_COLOR = { gain: '#9BE3AA', loss: '#F59A8F', gold: '#e5b84b', info: '#FFF8EA' };
 const FX = {
+  // จังหวะเอฟเฟกต์: 0.5 เมื่อเลือก 2x และกำลังแสดงผลตาของตระกูลบอท (ตรรกะคำนวณเสร็จก่อนแล้ว เร่งแค่การแสดงผล)
+  pace: () => (UI._bot && UI.speed() === 2 ? 0.5 : 1),
   reduced: () => document.body.classList.contains('calm') || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   add(markup, ms) {
     const layer = $('#fx-live');
@@ -588,12 +590,12 @@ const FX = {
     const st = REGION[rid], M = THEME.map;
     FX.add(`<g transform="translate(${st.x} ${st.y})"><g class="fx-clash" style="animation-delay:${delay}ms">
       <circle r="21" fill="${M.ink}" opacity=".88"/>
-      <g transform="translate(-13 -13) scale(1.08)" fill="#FFF8EA"><path d="${ICON_PATHS.sword}"/><path d="${ICON_PATHS.sword}" transform="translate(24 0) scale(-1 1)"/></g></g></g>`, 1700 + delay);
-    FX.shake(rid, delay + 150);
+      <g transform="translate(-13 -13) scale(1.08)" fill="#FFF8EA"><path d="${ICON_PATHS.sword}"/><path d="${ICON_PATHS.sword}" transform="translate(24 0) scale(-1 1)"/></g></g></g>`, 1700 * FX.pace() + delay);
+    FX.shake(rid, delay + 150 * FX.pace());
   },
   smokeBurst(rid, delay = 0) {
     const st = REGION[rid];
-    FX.add(`<g transform="translate(${st.x} ${st.y - 20})">${[0, 1, 2, 3].map(i => `<circle class="fx-smoke once" cx="${i * 8 - 12}" r="${9 + i * 2}" style="animation-delay:${delay + i * 150}ms"/>`).join('')}</g>`, 3200 + delay);
+    FX.add(`<g transform="translate(${st.x} ${st.y - 20})">${[0, 1, 2, 3].map(i => `<circle class="fx-smoke once" cx="${i * 8 - 12}" r="${9 + i * 2}" style="animation-delay:${delay + i * 150 * FX.pace()}ms"/>`).join('')}</g>`, 3200 * FX.pace() + delay);
   },
   march(from, to, kind) {
     const path = drawMarchArrow(REGION[from], REGION[to], kind === 'attack');
@@ -643,6 +645,7 @@ const UI = {
         buttons: [{ label: 'เริ่มการชิงบัลลังก์', kind: 'primary' }],
       }));
     });
+    $('#btn-hall').onclick = () => UI.openHall();
     $('#btn-intro').onclick = () => Cutscene.run([{ id: 'intro', force: true }]).then(Cutscene.markIntroSeen);
     const save = readSave();
     if (save) {
@@ -1092,6 +1095,8 @@ const UI = {
         <button class="btn" type="button" id="m-calm" aria-pressed="${calm}">${icon('summer')} ${calm ? 'เปิดแอนิเมชัน' : 'ลดแอนิเมชัน'}</button>
         <button class="btn" type="button" id="m-sound" aria-pressed="${Sfx.enabled()}">${Sfx.icon()} เสียงเอฟเฟกต์<small>${Sfx.enabled() ? 'เปิดอยู่ · แตะเพื่อปิด' : 'ปิดอยู่ · แตะเพื่อเปิด'}</small></button>
         <button class="btn" type="button" id="m-bgm" aria-pressed="${Sfx.bgmEnabled()}">${Sfx.musicIcon()} เพลงพื้นหลัง<small>${Sfx.bgmEnabled() ? 'เปิดอยู่ · แตะเพื่อปิด' : 'ปิดอยู่ · แตะเพื่อเปิด'}</small></button>
+        <button class="btn" type="button" id="m-speed" aria-pressed="${UI.speed() === 2}">${icon('hourglass')} ความเร็วตาบอท<small>${UI.speed()}x · แตะเพื่อเปลี่ยนเป็น ${UI.speed() === 2 ? 1 : 2}x</small></button>
+        <button class="btn" type="button" id="m-hall">${icon('laurel')} ทำเนียบเกียรติยศ<small>${Object.keys(Achievements.load().unlocked).length}/${Achievements.LIST.length} ความสำเร็จ</small></button>
         <button class="btn" type="button" id="m-cut" aria-pressed="${Cutscene.enabled()}">${icon('scroll')} ${Cutscene.enabled() ? 'ปิดคัตซีน' : 'เปิดคัตซีน'}</button>
         <button class="btn btn-danger" type="button" id="m-new">${icon('skull')} เริ่มเกมใหม่</button>
       </div><div class="reason" id="m-msg"></div>`,
@@ -1106,6 +1111,8 @@ const UI = {
         };
         box.querySelector('#m-sound').onclick = () => { Sfx.setEnabled(!Sfx.enabled()); Sfx.play('click'); UI.closeModal(); UI.openMenu(); UI.renderHUD(); };
         box.querySelector('#m-bgm').onclick = () => { Sfx.setBgmEnabled(!Sfx.bgmEnabled()); Sfx.play('click'); UI.closeModal(); UI.openMenu(); UI.renderHUD(); };
+        box.querySelector('#m-speed').onclick = () => { UI.setSpeed(UI.speed() === 2 ? 1 : 2); UI.closeModal(); UI.openMenu(); };
+        box.querySelector('#m-hall').onclick = () => { UI.closeModal(); UI.openHall(); };
         box.querySelector('#m-cut').onclick = () => { Cutscene.setEnabled(!Cutscene.enabled()); UI.closeModal(); UI.openMenu(); };
         const nb = box.querySelector('#m-new');
         nb.onclick = () => {
@@ -1516,6 +1523,7 @@ const UI = {
 
   render() {
     if (!G) return;
+    Achievements.watch();
     Sfx.mood({ winter: season().id === 'winter', tension: !!G.throneHolder && !G.over });
     UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend();
   },
@@ -1744,6 +1752,7 @@ const UI = {
             const res = Cmd.espionage(p, st.type, opts);
             if (res.error) { UI.toast(res.error); return 'keep'; }
             Sfx.play('covert');
+            if (res.success && st.type === 'assassinate') UI.announce(Achievements.recordAssassination());
             Cutscene.run(Cutscene.diff(snap));
             UI.render();
             const msg = res.success ? `<b class="good">สำเร็จ!</b> ${res.detail}` : `<b class="bad">ล้มเหลว</b> — ${res.detail}`;
@@ -1822,10 +1831,10 @@ const UI = {
     let n = 0;
     REGION_IDS.forEach(id => {
       const b = before[id], r = R(id);
-      const delay = n * 140;
+      const k = FX.pace(), delay = n * 140 * k;
       if (b.owner !== r.owner) {
-        if (isNeutral(r.owner) && !isNeutral(b.owner)) { FX.smokeBurst(id, delay); FX.float(id, 'กบฏ!', 'loss', delay + 300); }
-        else { FX.clash(id, delay); FX.float(id, shortName(r.owner), r.owner === G.player ? 'gold' : 'info', delay + 400); }
+        if (isNeutral(r.owner) && !isNeutral(b.owner)) { FX.smokeBurst(id, delay); FX.float(id, 'กบฏ!', 'loss', delay + 300 * k); }
+        else { FX.clash(id, delay); FX.float(id, shortName(r.owner), r.owner === G.player ? 'gold' : 'info', delay + 400 * k); }
         n++;
       } else if (!isNeutral(r.owner) && view(id).level === 2) {
         const d = r.troops - b.troops;
@@ -1846,13 +1855,15 @@ const UI = {
       endSeason();
       if (season().id === 'winter') setTimeout(() => Sfx.play('winter'), 350);
       const scenes = Cutscene.diff(snap);
+      UI.botPhase(true);
       UI.phase = 3;
       UI.render();
       const played = UI.playSeasonFx(before);
-      const wait = played && !FX.reduced() ? 1600 : FX.reduced() ? 0 : 700;
+      const wait = (played && !FX.reduced() ? 1600 : FX.reduced() ? 0 : 700) * FX.pace();
       // ไล่จุดเฟส 3 → 6 ระหว่างเอฟเฟกต์ แล้วกลับมาเฟส 1–2 ของฤดูใหม่
       [4, 5, 6].forEach((ph, i) => setTimeout(() => { UI.phase = ph; UI.renderHUD(); }, (wait / 4) * (i + 1)));
       setTimeout(() => Cutscene.run(scenes).then(() => {
+        UI.botPhase(false);
         UI.phase = 1; UI.renderHUD();
         if (G.over) { UI.gameOver(); return; }
         setTimeout(() => { UI.phase = 2; UI.renderHUD(); UI.beginTurn(false); }, FX.reduced() ? 0 : 250);
@@ -1923,6 +1934,91 @@ const UI = {
     });
   },
 
+  // ---------- ความเร็วตาบอท 1x / 2x (เก็บใน localStorage)
+  speed() { try { return localStorage.getItem('dusk-speed') === '2' ? 2 : 1; } catch (e) { return 1; } },
+  setSpeed(v) {
+    try { localStorage.setItem('dusk-speed', String(v)); } catch (e) { /* ไม่มี storage */ }
+    document.body.classList.toggle('bot-fast', !!UI._bot && v === 2);
+    UI.paintSpeedPill();
+  },
+  // ช่วงแสดงผลตาของตระกูลบอท: โชว์ปุ่มสลับความเร็ว
+  botPhase(on) {
+    UI._bot = on;
+    document.body.classList.toggle('bot-fast', on && UI.speed() === 2);
+    let pill = $('#speed-pill');
+    if (!pill) {
+      $('#game').insertAdjacentHTML('beforeend', '<button id="speed-pill" class="btn speed-pill hidden" type="button"></button>');
+      pill = $('#speed-pill');
+      pill.onclick = e => { e.stopPropagation(); UI.setSpeed(UI.speed() === 2 ? 1 : 2); };
+    }
+    pill.classList.toggle('hidden', !on);
+    UI.paintSpeedPill();
+  },
+  paintSpeedPill() {
+    const pill = $('#speed-pill');
+    if (!pill) return;
+    const s = UI.speed();
+    pill.setAttribute('aria-label', `ความเร็วตาบอท ${s}x แตะเพื่อเปลี่ยน`);
+    pill.setAttribute('aria-pressed', String(s === 2));
+    pill.innerHTML = `${icon('hourglass')} ตระกูลอื่นกำลังเดินทัพ <b class="${s === 1 ? 'on' : ''}">1x</b><b class="${s === 2 ? 'on' : ''}">2x</b>`;
+  },
+
+  // ---------- แจ้งความสำเร็จที่เพิ่งปลดล็อก (ทีละอัน)
+  announce(list) {
+    (list || []).forEach((a, i) => setTimeout(() => UI.toast(`${icon(a.icon)} ปลดล็อกความสำเร็จ: <b>${a.name}</b>`), i * 3000));
+  },
+
+  // ---------- คัดลอกข้อความ: Clipboard API → execCommand → กล่องข้อความให้กดค้างคัดลอกเอง
+  async copyText(text, box) {
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch (e) { ok = false; }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    if (ok) { UI.toast(`${icon('scroll')} คัดลอกแล้ว — วางอวดเพื่อนได้เลย`); Sfx.play('coin'); return true; }
+    if (box && !box.querySelector('.share-box')) {
+      box.querySelector('.modal-body').insertAdjacentHTML('afterbegin', `<div class="callout share-fallback"><b>เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ</b> กดค้างที่ข้อความด้านล่างเพื่อคัดลอก<textarea class="share-box" readonly rows="3">${esc(text)}</textarea></div>`);
+      const sb = box.querySelector('.share-box'); sb.focus(); sb.select();
+    }
+    UI.toast('คัดลอกอัตโนมัติไม่ได้ — กดค้างที่ข้อความเพื่อคัดลอก');
+    return false;
+  },
+
+  // ---------- ทำเนียบเกียรติยศ
+  openHall() {
+    const s = Achievements.load(), L = Achievements.LIST, won = L.filter(a => s.unlocked[a.id]).length;
+    const date = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+    const hall = s.hall.length ? `<div class="scroll-x"><table class="rank hall-table"><thead><tr><th>#</th><th>ตระกูล</th><th>วิธีชนะ</th><th>ระดับ</th><th>คะแนน</th><th>ปี</th></tr></thead><tbody>
+        ${s.hall.map((h, i) => `<tr><td>${i + 1}</td><td>${emblem(h.house, 22)} ${FACTION[h.house] ? FACTION[h.house].shortName : h.house}</td>
+          <td>${icon(Achievements.REASON[h.reason].icon)} ${Achievements.REASON[h.reason].name.replace('ชนะด้วย', '')}</td><td>${Achievements.diffShort(h.difficulty)}</td>
+          <td class="num"><b>${h.score.toLocaleString('en-US')}</b></td><td>${h.year}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="muted">ยังไม่มีชัยชนะที่ถูกจารึก — ชนะเกมแรกเพื่อขึ้นหอเกียรติยศ</p>';
+    const st = s.stats;
+    UI.modal({
+      iconName: 'laurel', title: 'ทำเนียบเกียรติยศ', sub: `ปลดล็อก ${won}/${L.length} ความสำเร็จ · ไม่นับเกมในโรงเรียนนายทัพ`, wide: true,
+      html: `<div class="ach-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${won}"><i style="width:${Math.round(won / L.length * 100)}%"></i></div>
+        <div class="ach-grid">${L.map(a => { const t = s.unlocked[a.id]; return `<div class="ach ${t ? 'got' : 'locked'}">
+          <span class="ach-ic">${icon(t ? a.icon : 'chainBroken')}</span><div><b>${a.name}</b><small>${a.desc}</small>${t ? `<em>${date(t)}</em>` : ''}</div></div>`; }).join('')}</div>
+        <div class="h-sec">หอเกียรติยศ · 5 ชัยชนะคะแนนสูงสุด</div>${hall}
+        <p class="muted hall-stats">เล่นจบ ${st.games} เกม · ชนะ ${st.wins} · แพ้ ${st.losses} · ลอบสังหารสำเร็จ ${st.assassinations} ครั้ง${st.best ? ` · คะแนนชนะสูงสุด ${st.best.toLocaleString('en-US')}` : ''}</p>`,
+      buttons: [
+        { label: `${icon('skull')} รีเซ็ตสถิติ`, kind: 'ghost', onClick: box => {
+          const b = box.querySelector('.modal-actions .btn');
+          if (b.dataset.armed) { Achievements.reset(); UI.closeModal(); UI.toast('ล้างทำเนียบเกียรติยศและสถิติแล้ว'); return; }
+          b.dataset.armed = '1'; b.innerHTML = `${icon('skull')} แตะอีกครั้งเพื่อยืนยัน`; b.classList.add('btn-danger');
+          return 'keep';
+        } },
+        { label: 'ปิด', kind: 'primary' },
+      ],
+    });
+  },
+
   gameOver() {
     const r = G.result;
     if (!UI._endScene) {
@@ -1931,15 +2027,22 @@ const UI = {
       Cutscene.run([{ id: r.win ? 'victory' : 'defeat', data: r }]).then(() => UI.gameOver());
       return;
     }
+    const fresh = Achievements.recordGame();
+    if (fresh.length) UI.announce(fresh);
+    const all = Achievements.load(), won = Object.keys(all.unlocked).length;
     UI.modal({
       iconName: r.win ? 'crown' : 'skull', title: r.win ? 'ชัยชนะ' : 'พ่ายแพ้', wide: true,
       sub: `${{ throne: 'ชัยชนะด้วยบัลลังก์', conquest: 'ชัยชนะด้วยการพิชิต', score: 'ตัดสินด้วยคะแนนอำนาจ', eliminated: 'ตระกูลล่มสลาย' }[r.reason]} · ปีที่ ${year()} ฤดู${season().nameTh}`,
       html: `<p style="font-size:17px">${r.text}</p>
         <div class="callout why"><b>${r.win ? 'ชนะเพราะอะไร' : 'แพ้เพราะอะไร'}</b><br>${Guide.resultWhy()}</div>
         <p class="muted">ชนะศึก ${G.stats.battlesWon} · แพ้ศึก ${G.stats.battlesLost} · แผนลับสำเร็จ ${G.stats.plotsSucceeded}</p>
+        ${fresh.length ? `<div class="callout ach-new"><b>ปลดล็อกความสำเร็จใหม่</b>${fresh.map(a => `<span class="ach-chip">${icon(a.icon)} ${a.name}</span>`).join('')}<small class="muted">ทำเนียบเกียรติยศ ${won}/${Achievements.LIST.length}</small></div>` : ''}
         ${UI.rankTable()}<div class="h-sec">เส้นทางแห่งอำนาจ</div>${powerChartHTML(G.powerHistory, G.player)}`,
       onOpen: box => bindPowerChart(box, G.powerHistory),
-      buttons: [{ label: 'ดูแผนที่' }, { label: 'เล่นใหม่', kind: 'primary', onClick: () => location.reload() }],
+      buttons: [
+        { label: `${icon('scroll')} คัดลอกผลลัพธ์`, onClick: box => { UI.copyText(Achievements.shareText(), box); return 'keep'; } },
+        { label: 'ดูแผนที่' }, { label: 'เล่นใหม่', kind: 'primary', onClick: () => location.reload() },
+      ],
     });
   },
 };

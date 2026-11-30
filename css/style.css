@@ -209,6 +209,8 @@ h1, h2, h3, h4, .serif { font-family: var(--serif); }
 .modal-head h2 { margin: 0; font-size: 22px; line-height: 1.25; }
 .modal-head .sub { font-size: 13px; color: var(--muted); }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+/* จอแคบ: ปุ่มท้ายหน้าต่างแบ่งพื้นที่กันและตัดบรรทัดได้ ไม่ให้ข้อความถูกตัด */
+@media (max-width: 480px) { .modal-actions .btn { flex: 1 1 auto; white-space: normal; text-align: center; justify-content: center; } }
 .slider-row { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
 .slider-row input { flex: 1; accent-color: var(--gold-bright); height: 28px; }
 .slider-row output { min-width: 56px; text-align: right; font-size: 20px; font-weight: 600; color: var(--gold-bright); }
@@ -385,6 +387,44 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
   background: linear-gradient(var(--btn-gold-1), var(--btn-gold-2)); border: 1px solid var(--gold-bright); color: var(--on-fill); font-family: var(--serif); font-size: 18px; font-weight: 700; }
 .btn-tutorial small { font-family: var(--sans); font-size: 12.5px; font-weight: 400; opacity: .9; }
 .btn-intro { display: block; margin: 0 auto 10px; max-width: 420px; width: 100%; min-height: 44px; }
+.start-row { display: flex; gap: 8px; max-width: 420px; margin: 0 auto 10px; }
+.start-row .btn-intro { margin: 0; flex: 1; }
+
+/* ---------- ทำเนียบเกียรติยศ ---------- */
+.ach-prog { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line-strong); overflow: hidden; margin: 2px 0 12px; }
+.ach-prog i { display: block; height: 100%; background: linear-gradient(90deg, #9E824C, #E5B84B); }
+.ach-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ach { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); }
+.ach .ach-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; }
+.ach.got { border-color: var(--gold); }
+.ach.got .ach-ic { background: #E5B84B; color: #2E241B; box-shadow: 2px 3px 0 rgba(27, 20, 16, .45); }
+.ach.locked { opacity: .55; }
+.ach.locked .ach-ic { background: var(--surface-solid); color: var(--muted); }
+.ach b { display: block; font-size: 14px; }
+.ach small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.ach em { display: block; font-style: normal; font-size: 11.5px; color: var(--gold-bright); margin-top: 2px; }
+.hall-table td { white-space: nowrap; vertical-align: middle; }
+.hall-table .emblem { vertical-align: middle; }
+.hall-stats { margin-top: 10px; font-size: 13px; }
+.ach-new { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ach-new b { width: 100%; }
+.ach-chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 99px; background: #E5B84B; color: #2E241B; font-size: 13px; font-weight: 600; }
+.share-box { display: block; width: 100%; margin-top: 8px; padding: 8px; border-radius: 8px; border: 1px solid var(--gold); background: var(--surface-solid); color: var(--text, #f3ead8); font: 13px/1.5 var(--sans); resize: none; }
+
+/* ---------- ความเร็วตาบอท ---------- */
+.speed-pill { position: absolute; z-index: 19; top: 62px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 4px 6px 4px 12px; border-radius: 99px; background: var(--surface-solid); border: 1px solid var(--gold); font-size: 13px; white-space: nowrap; box-shadow: 2px 3px 0 rgba(27, 20, 16, .45); }
+.speed-pill b { padding: 4px 9px; border-radius: 99px; color: var(--muted); }
+.speed-pill b.on { background: #E5B84B; color: #2E241B; }
+/* 2x: เอฟเฟกต์บนแผนที่ระหว่างตาบอทเร็วขึ้นเท่าตัว */
+body.bot-fast .float-num { animation-duration: .7s; }
+body.bot-fast .fx-clash { animation-duration: .7s; }
+body.bot-fast .fx-smoke.once { animation-duration: 1.35s; }
+body.bot-fast .city-shake { animation-duration: .18s; }
+@media (max-width: 899px) {
+  .ach-grid { grid-template-columns: 1fr; }
+  .speed-pill { top: 58px; font-size: 12.5px; }
+}
 .tut { position: absolute; z-index: 30; left: max(72px, calc(env(safe-area-inset-left, 0px) + 72px)); bottom: 16px; width: 360px; max-width: calc(100% - 420px);
   background: var(--surface-solid); border: 1px solid var(--gold-bright); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, .6); font-size: 14px; line-height: 1.55; }
 .tut-head { display: flex; align-items: center; gap: 8px; }
@@ -464,7 +504,7 @@ body.calm .tut-target:not(.city), body.calm .city.tut-target .c-crest path { ani
 .tip-act { margin-top: 6px; }
 .hud-goal { min-height: 36px; padding: 4px 10px; gap: 6px; font-size: 13px; white-space: nowrap; background: var(--surface-2); border-color: var(--gold); }
 .hud-goal .ic { width: 16px; height: 16px; color: var(--gold-bright); }
-.legend { position: absolute; z-index: 14; top: 64px; left: max(16px, env(safe-area-inset-left, 0px)); width: 212px;
+#legend { position: absolute; z-index: 14; top: 64px; left: max(16px, env(safe-area-inset-left, 0px)); width: 212px;
   background: var(--surface); backdrop-filter: blur(6px); border: 1px solid var(--line-strong); border-radius: 12px; padding: 6px; font-size: 13px; }
 .legend-btn { width: 100%; justify-content: flex-start; background: transparent; border-color: transparent; }
 .legend-list { list-style: none; margin: 4px 0 0; padding: 0 4px; display: flex; flex-direction: column; gap: 3px; }
@@ -486,11 +526,11 @@ body.calm .tut-target:not(.city), body.calm .city.tut-target .c-crest path { ani
 .callout.why { border-left-color: var(--gold-bright); }
 ol.steps { padding-left: 0; list-style-position: inside; }
 @media (max-width: 899px) {
-  .legend { top: auto; left: 8px; bottom: calc(var(--sheet-h, 150px) + 10px); width: auto; max-width: calc(100% - 80px); }
-  .legend[data-open="true"] { width: 212px; }
+  #legend { top: auto; left: 8px; bottom: calc(var(--sheet-h, 150px) + 10px); width: auto; max-width: calc(100% - 80px); }
+  #legend[data-open="true"] { width: 212px; }
   .hud-goal { padding: 2px 6px; min-height: 34px; gap: 3px; flex: none; }
   .hud { gap: 8px; }
   .hud .hud-group { gap: 8px; }
 }
-body.tut-on .legend { display: none; }
+body.tut-on #legend { display: none; }
 @media (max-width: 400px) { .hud, .hud .hud-group { gap: 6px; } .hud-goal .ic { display: none; } .hud-goal { padding: 2px 7px; } }
