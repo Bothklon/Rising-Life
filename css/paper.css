@@ -351,3 +351,9 @@ body.calm .city.cue .c-crest path { animation: none; stroke: #E5B84B; stroke-wid
   .turn-cue { top: auto; bottom: calc(var(--sheet-h, 150px) + 70px); font-size: 13px; padding: 4px 4px 4px 10px; gap: 6px; }
   .turn-cue .btn { min-height: 32px; width: 32px; }
 }
+
+/* ทำเนียบเกียรติยศ: การ์ดความสำเร็จเป็นแผ่นกระดาษตัดเหมือนส่วนอื่น ตราในตารางเป็นวงกลม */
+.ach { border-radius: 2px; background-color: var(--paper-lo); border-color: var(--line-strong); }
+.ach.got { box-shadow: 2px 2px 0 rgba(27, 20, 16, .25); }
+.hall-table .emblem { border-radius: 50%; display: inline-grid; place-items: center; color: var(--on-fill); }
+.hall-table .emblem .ic { width: 14px; height: 14px; }
