@@ -7,6 +7,15 @@
     "maxTurns": 48,
     "apPerTurn": 3,
     "throneWinSeasons": 4,
+    "scoring": {
+      "perRegion": 80,
+      "perTroop": 1,
+      "goldRate": 0.25,
+      "goldCap": 400,
+      "influenceRate": 0.5,
+      "influenceCap": 200,
+      "throne": 200
+    },
     "eventChance": 0.4,
     "eventNoRepeatWindow": 3,
     "maxAlliancesPerFaction": 2,

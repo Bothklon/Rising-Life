@@ -1147,10 +1147,22 @@ function eventSubject(ctx) {
 }
 
 // ---------------------------------------------------------------- คะแนนและผลแพ้ชนะ
-function score(id) {
-  if (!F(id).alive) return 0;
-  return regionsOf(id).length * 50 + troopsOf(id) + Math.floor(F(id).gold * 0.3) + F(id).influence + (R(THRONE_ID).owner === id ? 150 : 0);
+// คะแนนอำนาจแยกที่มา: ดินแดนและกองทัพเป็นหลัก ทองกับอิทธิพลที่กองเก็บไว้นับได้แค่ถึงเพดาน
+// (กันการชนะด้วยการกดข้ามฤดูเฉย ๆ ให้ทองพอกพูน)
+function scoreParts(id) {
+  const S = META.scoring;
+  if (!F(id).alive) return { regions: 0, troops: 0, gold: 0, influence: 0, throne: 0, total: 0 };
+  const p = {
+    regions: regionsOf(id).length * S.perRegion,
+    troops: Math.floor(troopsOf(id) * S.perTroop),
+    gold: Math.floor(Math.min(F(id).gold, S.goldCap) * S.goldRate),
+    influence: Math.floor(Math.min(F(id).influence, S.influenceCap) * S.influenceRate),
+    throne: R(THRONE_ID).owner === id ? S.throne : 0,
+  };
+  p.total = p.regions + p.troops + p.gold + p.influence + p.throne;
+  return p;
 }
+function score(id) { return scoreParts(id).total; }
 function ranking() {
   return MAIN_IDS.slice().sort((a, b) => score(b) - score(a)
     || (R(THRONE_ID).owner === b) - (R(THRONE_ID).owner === a)

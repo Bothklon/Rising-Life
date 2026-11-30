@@ -101,7 +101,9 @@ const MapView = {
       return { top: 60 + tutH, right: 8, bottom: UI.sheetHeight() + 8, left: 8 };
     }
     const collapsed = $('#sheet').classList.contains('collapsed');
-    return { top: 64, right: collapsed ? 76 : 344, bottom: 12, left: 72 };
+    const lg = $('#legend'); // ป้ายใครเป็นใคร: เลื่อนแผนที่หลบเมื่อกางอยู่
+    const lw = lg && !lg.classList.contains('hidden') && UI.legendOpen ? lg.offsetWidth + 28 : 0;
+    return { top: 64, right: collapsed ? 76 : 344, bottom: 12, left: Math.max(72, lw) };
   },
   fitScale() {
     const r = MapView.rect(), i = MapView.insets();
@@ -377,6 +379,12 @@ function cityNodeSVG(rid, target, selected) {
   }
   // ป้ายแผนรับ: เมืองชายแดนของเรา และเมืองศัตรูที่สอดแนมแล้ว
   const mine = owner === G.player;
+  // ธง "คุณ" บนเมืองของผู้เล่น — บอกให้รู้ทันทีว่าสีไหนคือเรา
+  if (mine) {
+    out += `<g class="c-me" transform="translate(${-R0 - 6} ${-R0 - 4})"><title>เมืองของคุณ</title>
+      <rect x="-20" y="-11" width="40" height="22" rx="5" fill="${M.crown}" stroke="${M.ink}" stroke-width="1.4"/>
+      <text class="c-me-t" x="0" y="5" text-anchor="middle">คุณ</text></g>`;
+  }
   const border = REGION[rid].neighbors.concat(REGION[rid].seaNeighbors).some(n => R(n).owner !== owner);
   if ((mine && border) || (!mine && !isNeutral(owner) && v.intelTurns > 0)) {
     const stc = effectiveStance(r);
@@ -528,7 +536,9 @@ const UI = {
       UI.modal({
         iconName: FACTION_ICON[f.id], title: `${f.leaderName}`, sub: f.nameTh,
         html: `<p>${f.lore}</p>
-          <p>แต่ละฤดูคุณมี <b>3 แต้มคำสั่ง</b> แตะเมืองบนแผนที่เพื่อสั่งการ ใช้ <b>ราชสำนัก</b> เพื่อเจรจาและ <b>แผนลับ</b> เพื่อบ่อนทำลายศัตรู</p>
+          <div class="callout"><b>คุณคือสี ${emblem(f.id, 22)} ${f.shortName}</b> — เมืองของคุณมีธง <span class="me-flag">คุณ</span> อีก 4 ตระกูลคือคู่แข่งที่แย่งบัลลังก์เหมือนคุณ (ดูได้จากป้าย <b>ใครเป็นใคร</b> บนแผนที่)</div>
+          <p><b>ชนะได้ 3 ทาง:</b> ① ยึด <b>นครบัลลังก์</b> (มงกุฎกลางแผนที่) แล้วครองไว้ ${META.throneWinSeasons} ฤดูติดกัน ② กำจัดอีก 4 ตระกูล ③ จบปีที่ ${META.maxYears} โดยมีคะแนนสูงสุด — คะแนนมาจากจำนวนเมืองและทหารเป็นหลัก การกองทองไว้เฉย ๆ ไม่ช่วยให้ชนะ</p>
+          <p>แต่ละฤดูคุณมี <b>3 แต้มคำสั่ง</b> ดู <b>คำแนะนำฤดูนี้</b> ในแผงคำสั่ง หรือแตะเมืองของคุณที่ติดศัตรูเพื่อบุก เกณฑ์ทหาร หรือย้ายทัพ แล้วกด <b>จบฤดู</b></p>
           <div class="callout">เหมันต์ไร่นาไม่ให้ผลผลิต และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</div>`,
         buttons: [{ label: 'เริ่มการชิงบัลลังก์', kind: 'primary' }],
       });
@@ -563,6 +573,7 @@ const UI = {
   },
   renderHUD() {
     const p = F(G.player), fac = FACTION[G.player], inc = incomeOf(G.player), s = season();
+    const goal = Guide.goals();
     const throne = G.throneHolder
       ? `<span class="hud-throne hide-m" title="ผู้ครองนครบัลลังก์">${icon('crown')} ${shortName(G.throneHolder)} ${G.throneHoldSeasons}/${META.throneWinSeasons}</span>` : '';
     const tool = (id, ic, label) => `<button class="btn icon-btn" type="button" id="${id}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
@@ -582,6 +593,7 @@ const UI = {
         <div class="hud-item res-ap" title="แต้มคำสั่งที่เหลือ">${icon('bolt')}<b>${G.ap}/${META.apPerTurn}</b></div>
       </div>
       ${throne}
+      <button class="btn hud-goal" type="button" id="t-goal" title="เป้าหมายและอันดับ" aria-label="เป้าหมาย: อันดับ ${goal.rank} จาก ${MAIN_IDS.length}">${icon('chart')}<span><span class="hide-m">อันดับ </span>#${goal.rank}<span class="hide-m">/${MAIN_IDS.length} · เหลือ ${Guide.seasonsLeft()} ฤดู</span></span></button>
       <div class="hud-tools hide-m">
         ${tool('t-court', 'court', 'ราชสำนัก')}${tool('t-plot', 'eye', 'แผนลับ')}${tool('t-chron', 'book', 'พงศาวดาร')}${tool('t-chart', 'chart', 'กราฟอำนาจ')}${tool('t-menu', 'gear', 'ตั้งค่าและเมนู')}
       </div>
@@ -592,6 +604,7 @@ const UI = {
     on('#t-chron', () => UI.openChronicle('news'));
     on('#t-chart', () => UI.openChronicle('power'));
     on('#t-menu', () => UI.openMenu());
+    on('#t-goal', () => Guide.open());
     on('#hud-toggle', () => { $('#hud-more').classList.toggle('hidden'); UI.renderHUD(); });
     $('#hud').onclick = e => { if (isMobile() && !e.target.closest('button')) { $('#hud-more').classList.toggle('hidden'); UI.renderHUD(); } };
     UI.renderHudMore();
@@ -628,6 +641,7 @@ const UI = {
     sh.dataset.state = state;
     if (!isMobile()) { if (state !== 'peek') sh.classList.remove('collapsed'); UI.renderSheetChrome(); return; }
     document.documentElement.style.setProperty('--sheet-h', `${UI.sheetHeight()}px`);
+    if (G) Guide.renderLegend();
   },
   toggleCollapse(collapse) {
     $('#sheet').classList.toggle('collapsed', collapse);
@@ -700,6 +714,8 @@ const UI = {
         <div class="stat"><span>ทอง/ฤดู (หลังค่าทหาร)</span><b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> <small class="muted">${inc.grossGold}−${inc.upGold}</small></div>
         <div class="stat"><span>เสบียง/ฤดู</span><b class="${inc.food < 0 ? 'bad' : ''}">${inc.food >= 0 ? '+' : ''}${inc.food}</b> <small class="muted">${inc.grossFood}−${inc.upFood}</small></div>
       </div>
+      ${Guide.goalCard()}
+      ${Guide.tipsBlock()}
       <div class="h-sec">คำสั่งระดับอาณาจักร</div>
       <div class="cmd-grid">
         <button class="btn" type="button" data-cmd="tax" ${taxErr || G.over ? 'disabled' : ''} title="${esc(taxErr || '')}">${icon('tax')} รีดภาษี<small>+${Cmd.taxAmount(p)} ทอง · ไม่สงบ +${ACT.taxLevy.unrestDeltaAll}</small></button>
@@ -1367,6 +1383,8 @@ const UI = {
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
       case 'court': UI.openCourt(); break;
+      case 'goals': Guide.open(); break;
+      case 'attack-tip': UI.openForm('attack', ds.from, ds.r); break;
       default:
     }
   },
@@ -1380,7 +1398,7 @@ const UI = {
 
   render() {
     if (!G) return;
-    UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome();
+    UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend();
   },
 
   // =========================================================== Modal
@@ -1648,9 +1666,7 @@ const UI = {
     return vs.every(v => v.level === 2) ? String(sum) : `~${sum}`;
   },
   rankTable() {
-    return `<div class="h-sec">อันดับคะแนนตอนนี้</div><div class="scroll-x"><table class="rank"><thead><tr><th>ตระกูล</th><th>เมือง</th><th>ทหาร</th><th>ทอง</th><th>อิทธิพล</th><th>คะแนน</th></tr></thead><tbody>
-      ${ranking().map(id => `<tr class="${id === G.player ? 'me' : ''}"><td>${factionName(id)}${F(id).alive ? '' : ' (ล่มสลาย)'}</td><td>${regionsOf(id).length}</td><td>${UI.troopsSeen(id)}</td><td>${F(id).gold}</td><td>${F(id).influence}</td><td><b>${score(id)}</b></td></tr>`).join('')}
-      </tbody></table></div><p class="muted" style="font-size:12px">ทหารของตระกูลอื่นที่มี ~ คือค่าประเมินผ่านหมอกสงคราม · คะแนน = เมือง×50 + ทหาร + ทอง×0.3 + อิทธิพล + 150 ถ้าครองนครบัลลังก์</p>`;
+    return `<div class="h-sec">อันดับคะแนนตอนนี้</div>${Guide.scoreTable()}`;
   },
 
   openHelp() {
@@ -1658,7 +1674,8 @@ const UI = {
       iconName: 'help', title: 'วิธีเล่น', wide: true,
       html: `<ul class="news">
         <li><b>มือใหม่:</b> กด <b>โรงเรียนนายทัพ</b> ที่หน้าแรก มีบทเรียนสั้น ๆ ทีละเรื่อง</li>
-        <li><b>เป้าหมาย:</b> ครองนครบัลลังก์ 4 ฤดูติดกัน, กำจัดทุกตระกูล หรือมีคะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears}</li>
+        <li><b>เป้าหมาย:</b> ครองนครบัลลังก์ 4 ฤดูติดกัน, กำจัดทุกตระกูล หรือมีคะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears} — กดปุ่ม <b>อันดับ</b> บนแถบบนเพื่อดูความคืบหน้า</li>
+        <li><b>คะแนน:</b> ${Guide.formula()}</li>
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
         <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>
         <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกได้เมืองร้าง (โหมตีติดกับดักไฟ)</li>
@@ -1716,8 +1733,11 @@ const UI = {
     };
     if (G.ap > 0) {
       UI.modal({
-        iconName: 'hourglass', title: 'จบฤดูทั้งที่ยังมีแต้มคำสั่ง?', html: `<p>คุณยังเหลือ ${G.ap} แต้มคำสั่ง แต้มที่เหลือจะไม่สะสมไปฤดูหน้า</p>`,
-        buttons: [{ label: 'กลับไปสั่งการ' }, { label: 'จบฤดู', kind: 'primary', onClick: () => { setTimeout(go, 0); } }],
+        iconName: 'hourglass', title: 'จบฤดูทั้งที่ยังมีแต้มคำสั่ง?',
+        html: `<p>คุณยังเหลือ ${G.ap} แต้มคำสั่ง แต้มที่เหลือจะ<b>ไม่สะสม</b>ไปฤดูหน้า — ถ้าไม่ยึดเมืองหรือเสริมทัพ ตระกูลอื่นจะแซงหน้า</p>
+          ${Guide.tipsBlock()}`,
+        onOpen: box => box.querySelectorAll('.tips [data-cmd]').forEach(b => b.onclick = () => { UI.closeModal(); UI.panelCommand(b.dataset.cmd, b.dataset); }),
+        buttons: [{ label: 'กลับไปสั่งการ' }, { label: 'จบฤดูเลย', kind: 'primary', onClick: () => { setTimeout(go, 0); } }],
       });
     } else go();
   },
@@ -1782,6 +1802,7 @@ const UI = {
       iconName: r.win ? 'crown' : 'skull', title: r.win ? 'ชัยชนะ' : 'พ่ายแพ้', wide: true,
       sub: `${{ throne: 'ชัยชนะด้วยบัลลังก์', conquest: 'ชัยชนะด้วยการพิชิต', score: 'ตัดสินด้วยคะแนนอำนาจ', eliminated: 'ตระกูลล่มสลาย' }[r.reason]} · ปีที่ ${year()} ฤดู${season().nameTh}`,
       html: `<p style="font-size:17px">${r.text}</p>
+        <div class="callout why"><b>${r.win ? 'ชนะเพราะอะไร' : 'แพ้เพราะอะไร'}</b><br>${Guide.resultWhy()}</div>
         <p class="muted">ชนะศึก ${G.stats.battlesWon} · แพ้ศึก ${G.stats.battlesLost} · แผนลับสำเร็จ ${G.stats.plotsSucceeded}</p>
         ${UI.rankTable()}<div class="h-sec">เส้นทางแห่งอำนาจ</div>${powerChartHTML(G.powerHistory, G.player)}`,
       onOpen: box => bindPowerChart(box, G.powerHistory),

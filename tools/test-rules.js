@@ -12,7 +12,7 @@ function fresh(player = 'asawar', difficulty = 'normal') {
   vm.createContext(ctx);
   vm.runInContext(src + `
     ;this.api = { newGame, endSeason, Cmd, resolveEvent, eventChoiceEnabled, eventEligible, resolveAttack, incomeOf, phaseEconomy, phaseUnrest,
-      phaseThroneAndAdvance, phaseStartSeason, checkGameOver, score, ranking, Rng, EVENT, DATA, F, R, rel, isAllied, alliesOf,
+      phaseThroneAndAdvance, phaseStartSeason, checkGameOver, score, scoreParts, ranking, Rng, EVENT, DATA, F, R, rel, isAllied, alliesOf,
       battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo, updateSupplyLines, repTier, addRep, attackMult,
       isolationIfLost, espionageCost, get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty);
@@ -512,7 +512,30 @@ test('ครองครบ 4 ฤดูชนะ', () => {
 });
 test('สูตรคะแนน', () => {
   const A = fresh();
-  assert.strictEqual(A.score('asawar'), 2 * 50 + 450 + Math.floor(120 * 0.3) + 15);
+  assert.strictEqual(A.score('asawar'), 2 * 80 + 450 + Math.floor(120 * 0.25) + Math.floor(15 * 0.5));
+  A.R('R01').owner = 'asawar';
+  assert.strictEqual(A.scoreParts('asawar').throne, 200);
+});
+test('ทองและอิทธิพลที่กองเก็บไว้นับคะแนนได้แค่ถึงเพดาน (กันชนะด้วยการกดข้ามฤดู)', () => {
+  const A = fresh();
+  A.F('asawar').gold = 5000; A.F('asawar').influence = 900;
+  const p = A.scoreParts('asawar');
+  assert.strictEqual(p.gold, 100);
+  assert.strictEqual(p.influence, 100);
+});
+test('ผู้เล่นที่กดจบฤดูอย่างเดียว 48 ฤดู แทบไม่มีทางชนะด้วยคะแนน', () => {
+  let wins = 0;
+  for (let i = 0; i < 20; i++) {
+    const A = fresh(['asawar', 'silathan', 'kalawari', 'morakot', 'ploengsuriya'][i % 5], 'easy');
+    let g = 0;
+    while (!A.G.over && g++ < 60) {
+      if (A.G.currentEvent) A.resolveEvent(A.eventChoiceEnabled(A.G.currentEvent, 0) ? 0 : 1);
+      A.G.pendingOffers = [];
+      A.endSeason();
+    }
+    if (A.G.result && A.G.result.win) wins++;
+  }
+  assert.ok(wins <= 3, `ชนะ ${wins}/20 เกม`);
 });
 
 console.log('บทเรียนสอนเล่น');
