@@ -268,19 +268,41 @@ const TERRITORY_PATHS = (() => {
   return paths;
 })();
 
-// ลายเส้นภูมิประเทศสไตล์แผนที่โบราณ
+// ---------------------------------------------------------------- สไตล์กระดาษตัดซ้อนชั้น (Layered Paper Cut)
+// เงาใช้ "ชิ้นกระดาษเงา" สีเข้มโปร่งแสงเยื้องขวาล่าง แทน drop-shadow ทีละชิ้น เพื่อให้ลาก/ซูมบนมือถือลื่น
+const PAPER = { shadow: '#1B1410', shadowOp: 0.22, cut: '#F6ECD3', cloud: '#EEE7D7', cloudBack: '#CFC6B4' };
+const LAND_PATH = `M40 40 H960 V940 H40 Z ${SEA_PATH}`; // พื้นดิน = กระดาษทั้งแผ่นเจาะช่องทะเล (evenodd)
+const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a, b, t) => '#' + hexToRgb(a).map((v, i) => Math.round(v + (hexToRgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+const paperShadow = (d, dx = 2.5, dy = 3, op = PAPER.shadowOp) => `<path d="${d}" fill="${PAPER.shadow}" opacity="${op}" transform="translate(${dx} ${dy})"/>`;
+
+// ภูมิประเทศแบบกระดาษพับ: ภูเขา/ต้นไม้ = สองซีกสว่าง-เข้มประกบกันเห็นสันพับ โทนจางกว่าเมืองและสีตระกูล
 function terrainSVG() {
   const M = THEME.map;
-  const mountain = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M-16 0 L0 -22 L16 0" fill="${M.parch}" fill-opacity=".55" stroke="${M.ink}" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M1 -19 L6 -9 M4 -13 L9 -4 M7 -7 L11 -1" stroke="${M.ink}" stroke-width="1" opacity=".65"/>
-    <path d="M-6 -13 L-3 -10 L0 -14 L3 -10 L6 -13" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".5"/></g>`;
-  const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M0 0 V6" stroke="${M.ink}" stroke-width="1.4"/>
-    <path d="M0 -14 C 7 -14, 9 -6, 6 -2 C 4 1, -4 1, -6 -2 C -9 -6, -7 -14, 0 -14 Z" fill="#7C8A5A" fill-opacity=".55" stroke="${M.ink}" stroke-width="1.3"/></g>`;
-  const field = (x, y) => [0, 1, 2, 3].map(i => `<path d="M${x + (i % 2) * 4} ${y + i * 7} h34" stroke="${M.inkMuted}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`).join('');
-  const river = d => `<path d="${d}" fill="none" stroke="#A9C2CC" stroke-width="7" stroke-linecap="round" opacity=".45"/><path d="${d}" fill="none" stroke="#6E8FA3" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>`;
-  const wave = (x, y) => `<path d="M${x} ${y} q6 -6 12 0 t12 0 t12 0" fill="none" stroke="${M.sea}" stroke-width="1.4" opacity=".6"/>`;
+  const mountain = (x, y, s = 1) => {
+    const outline = 'M-17 0 L0 -24 L17 0 Z';
+    return `<g transform="translate(${x} ${y}) scale(${s})">${paperShadow(outline, 2.5, 2.5)}
+    <path d="M-17 0 L0 -24 L3 0 Z" fill="#DCCDAA"/><path d="M3 0 L0 -24 L17 0 Z" fill="#B9A47D"/>
+    <path d="M-5.5 -16.2 L0 -24 L1.4 -14 L-2 -12.5 Z" fill="#F4ECDB"/><path d="M1.4 -14 L0 -24 L5.6 -16 L3.6 -13.4 Z" fill="#D9CFBE"/>
+    <path d="${outline}" fill="none" stroke="${M.inkMuted}" stroke-width=".9" stroke-linejoin="round" opacity=".55"/></g>`;
+  };
+  const tree = (x, y, s = 1) => {
+    const outline = 'M0 -19 L8 -2 L-8 -2 Z';
+    return `<g transform="translate(${x} ${y}) scale(${s})">${paperShadow('M-1.3 -2 H1.3 V5 H-1.3 Z ' + outline, 2, 2.2)}
+    <path d="M-1.3 -3 H1.3 V5 H-1.3 Z" fill="#7A6248"/>
+    <path d="M0 -19 L0 -2 L-8 -2 Z" fill="#A3AE84"/><path d="M0 -19 L8 -2 L0 -2 Z" fill="#7F8D60"/>
+    <path d="${outline}" fill="none" stroke="${M.inkMuted}" stroke-width=".8" stroke-linejoin="round" opacity=".45"/></g>`;
+  };
+  // ไร่นา: แถบกระดาษสี่เหลี่ยมด้านขนานซ้อนกัน
+  const field = (x, y) => [0, 1, 2].map(i => {
+    const d = `M${x + i * 3} ${y + i * 9} h30 l4 6 h-30 Z`;
+    return paperShadow(d, 1.5, 1.8, .14) + `<path d="${d}" fill="${['#D8C48E', '#CDBB7E', '#DDCB98'][i]}" stroke="${M.inkMuted}" stroke-width=".6" stroke-opacity=".35"/>`;
+  }).join('');
+  // แม่น้ำ: ริบบิ้นกระดาษฟ้า ขอบตัดสีครีม
+  const river = d => `<path d="${d}" fill="none" stroke="${PAPER.shadow}" stroke-width="8" stroke-linecap="round" opacity=".14" transform="translate(1.5 2)"/>
+    <path d="${d}" fill="none" stroke="${PAPER.cut}" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8FAAB8" stroke-width="4.6" stroke-linecap="round"/>`;
+  // คลื่น: เสี้ยวกระดาษตัดคม
+  const wave = (x, y) => `<path d="M${x} ${y} l7 -7 l7 7 l7 -7 l7 7 l7 -7 l7 7 l-3 3 l-4 -4 l-7 7 l-7 -7 l-7 7 l-7 -7 l-4 4 Z" fill="${PAPER.cut}" opacity=".55"/>`;
   const mountains = [[455, 88, .9], [492, 108, 1.1], [530, 84, .85], [590, 102, .9], [768, 198, 1], [805, 178, 1.2], [905, 196, 1], [916, 226, .8],
     [812, 486, 1], [842, 462, 1.1], [606, 448, .8]];
   const trees = [[118, 152], [138, 170], [104, 262], [124, 280], [246, 318], [264, 336], [230, 338], [596, 742], [616, 758], [578, 762], [160, 612], [178, 632], [146, 636]];
@@ -288,24 +310,99 @@ function terrainSVG() {
   return `
     ${river('M 560 58 C 548 130, 600 170, 556 240 S 470 320, 430 400 S 395 520, 405 600 S 425 760, 425 872')}
     ${river('M 944 430 C 880 450, 820 500, 790 560 S 730 700, 730 760 S 700 850, 690 872')}
-    ${mountains.map(([x, y, s]) => mountain(x, y, s)).join('')}
-    ${trees.map(([x, y]) => tree(x, y, 1)).join('')}
     ${fields.map(([x, y]) => field(x, y)).join('')}
+    ${mountains.slice().sort((a, b) => a[1] - b[1]).map(([x, y, s]) => mountain(x, y, s)).join('')}
+    ${trees.slice().sort((a, b) => a[1] - b[1]).map(([x, y]) => tree(x, y, 1)).join('')}
     ${[[130, 900], [250, 912], [600, 910], [860, 880], [80, 560], [920, 800]].map(([x, y]) => wave(x, y)).join('')}
-    <g transform="translate(880 112)" opacity=".75">
-      <circle r="30" fill="none" stroke="${M.ink}" stroke-width="1.2"/>
-      <circle r="24" fill="none" stroke="${M.ink}" stroke-width=".8" stroke-dasharray="2 3"/>
-      <path d="M0-38 5-5 38 0 5 5 0 38-5 5-38 0-5-5z" fill="${M.inkMuted}"/>
-      <path d="M0-38 5-5 0 0z M38 0 5 5 0 0z M0 38-5 5 0 0z M-38 0-5-5 0 0z" fill="${M.parch}" opacity=".7"/>
-      <path d="M-20-20 0-3 20-20 3 0 20 20 0 3-20 20-3 0z" fill="${M.inkMuted}" opacity=".5"/>
+    <g transform="translate(880 112)">
+      <circle r="31" fill="${PAPER.shadow}" opacity=".18" transform="translate(2.5 3)"/>
+      <circle r="31" fill="#E2D3B0"/><circle r="24" fill="${M.parch}" stroke="${M.inkMuted}" stroke-width=".8" stroke-opacity=".5"/>
+      <path d="M0-38 5-5 0 0z M38 0 5 5 0 0z M0 38-5 5 0 0z M-38 0-5-5 0 0z" fill="${M.inkMuted}"/>
+      <path d="M0-38-5-5 0 0z M38 0 5-5 0 0z M0 38 5 5 0 0z M-38 0-5 5 0 0z" fill="#B9A47D"/>
+      <path d="M-20-20 0-3 20-20 3 0 20 20 0 3-20 20-3 0z" fill="${M.inkMuted}" opacity=".35"/>
       <text y="-44" text-anchor="middle" font-size="14" font-family="Noto Serif Thai" font-weight="700" fill="${M.ink}">น</text>
     </g>
     <g fill="${M.inkMuted}" font-family="Noto Serif Thai">
       <text x="80" y="100" font-size="24" font-weight="800" opacity=".8">อาณาจักรอัสดง</text>
       <text x="81" y="120" font-size="12" font-style="italic" opacity=".7">แผนที่ฉบับโต๊ะบัญชาการหลวง</text>
-      <text x="560" y="930" font-size="15" font-style="italic" fill="${M.sea}">ทะเลอัสดง</text>
+      <text x="560" y="930" font-size="15" font-style="italic" fill="#F3E9D2">ทะเลอัสดง</text>
     </g>
-    <g transform="translate(400 892) scale(1.15)" fill="${M.sea}"><path d="${ICON_PATHS.ship}"/></g>`;
+    <g transform="translate(400 892) scale(1.15)" fill="#F3E9D2"><path d="${ICON_PATHS.ship}"/></g>`;
+}
+
+// ---------- ปราสาทกระดาษตั้ง (Paper Standee) — รูปทรงตามระดับกำแพงจริง 0–3
+// พิกัดฐาน: กึ่งกลางที่ (0,0) ฐานตั้งที่ y=20 · ทุกชิ้นวนตามเข็มนาฬิกาเพื่อให้รวมเป็นเงาชิ้นเดียวได้
+const castleTower = (x0, x1, top, bottom, n, h = 5) => {
+  const w = (x1 - x0) / (2 * n - 1);
+  let d = `M${x0} ${bottom} L${x0} ${top}`;
+  for (let i = 0; i < n; i++) {
+    const xa = x0 + 2 * i * w, xb = xa + w;
+    if (i > 0) d += ` L${xa.toFixed(1)} ${top + h} L${xa.toFixed(1)} ${top}`;
+    d += ` L${xb.toFixed(1)} ${top}`;
+    if (i < n - 1) d += ` L${xb.toFixed(1)} ${top + h}`;
+  }
+  return d + ` L${x1} ${bottom} Z`;
+};
+const castleSpire = (x0, x1, top, bottom, rh) => `M${x0} ${bottom} L${x0} ${top} L${(x0 + x1) / 2} ${top - rh} L${x1} ${top} L${x1} ${bottom} Z`;
+// คืน { back: [d], mid: [d], front: [d], icon: [cx, cy, size], door } ตามระดับกำแพง (null = ไม่รู้เพราะหมอก)
+function castleParts(wall, throne) {
+  if (throne) {
+    const back = [castleSpire(-11, 11, -30, -12, 16)];
+    if (wall >= 2) back.push(castleSpire(-30, -20, -10, 20, 11), castleSpire(20, 30, -10, 20, 11));
+    if (wall >= 3) back.push(castleSpire(-40, -32, 0, 20, 9), castleSpire(32, 40, 0, 20, 9));
+    return {
+      back, mid: [castleTower(-22, 22, -14, 6, 5)],
+      front: [wall >= 1 ? castleTower(-34, 34, 4, 20, 9) : 'M-34 20 L-34 6 L34 6 L34 20 Z'],
+      icon: [0, -4, 16], door: 'M-5 20 V13 A5 5 0 0 1 5 13 V20 Z', foot: 'M-30 20 H30 L34 25 H-34 Z',
+    };
+  }
+  const door = 'M-4 20 V13 A4 4 0 0 1 4 13 V20 Z';
+  switch (wall == null ? 1 : wall) {
+    case 0: return { back: [], mid: [], front: ['M-17 20 L-17 -4 L0 -22 L17 -4 L17 20 Z'], icon: [0, 5, 16], door: null, foot: 'M-13 20 H13 L16 24 H-16 Z' };
+    case 1: return { back: [], mid: [], front: [castleTower(-16, 16, -14, 20, 4)], icon: [0, 0, 19], door, foot: 'M-13 20 H13 L16 24 H-16 Z' };
+    case 2: return { back: [castleSpire(-27, -15, -6, 20, 12), castleSpire(15, 27, -6, 20, 12)], mid: [], front: [castleTower(-15, 15, -18, 20, 4)], icon: [0, -2, 19], door, foot: 'M-22 20 H22 L25 24 H-25 Z' };
+    default: return {
+      back: [castleSpire(-29, -17, -14, 20, 13), castleSpire(17, 29, -14, 20, 13)], mid: [castleTower(-14, 14, -26, 20, 4)],
+      front: [castleTower(-31, 31, 6, 20, 7, 4)], icon: [0, -10, 17], door: 'M-4 20 V14 A4 4 0 0 1 4 14 V20 Z', foot: 'M-28 20 H28 L31 24 H-31 Z',
+    };
+  }
+}
+function castleSVG(rid, v, fill, edge) {
+  const st = REGION[rid], M = THEME.map, throne = !!st.isThrone, fog = v.level === 0;
+  const P = castleParts(v.wall, throne);
+  if (fog && !throne) P.icon = [0, -3, 17]; // ยกตราขึ้นให้พ้นเมฆ
+  const base = fog ? mixHex(fill, '#8A8275', 0.55) : fill;
+  const backFill = mixHex(base, edge, 0.38), midFill = mixHex(base, edge, 0.18);
+  // นครบัลลังก์: ขอบทองอ่อน + เส้นหมึกบางรอบนอก ให้ยังเห็นขอบแม้เจ้าของเป็นสีทอง
+  const cut = throne ? '#F7DE8A' : PAPER.cut;
+  const cutW = throne ? 2.2 : 1.5;
+  const sabotaged = v.level === 2 && v.effWall < v.wall;
+  const all = [...P.back, ...P.mid, ...P.front].join(' ');
+  const piece = (d, f, extra = '') => `<path d="${d}" fill="${f}" stroke="${cut}" stroke-width="${cutW}" stroke-linejoin="round"${extra}/>`;
+  const [ix, iy, isz] = P.icon, sc = isz / 24;
+  return `<g class="c-castle" transform="scale(${throne ? 1.08 : 1.28})">
+    ${paperShadow(all + ' ' + P.foot, 2.4, 2.8)}
+    <path d="${P.foot}" fill="${M.ink}" opacity=".55"/>
+    <path d="${all}" fill="${edge}" transform="translate(1.6 .9)"/>
+    ${throne ? `<path d="${all}" fill="none" stroke="${M.ink}" stroke-width="4.6" stroke-linejoin="round" opacity=".55"/>` : ''}
+    <g class="c-crest">
+      ${P.back.map(d => piece(d, backFill)).join('')}
+      ${P.mid.map(d => piece(d, midFill)).join('')}
+      ${P.front.map((d, i) => piece(d, base, sabotaged && i === P.front.length - 1 ? ` stroke="${M.danger}" stroke-width="2.6" stroke-dasharray="5 3"` : '')).join('')}
+    </g>
+    ${P.door ? `<path d="${P.door}" fill="${edge}" opacity=".85"/>` : ''}
+    <g transform="translate(${ix - isz / 2} ${iy - isz / 2}) scale(${sc.toFixed(3)})" fill="${M.parch}"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[v.owner]] || ICON_PATHS[FACTION_ICON[R(rid).owner]]}"/></g>
+  </g>`;
+}
+// เมฆกระดาษตัดซ้อนสองชั้นขอบคม คลุมเมืองที่อยู่ในหมอก
+const FOG_CLOUD = 'M-46 16 L-40 4 A11 11 0 0 1 -26 -4 A15 15 0 0 1 -2 -12 A13 13 0 0 1 20 -6 A11 11 0 0 1 38 2 L46 16 Z';
+function fogCloudSVG() {
+  return `<g class="c-fog" pointer-events="none" transform="translate(0 23) scale(.92 .8)">
+    ${paperShadow(FOG_CLOUD, 3, 3.5, .2)}
+    <path d="${FOG_CLOUD}" fill="${PAPER.cloudBack}" transform="translate(8 -9) scale(.82)" stroke="${THEME.map.inkMuted}" stroke-opacity=".35" stroke-width="1"/>
+    <path d="${FOG_CLOUD}" fill="${PAPER.cloud}" stroke="${THEME.map.inkMuted}" stroke-opacity=".4" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M-30 10 H-6 M6 6 H28" stroke="${PAPER.cloudBack}" stroke-width="2" stroke-linecap="square"/>
+  </g>`;
 }
 
 // ผลผลิตของเมืองในฤดูนี้ (ใช้แสดงตอนซูมใกล้)
@@ -342,23 +439,9 @@ function cityNodeSVG(rid, target, selected) {
     const tc = target.kind === 'move' ? M.ringMove : target.betrayal ? M.ringBetray : M.ringAttack;
     out += `<circle class="c-tgt" r="${R0 + (st.isThrone ? 30 : 13)}" stroke="${tc}"/>`;
   }
-  // วงแหวนเมือง: เรียบเสมอ + ขอบหยักเมื่อมีป้อม (แดงถ้าถูกบ่อนทำลาย)
-  out += `<circle r="${R0 + 4}" fill="${edge}"/>`;
-  if (v.wall > 0) {
-    const teeth = st.isThrone ? 20 : 14, ro = R0 + 8, ri = R0 + 3.5, step = (Math.PI * 2) / teeth;
-    let d = '';
-    for (let i = 0; i < teeth; i++) {
-      const a = i * step, b = a + step / 2;
-      const pts = [[ri, a], [ro, a], [ro, b], [ri, b]].map(([rad, ang]) => `${(rad * Math.cos(ang)).toFixed(1)} ${(rad * Math.sin(ang)).toFixed(1)}`);
-      d += (i ? ' L' : 'M') + pts.join(' L');
-    }
-    out += `<path class="c-fort" d="${d} Z" fill="${v.level === 2 && v.effWall < v.wall ? M.danger : edge}"/>`;
-  }
-  // ตรา
-  const s = 1.25 * k;
-  out += `<circle class="c-crest" r="${R0}" fill="${fill}" filter="url(#tok)"/>
-    <circle r="${R0 - 4}" fill="none" stroke="${M.parch}" stroke-opacity=".45" stroke-width="1.2"/>
-    <g transform="translate(${-12 * s} ${-12 * s}) scale(${s})" fill="${M.parch}"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[owner]]}"/></g>`;
+  // ปราสาทกระดาษตั้งตามระดับกำแพง (แทนวงแหวน+ตราเดิม) · เมืองในหมอกมีเมฆกระดาษคลุม
+  out += castleSVG(rid, v, fill, edge);
+  if (v.level === 0) out += fogCloudSVG();
   // แจ้งเตือน (เฉพาะเมื่อมีปัญหา)
   const alerts = [];
   if (v.level === 2 && !isNeutral(owner) && r.unrest > 60) alerts.push(['flame', `${r.unrest}%`]);
@@ -450,15 +533,20 @@ function spawnFloatText(x, y, text, color = '#e5b84b', delay = 0) {
   fxLayer.appendChild(el);
 }
 
+// ลูกศรเดินทัพแบบแถบกระดาษตัด: เงา · ขอบครีม · แถบสี + หัวลูกศรตัดคม · รอยปรุเดินทัพ (หยุดนิ่งในโหมดลดการเคลื่อนไหว)
+function marchArrowSVG(from, to, isAttack = false, extraClass = '') {
+  const d = marchArrowD(from, to);
+  return `<g class="march${isAttack ? ' attack' : ''}${extraClass ? ' ' + extraClass : ''}"><path class="ma-shadow" d="${d}" marker-end="url(#head-shadow)" transform="translate(2.5 3)"/>
+    <path class="ma-edge" d="${d}"/><path class="march-arrow${isAttack ? ' attack' : ''}" d="${d}" marker-end="url(#${isAttack ? 'head-red' : 'head-gold'})"/>
+    <path class="ma-stitch" d="${d}"/></g>`;
+}
 // วาดเส้นลูกศรโค้งจากเมือง A ไปเมือง B: drawMarchArrow(fromCity, toCity, true)
 function drawMarchArrow(from, to, isAttack = false, extraClass = '') {
   const fxLayer = document.getElementById('fx-live');
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', marchArrowD(from, to));
-  path.setAttribute('class', `march-arrow ${isAttack ? 'attack' : ''} ${extraClass}`.trim());
-  path.setAttribute('marker-end', `url(#${isAttack ? 'head-red' : 'head-gold'})`);
-  if (fxLayer) fxLayer.appendChild(path);
-  return path; // เก็บไว้เรียก path.remove() เมื่อยกเลิกหรือจบการเคลื่อนทัพ
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = marchArrowSVG(from, to, isAttack, extraClass);
+  if (fxLayer) fxLayer.appendChild(g);
+  return g; // เก็บไว้เรียก .remove() เมื่อยกเลิกหรือจบการเคลื่อนทัพ
 }
 
 const FLOAT_COLOR = { gain: '#9BE3AA', loss: '#F59A8F', gold: '#e5b84b', info: '#FFF8EA' };
@@ -1025,15 +1113,16 @@ const UI = {
           <feColorMatrix type="matrix" values="0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .16  0 0 0 .14 0"/>
         </filter>
         <radialGradient id="vignette" cx="50%" cy="50%" r="68%"><stop offset="60%" stop-color="${M.ink}" stop-opacity="0"/><stop offset="100%" stop-color="${M.ink}" stop-opacity=".32"/></radialGradient>
-        <filter id="tok"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="${M.ink}" flood-opacity=".5"/></filter>
         <radialGradient id="sun-glare" cx="18%" cy="4%" r="60%"><stop offset="0%" stop-color="#FFF1C2" stop-opacity=".55"/><stop offset="45%" stop-color="#FFE29A" stop-opacity=".12"/><stop offset="100%" stop-color="#FFE29A" stop-opacity="0"/></radialGradient>
         <radialGradient id="autumn-vig" cx="50%" cy="50%" r="70%"><stop offset="55%" stop-color="#5A2E12" stop-opacity="0"/><stop offset="100%" stop-color="#5A2E12" stop-opacity=".55"/></radialGradient>
         <radialGradient id="frost" cx="50%" cy="50%" r="72%"><stop offset="68%" stop-color="#EAF3FA" stop-opacity="0"/><stop offset="100%" stop-color="#EAF3FA" stop-opacity=".6"/></radialGradient>
-        <filter id="frost-blur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="6"/></filter>
         <clipPath id="map-clip"><rect x="56" y="56" width="888" height="868"/></clipPath>
+        <clipPath id="land-clip"><path d="${LAND_PATH}" clip-rule="evenodd"/></clipPath>
+        <clipPath id="sea-clip"><path d="${SEA_PATH}"/></clipPath>
         <mask id="land-mask"><rect x="40" y="40" width="920" height="900" fill="#fff"/><path d="${SEA_PATH}" fill="#000"/></mask>
-        <marker id="head-gold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${M.select}"/></marker>
-        <marker id="head-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${M.ringAttack}"/></marker>
+        <marker id="head-gold" viewBox="-1 -1 12 12" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5z" fill="#C9961E" stroke="${PAPER.cut}" stroke-width="1"/><path d="M0 0 10 5 2.5 5z" fill="#E5B84B"/></marker>
+        <marker id="head-red" viewBox="-1 -1 12 12" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5z" fill="#9E1F1F" stroke="${PAPER.cut}" stroke-width="1"/><path d="M0 0 10 5 2.5 5z" fill="#D04A3F"/></marker>
+        <marker id="head-shadow" viewBox="-1 -1 12 12" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5z" fill="${PAPER.shadow}"/></marker>
       </defs>
       <g class="map-ground">
       <g id="layer-parchment">
@@ -1041,8 +1130,17 @@ const UI = {
           <rect x="40" y="40" width="920" height="900" fill="url(#parch)" filter="url(#paper)"/>
           <rect x="40" y="40" width="920" height="900" filter="url(#fibers)"/>
         </g>
-        <path d="${SEA_PATH}" fill="${M.sea}" opacity=".2"/>
-        <path d="${SEA_PATH}" fill="none" stroke="${M.sea}" stroke-width="1.5" opacity=".45" transform="translate(-6 6)"/>
+        <g id="paper-sea">
+          <path d="${SEA_PATH}" fill="#5F7E90" opacity=".62"/>
+          <g clip-path="url(#sea-clip)">
+            <path d="${SEA_PATH}" fill="none" stroke="${PAPER.shadow}" stroke-width="56" opacity="${PAPER.shadowOp}" transform="translate(3 4)"/>
+            <path d="${SEA_PATH}" fill="none" stroke="#9FB6C1" stroke-width="56"/>
+            <path d="${SEA_PATH}" fill="none" stroke="#C3D2D6" stroke-width="22"/>
+            <path d="${LAND_PATH}" fill-rule="evenodd" fill="${PAPER.shadow}" opacity=".3" transform="translate(4 5)"/>
+          </g>
+          <path d="${SEA_PATH}" fill="none" stroke="${M.ink}" stroke-width="1.2" opacity=".55"/>
+          <path d="${SEA_PATH}" fill="none" stroke="${PAPER.cut}" stroke-width="1.6" transform="translate(-1 -1)" clip-path="url(#land-clip)"/>
+        </g>
         <rect x="40" y="40" width="920" height="900" fill="url(#vignette)"/>
         <rect x="47" y="47" width="906" height="886" fill="none" stroke="${M.gold}" stroke-width="3"/>
         <rect x="56" y="56" width="888" height="868" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".45"/>
@@ -1117,7 +1215,8 @@ const UI = {
       const owner = R(rid).owner;
       const d = TERRITORY_PATHS[rid];
       const dashed = owner === 'neutral_lord' ? ' stroke-dasharray="7 6"' : '';
-      return `<path class="territory${view(rid).level === 0 ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fcolor(owner)}" fill-opacity=".38" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
+      const fog = view(rid).level === 0;
+      return `<path class="territory${fog ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fog ? mixHex(fcolor(owner), '#5E574C', 0.45) : fcolor(owner)}" fill-opacity=".38" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
     }).join('');
     g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
   },
@@ -1173,7 +1272,7 @@ const UI = {
   // ---------- 6) เอฟเฟกต์ถาวร: ควันไฟในเมืองที่ใกล้เกิดกบฏ
   renderPersistentFx() {
     const f = UI.form;
-    const plan = f ? `<path class="march-arrow ${f.type === 'attack' ? 'attack' : ''}" d="${marchArrowD(REGION[f.from], REGION[f.to])}" marker-end="url(#${f.type === 'attack' ? 'head-red' : 'head-gold'})"/>` : '';
+    const plan = f ? marchArrowSVG(REGION[f.from], REGION[f.to], f.type === 'attack') : '';
     $('#fx-persist').innerHTML = plan + REGION_IDS.filter(rid => !isNeutral(R(rid).owner) && R(rid).unrest > 75).map(rid => {
       const st = REGION[rid];
       return `<g transform="translate(${st.x + 18} ${st.y - 40})">${[0, 1, 2].map(i => `<circle class="fx-smoke" cx="${i * 5 - 5}" cy="0" r="${6 + i * 2}" style="animation-delay:${i * 0.9}s"/>`).join('')}</g>`;
@@ -1197,10 +1296,14 @@ const UI = {
       const dur = between(cfg.dur), size = between(cfg.size), dx = between(cfg.drift);
       const color = cfg.colors[Math.floor(rnd() * cfg.colors.length)];
       let shape;
-      if (cfg.shape === 'leaf') shape = `<path d="M0 ${-size} C ${size} ${-size * 0.6}, ${size} ${size * 0.6}, 0 ${size} C ${-size} ${size * 0.6}, ${-size} ${-size * 0.6}, 0 ${-size} Z M0 ${-size} V ${size}" fill="${color}" stroke="#8E4A20" stroke-width=".6"/>`;
-      else if (cfg.shape === 'petal') shape = `<ellipse rx="${size}" ry="${(size * 0.6).toFixed(1)}" fill="${color}" opacity=".9"/>`;
+      const z = n => n.toFixed(1);
+      // ใบไม้: ข้าวหลามตัดพับครึ่ง สองซีกสว่าง/เข้ม
+      if (cfg.shape === 'leaf') shape = `<path d="M0 ${z(-size)} L${z(size * 0.6)} 0 L0 ${z(size)} Z" fill="${color}"/><path d="M0 ${z(-size)} L${z(-size * 0.6)} 0 L0 ${z(size)} Z" fill="${mixHex(color, '#5A2E12', 0.3)}"/>`;
+      // กลีบดอกไม้: ว่าวกระดาษเล็ก
+      else if (cfg.shape === 'petal') shape = `<path d="M0 ${z(-size)} L${z(size * 0.55)} ${z(-size * 0.1)} L0 ${z(size * 0.7)} L${z(-size * 0.55)} ${z(-size * 0.1)} Z" fill="${color}" opacity=".95"/>`;
       else if (glint) shape = `<path d="M0 ${-size} L${size * 0.22} ${-size * 0.22} L${size} 0 L${size * 0.22} ${size * 0.22} L0 ${size} L${-size * 0.22} ${size * 0.22} L${-size} 0 L${-size * 0.22} ${-size * 0.22} Z" fill="${color}"/>`;
-      else shape = `<circle r="${size.toFixed(1)}" fill="${color}" opacity=".9"/>`;
+      // หิมะ: หกเหลี่ยมกระดาษตัด
+      else shape = `<path d="${[0, 1, 2, 3, 4, 5].map(i => `${i ? 'L' : 'M'}${z(size * Math.cos(i * Math.PI / 3))} ${z(size * Math.sin(i * Math.PI / 3))}`).join(' ')} Z" fill="${color}" stroke="#C9D6E0" stroke-width=".5" opacity=".95"/>`;
       return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g class="fx-particle p-${cfg.anim}" style="--dx:${dx.toFixed(0)}px;--dur:${dur.toFixed(1)}s;--delay:-${(rnd() * dur).toFixed(1)}s">${shape}</g></g>`;
     }).join('');
     let decor = '';
@@ -1209,7 +1312,8 @@ const UI = {
     if (sid === 'winter') {
       const flake = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#FFFFFF" opacity="${o}"><path d="${ICON_PATHS.winter}" transform="translate(-12 -12)"/></g>`;
       decor = `<rect x="40" y="40" width="920" height="900" fill="url(#frost)"/>
-        <rect x="50" y="50" width="900" height="880" fill="none" stroke="#FFFFFF" stroke-width="10" opacity=".22" filter="url(#frost-blur)"/>
+        <rect x="52" y="52" width="896" height="876" fill="none" stroke="#FFFFFF" stroke-width="12" opacity=".28"/>
+        <rect x="62" y="62" width="876" height="856" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="14 6 4 6" opacity=".35"/>
         ${flake(78, 160, 1.3, .35)}${flake(925, 300, 1, .3)}${flake(70, 820, 1.5, .3)}${flake(930, 900, 1.2, .35)}${flake(520, 70, .9, .25)}`;
     }
     $('#layer-season').innerHTML = `<rect class="season-tint" x="40" y="40" width="920" height="900"/>${decor}${parts}`;
