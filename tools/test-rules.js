@@ -229,14 +229,27 @@ test('ล้อมตัดเสบียง vs ซุ่มตีสวน (�
   assert.ok(!rep.raid && !rep.win);
   assert.strictEqual(A.F('silathan').food, 120);
 });
-test('ล้อมตัดเสบียง vs ซุ่มตีสวน: ไม่ใช่แพ้ทางตายตัว ทัพล้อมใหญ่พอยังเผาเสบียงได้', () => {
+test('ล้อมตัดเสบียง vs ซุ่มตีสวน: ทัพล้อมใหญ่เผาได้บ้าง แต่ซุ่มโฉบค่ายแตกได้ครึ่งหนึ่งเสมอ (raidCap 0.5)', () => {
+  const run = roll => {
+    const A = fresh();
+    A.R('R12').owner = 'silathan'; A.R('R12').troops = 220; A.R('R12').wall = 1;
+    A.R('R12').defenseStance = 'ambush';
+    A.R('R03').troops = 1600; A.Rng.random = () => roll;
+    return { A, rep: A.Cmd.attack('asawar', 'R03', 'R12', 1500, 'siege').report };
+  };
+  const lucky = run(0.3);
+  assert.ok(lucky.rep.raid && !lucky.rep.captured, 'ทอยต่ำกว่า 0.5: เผาสำเร็จ');
+  assert.strictEqual(lucky.A.F('silathan').food, 120 - 45);
+  const unlucky = run(0.7);
+  assert.ok(!unlucky.rep.raid, 'ทอยสูงกว่า 0.5: ถูกโฉบค่ายแตก ทั้งที่ทัพใหญ่กว่า 6 เท่า');
+  assert.strictEqual(unlucky.A.F('silathan').food, 120);
+});
+test('ล้อมตัดเสบียง vs ปักหลัก: ไม่มีเพดาน ทัพใหญ่เผาได้ทุกครั้ง', () => {
   const A = fresh();
   A.R('R12').owner = 'silathan'; A.R('R12').troops = 220; A.R('R12').wall = 1;
-  A.R('R12').defenseStance = 'ambush';
-  A.R('R03').troops = 700; A.Rng.random = () => 0.5;
-  const rep = A.Cmd.attack('asawar', 'R03', 'R12', 450, 'siege').report;
-  assert.ok(rep.raid && !rep.captured);
-  assert.strictEqual(A.F('silathan').food, 120 - 45);
+  A.R('R03').troops = 1600; A.Rng.random = () => 0.99;
+  const rep = A.Cmd.attack('asawar', 'R03', 'R12', 1500, 'siege').report;
+  assert.ok(rep.raid);
 });
 test('วงจรแพ้ทาง: ตีโอบแรงขึ้นเมื่อเจอซุ่ม และอ่อนลงเมื่อเจอปักหลัก', () => {
   const A = fresh();
