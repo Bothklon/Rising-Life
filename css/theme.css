@@ -1,0 +1,155 @@
+/* ธีมแผนที่ ฤดูกาล และแอนิเมชัน — Imperial War Table
+   ตัวแปรชุดนี้ตามพิมพ์เขียวงานภาพ ข้อ 5 ส่วนที่ 1 (ปรับชื่อคลาสให้ตรงกับ js/ui.js) */
+:root {
+  /* พื้นผิวและกรอบ UI */
+  --bg-table: #1c1814;
+  --parchment-light: #e8d8b5;
+  --parchment-dark: #cbb489;
+  --ink-map: #2e241b;
+  --ui-panel: rgba(34, 28, 22, 0.94);
+  --ui-border: #9e824c;
+  --ui-text: #f3ead8;
+
+  /* สี 5 ตระกูล + นครบัลลังก์ + อิสระ (ตรงกับ THEME.fill ใน js/ui.js) */
+  --house-plerng: #b8332a;   /* เพลิงสุริยา */
+  --house-asawar: #2a629a;   /* อัศวาร */
+  --house-morakot: #237a57;  /* มรกต */
+  --house-kanwari: #4a3578;  /* กาฬวารี */
+  --house-silathan: #a86428; /* ศิลาธาร */
+  --house-throne: #d4a017;   /* นครบัลลังก์ */
+  --house-neutral: #847b6e;  /* เจ้าเมืองอิสระ */
+
+  /* บรรยากาศฤดูกาล (ค่าเริ่มต้น: ใบไม้ผลิ) — สลับด้วย data-season บน <body> */
+  --season-tint: rgba(110, 165, 95, 0.08);
+  --map-filter: saturate(1.02);
+  --season-vignette: 0;
+}
+body[data-season="summer"] {
+  --season-tint: rgba(245, 195, 85, 0.11);
+  --map-filter: saturate(1.08) contrast(1.03);
+}
+body[data-season="autumn"] {
+  --season-tint: rgba(195, 110, 45, 0.13);
+  --map-filter: sepia(0.18) saturate(1.05);
+  --season-vignette: .55;
+}
+body[data-season="winter"] {
+  --season-tint: rgba(120, 165, 215, 0.18);
+  --map-filter: saturate(0.72) brightness(0.96);
+}
+
+/* โทนฤดูกาลใช้กับพื้นแผนที่ (เลเยอร์ 1–4) เท่านั้น เพื่อให้สีตราตระกูลบนหมุดเมืองยังแยกได้ชัดทุกฤดู */
+#map .map-ground { filter: var(--map-filter); transition: filter 0.8s ease; }
+#map .season-tint { fill: var(--season-tint); transition: fill .8s ease; }
+#map .season-vignette { opacity: var(--season-vignette); transition: opacity .8s ease; }
+
+/* ---------- เลเยอร์แผนที่ ---------- */
+.territory { cursor: pointer; transition: fill 0.6s ease, fill-opacity 0.25s ease; }
+.territory:hover { fill-opacity: 0.56; }
+.route { fill: none; stroke-linecap: round; }
+.route-land { stroke: #2E241B; stroke-width: 2.5; stroke-dasharray: 2 7; opacity: .75; }
+.route-sea { stroke: #4A6B82; stroke-width: 3; stroke-dasharray: 10 8; opacity: .85; }
+.route.hl-move { stroke: #B8860B; stroke-width: 5.5; stroke-dasharray: none; opacity: 1; filter: drop-shadow(0 0 3px rgba(229, 184, 75, .9)); }
+.route.hl-attack { stroke: #9E1F1F; stroke-width: 5.5; stroke-dasharray: 12 6; opacity: 1; animation: dash-march 1.2s linear infinite; filter: drop-shadow(0 0 2px rgba(224, 82, 82, .7)); }
+.city { cursor: pointer; outline: none; }
+.city:focus-visible .c-crest { stroke: #E5B84B; stroke-width: 4; }
+.city:hover .c-crest { filter: brightness(1.12) drop-shadow(0 3px 3px rgba(46, 36, 27, .5)); }
+.city text { pointer-events: none; text-anchor: middle; }
+.city .c-troops { font: 700 15px var(--sans); fill: #FFF8EA; font-variant-numeric: tabular-nums; }
+.city .c-name { font: 700 16px var(--serif); fill: #2E241B; paint-order: stroke; stroke: #E8D8B5; stroke-width: 5px; stroke-linejoin: round; transition: transform .2s; }
+.city .city-yield { font: 700 12px var(--sans); paint-order: stroke; stroke: #E8D8B5; stroke-width: 4px; font-variant-numeric: tabular-nums; }
+.city .c-fortd { font: 700 11px var(--sans); fill: #2E241B; paint-order: stroke; stroke: #E8D8B5; stroke-width: 4px; }
+.city .c-alert-t { font: 700 11px var(--sans); fill: #FFF8EA; }
+.city .c-sel { fill: none; stroke: #7A5600; stroke-width: 4.5; }
+.city .c-tgt { fill: none; stroke-width: 4; stroke-dasharray: 8 6; animation: dash-march 1.2s linear infinite; }
+
+/* Semantic Zoom: ซ่อน/แสดงข้อมูลตามระดับซูม (คลาสบน <svg id="map"> สลับโดย MapView) */
+#map.zoom-far .troop-pill, #map.zoom-far .c-alert, #map.zoom-far .c-fort,
+#map.zoom-far .city-yield, #map.zoom-far .c-fortd { display: none; }
+#map.zoom-far .c-name { font-size: 24px; transform: translateY(-24px); }
+#map.zoom-mid .city-yield, #map.zoom-mid .c-fortd { display: none; }
+
+/* ---------- แอนิเมชันบนแผนที่ ---------- */
+/* ลูกศรเดินทัพ */
+.march-arrow {
+  fill: none;
+  stroke: #e5b84b;
+  stroke-width: 4;
+  stroke-dasharray: 10 6;
+  stroke-linecap: round;
+  animation: dash-march 0.8s linear infinite;
+  filter: drop-shadow(0 1px 1px rgba(28, 24, 20, .6));
+}
+.march-arrow.attack { stroke: #e05252; }
+.march-arrow.preview { opacity: .75; }
+@keyframes dash-march { to { stroke-dashoffset: -32; } }
+
+/* เมืองสั่นตอนปะทะ */
+.city-shake { animation: shake 0.35s ease-in-out 2; transform-box: fill-box; transform-origin: center; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(4px, -2px); }
+  75% { transform: translate(-3px, -1px); }
+}
+
+/* ตัวเลขลอยขึ้น */
+.float-num {
+  font: 800 17px var(--sans);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #1c1814;
+  stroke-width: 3.5px;
+  pointer-events: none;
+  opacity: 0;
+  animation: float-up 1.4s ease-out forwards;
+}
+@keyframes float-up {
+  0% { opacity: 0; transform: translateY(4px) scale(0.9); }
+  20% { opacity: 1; transform: translateY(-6px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-30px) scale(1); }
+}
+
+/* ดาบไขว้ตอนปะทะ */
+.fx-clash { opacity: 0; transform-box: fill-box; transform-origin: center; animation: clash 1.4s ease-out forwards; }
+@keyframes clash { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.25); } 35% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+
+/* ควันไฟกบฏ */
+.fx-smoke { fill: #5A4A38; opacity: 0; transform-box: fill-box; transform-origin: center; animation: smoke 2.7s ease-out infinite; }
+.fx-smoke.once { animation-iteration-count: 1; fill: #3A3027; }
+@keyframes smoke { 0% { opacity: 0; transform: translateY(0) scale(.6); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(-34px) scale(1.6); } }
+
+/* ---------- อนุภาคฤดูกาล ---------- */
+.fx-particle { animation-duration: var(--dur); animation-delay: var(--delay); animation-iteration-count: infinite; animation-timing-function: linear; }
+.p-petal { animation-name: petal; }
+.p-leaf { animation-name: leaf; }
+.p-snow { animation-name: snow; }
+.p-glint { animation-name: glint; animation-timing-function: ease-in-out; }
+/* กลีบดอกไม้ลอยช้า ๆ */
+@keyframes petal { from { transform: translate(0, -40px) rotate(0deg); } 50% { transform: translate(calc(var(--dx) * .6), 450px) rotate(160deg); } to { transform: translate(var(--dx), 940px) rotate(320deg); } }
+/* ใบไม้สีทองร่วงเฉียง ๆ */
+@keyframes leaf { from { transform: translate(0, -40px) rotate(0deg); } to { transform: translate(var(--dx), 940px) rotate(540deg); } }
+/* เกล็ดหิมะตกช้า ๆ */
+@keyframes snow { from { transform: translate(0, -40px); } to { transform: translate(var(--dx), 940px); } }
+/* ประกายแดดกะพริบ */
+@keyframes glint { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .9; transform: scale(1); } }
+.p-glint { transform-box: fill-box; transform-origin: center; }
+
+/* ผู้เล่นที่ตั้งค่าลดการเคลื่อนไหว (หรือปิดในเมนูตั้งค่า) */
+@media (prefers-reduced-motion: reduce) {
+  #layer-season .fx-particle { display: none; }
+  .fx-smoke, .route.hl-attack, .city .c-tgt, .march-arrow, .city-shake { animation: none; }
+  .fx-smoke { opacity: .4; }
+  .float-num, .fx-clash { animation-duration: .01s; animation-delay: 0s !important; }
+}
+body.calm #layer-season .fx-particle { display: none; }
+body.calm .fx-smoke, body.calm .route.hl-attack, body.calm .city .c-tgt, body.calm .march-arrow, body.calm .city-shake { animation: none; }
+body.calm .fx-smoke { opacity: .4; }
+body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-delay: 0s !important; }
+
+/* ---------- หมอกสงคราม 3 ระดับ ---------- */
+.territory.fog { filter: brightness(0.75) saturate(0.6); }
+.city .c-eye-t { font: 700 11px var(--sans); fill: #FFF8EA; text-anchor: start; }
+.city .intel-0 .c-troops { fill: #E6DCC8; }
+#map.zoom-far .c-eye { display: none; }
+#map.zoom-far .c-iso { display: none; }

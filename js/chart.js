@@ -3,13 +3,14 @@
 
 /* global DATA, FACTION, MAIN_IDS, shortName */
 
-// สีเส้นสำหรับพื้นหลังมืด (สีตระกูลจริงเข้มเกินจะอ่านบนพื้นมืด) + เส้นประเป็นตัวช่วยแยกเส้นสำหรับผู้มองสีบกพร่อง
+// สีเส้นบนพื้นการ์ดมืด: ใช้เฉดสว่างของสีตระกูลชุด Imperial War Table (สีจริงเข้มเกินจะอ่านบนพื้นมืด)
+// แยกด้วยความสว่าง + เส้นประ + ป้ายท้ายเส้น เพื่อให้ผู้มองสีบกพร่องยังแยกได้ (ตรวจด้วย validate_palette แล้ว)
 const CHART_STYLE = {
-  asawar: { color: '#E25A48', dash: '' },
-  silathan: { color: '#B0B8C0', dash: '7 4' },
-  kalawari: { color: '#4A8AD8', dash: '' },
-  morakot: { color: '#2FA88A', dash: '2 3' },
-  ploengsuriya: { color: '#D4A72A', dash: '' },
+  ploengsuriya: { color: '#E0503F', dash: '' },
+  asawar: { color: '#3B82D0', dash: '' },
+  morakot: { color: '#3FA877', dash: '2 3' },
+  kalawari: { color: '#D4A8F2', dash: '' },
+  silathan: { color: '#E3B566', dash: '7 4' },
 };
 
 function turnLabel(turn) {
@@ -31,7 +32,7 @@ function powerChartHTML(history, player) {
 
   let grid = '';
   for (let v = 0; v <= top; v += step) {
-    grid += `<line x1="${m.l}" x2="${m.l + iw}" y1="${y(v)}" y2="${y(v)}" stroke="#4a3c30" stroke-width="1"/>`
+    grid += `<line x1="${m.l}" x2="${m.l + iw}" y1="${y(v)}" y2="${y(v)}" stroke="#4A3E2F" stroke-width="1"/>`
       + `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#B8A994">${v}</text>`;
   }
   // ป้ายแกน x: จุดเริ่มเกม และจุดสิ้นปีแต่ละปี (สิ้นเหมันต์)
@@ -50,7 +51,7 @@ function powerChartHTML(history, player) {
     const w = id === player ? 3 : 2;
     lines += `<polyline points="${pts}" fill="none" stroke="${st.color}" stroke-width="${w}" stroke-dasharray="${st.dash}" stroke-linejoin="round" stroke-linecap="round"/>`;
     const last = history[n - 1].scores[id];
-    lines += `<circle cx="${x(n - 1)}" cy="${y(last)}" r="4" fill="${st.color}" stroke="#251F1B" stroke-width="2"/>`;
+    lines += `<circle cx="${x(n - 1)}" cy="${y(last)}" r="4" fill="${st.color}" stroke="#26201A" stroke-width="2"/>`;
     ends.push({ id, y: y(last), v: last });
   });
   // ป้ายท้ายเส้น: ดันไม่ให้ซ้อนกัน
@@ -70,7 +71,7 @@ function powerChartHTML(history, player) {
     <div class="chart-wrap" data-chart='${JSON.stringify({ n, W, l: m.l, iw })}'>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟคะแนนอำนาจของแต่ละตระกูล">
         ${grid}${lines}${labels}
-        <line class="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="#D9B46A" stroke-width="1" opacity="0"/>
+        <line class="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="#E5B84B" stroke-width="1" opacity="0"/>
         <rect class="hit" x="${m.l - 10}" y="${m.t}" width="${iw + 20}" height="${ih}" fill="transparent"/>
       </svg>
     </div>

@@ -224,7 +224,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "โจมตี +15%",
    "ai": {
@@ -233,7 +234,20 @@ const DATA = {
     "defense": 0.3,
     "diplomacy": 0.4,
     "intrigue": 0.15,
-    "betrayal": 0.15
+    "betrayal": 0.15,
+    "tactics": {
+     "attack": {
+      "assault": 0.35,
+      "flank": 0.5,
+      "siege": 0.15
+     },
+     "defense": {
+      "hold": 0.5,
+      "ambush": 0.4,
+      "scorched": 0.1
+     },
+     "note": "สมดุล ชอบอ่านจำนวนทหารก่อนเลือก"
+    }
    }
   },
   {
@@ -256,7 +270,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "ป้องกัน +25%, เสริมกำแพงถูกกว่า 25%",
    "ai": {
@@ -265,7 +280,20 @@ const DATA = {
     "defense": 0.9,
     "diplomacy": 0.55,
     "intrigue": 0.2,
-    "betrayal": 0.1
+    "betrayal": 0.1,
+    "tactics": {
+     "attack": {
+      "assault": 0.25,
+      "flank": 0.3,
+      "siege": 0.45
+     },
+     "defense": {
+      "hold": 0.75,
+      "ambush": 0.25,
+      "scorched": 0
+     },
+     "note": "เน้นป้อมหนา ถ้าป้อมพังค่อยสลับซุ่มสวน"
+    }
    }
   },
   {
@@ -288,16 +316,30 @@ const DATA = {
     "plunderBonusFood": 25,
     "freeSeaCrossing": true,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 1
    },
-   "traitSummary": "ชนะศึกปล้นทอง x2 และเสบียง +25, ข้ามทะเลฟรี",
+   "traitSummary": "ชนะศึกปล้นทอง x2 และเสบียง +25, ข้ามทะเลฟรี, สอดแนมนานขึ้น 1 ฤดู",
    "ai": {
     "personality": "โจรสลัดฉวยโอกาส",
     "aggression": 0.8,
     "defense": 0.25,
     "diplomacy": 0.3,
     "intrigue": 0.45,
-    "betrayal": 0.65
+    "betrayal": 0.65,
+    "tactics": {
+     "attack": {
+      "assault": 0.25,
+      "flank": 0.25,
+      "siege": 0.5
+     },
+     "defense": {
+      "hold": 0.15,
+      "ambush": 0.6,
+      "scorched": 0.25
+     },
+     "note": "ก่อนเข้าหน้าหนาวจะเน้นล้อมตัดเสบียงหนักมาก"
+    }
    }
   },
   {
@@ -320,7 +362,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "รายได้ทอง +30% (เกณฑ์ทหารแพงขึ้น 10%)",
    "ai": {
@@ -329,7 +372,20 @@ const DATA = {
     "defense": 0.55,
     "diplomacy": 0.85,
     "intrigue": 0.7,
-    "betrayal": 0.6
+    "betrayal": 0.6,
+    "tactics": {
+     "attack": {
+      "assault": 0.15,
+      "flank": 0.5,
+      "siege": 0.35
+     },
+     "defense": {
+      "hold": 0.55,
+      "ambush": 0.15,
+      "scorched": 0.3
+     },
+     "note": "หวงทหาร ถ้าทหารน้อยกว่าครึ่งของศัตรูมักชิงเผาเมืองถอย"
+    }
    }
   },
   {
@@ -344,7 +400,7 @@ const DATA = {
    "isPlayable": true,
    "bonuses": {
     "attackMultBonus": 0,
-    "defenseMultBonus": 0,
+    "defenseMultBonus": 0.1,
     "wallCostMult": 1,
     "goldIncomeMult": 1,
     "recruitGoldMult": 1,
@@ -352,16 +408,30 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0.2,
-    "espionageCostMult": 0.8
+    "espionageCostMult": 0.8,
+    "scoutExtraTurns": 0
    },
-   "traitSummary": "แผนลับสำเร็จ +20% และค่าใช้จ่ายแผนลับลด 20%",
+   "traitSummary": "แผนลับสำเร็จ +20% ค่าใช้จ่ายแผนลับลด 20% และป้องกัน +10% (สาวกยอมสู้ตาย)",
    "ai": {
     "personality": "เงาแห่งแผนลับ",
     "aggression": 0.5,
-    "defense": 0.45,
+    "defense": 0.7,
     "diplomacy": 0.35,
     "intrigue": 0.95,
-    "betrayal": 0.75
+    "betrayal": 0.75,
+    "tactics": {
+     "attack": {
+      "assault": 0.6,
+      "flank": 0.2,
+      "siege": 0.2
+     },
+     "defense": {
+      "hold": 0.5,
+      "ambush": 0.5,
+      "scorched": 0
+     },
+     "note": "ไม่ชอบเผาเมืองถอย ยอมสู้ตาย"
+    }
    }
   }
  ],
@@ -418,7 +488,7 @@ const DATA = {
    "isCapital": true,
    "baseGold": 55,
    "baseFood": 50,
-   "initialTroops": 550,
+   "initialTroops": 380,
    "wallLevel": 2,
    "x": 500,
    "y": 500,
@@ -594,7 +664,7 @@ const DATA = {
    "baseGold": 35,
    "baseFood": 25,
    "initialTroops": 210,
-   "wallLevel": 1,
+   "wallLevel": 2,
    "x": 140,
    "y": 380,
    "neighbors": [
@@ -758,7 +828,8 @@ const DATA = {
        "type": "influence",
        "amount": 5
       }
-     ]
+     ],
+     "reputation": 5
     },
     {
      "id": "B",
@@ -782,7 +853,8 @@ const DATA = {
        "type": "allRelations",
        "amount": -5
       }
-     ]
+     ],
+     "reputation": -10
     }
    ]
   },
@@ -919,7 +991,8 @@ const DATA = {
        "factionId": "ploengsuriya",
        "amount": -15
       }
-     ]
+     ],
+     "reputation": -10
     },
     {
      "id": "B",
@@ -942,7 +1015,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": -15
       }
-     ]
+     ],
+     "reputation": 10
     }
    ]
   },
@@ -991,7 +1065,8 @@ const DATA = {
        "turns": 1,
        "amount": 0.1
       }
-     ]
+     ],
+     "reputation": -8
     }
    ]
   },
@@ -1085,7 +1160,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": 18
       }
-     ]
+     ],
+     "reputation": -5
     }
    ]
   },
@@ -1118,7 +1194,8 @@ const DATA = {
        "type": "influence",
        "amount": 8
       }
-     ]
+     ],
+     "reputation": 12
     },
     {
      "id": "B",
@@ -1130,7 +1207,8 @@ const DATA = {
        "type": "allRegionsUnrest",
        "amount": 22
       }
-     ]
+     ],
+     "reputation": -8
     }
    ]
   },
@@ -1166,7 +1244,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": 3
       }
-     ]
+     ],
+     "reputation": 10
     },
     {
      "id": "B",
@@ -1183,7 +1262,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": 5
       }
-     ]
+     ],
+     "reputation": -5
     }
    ]
   },
@@ -1214,7 +1294,8 @@ const DATA = {
        "type": "goldIncomePenaltyThisTurn",
        "percent": 0.2
       }
-     ]
+     ],
+     "reputation": 10
     },
     {
      "id": "B",
@@ -1230,7 +1311,8 @@ const DATA = {
        "type": "allRegionsUnrest",
        "amount": 15
       }
-     ]
+     ],
+     "reputation": -5
     }
    ]
   },
@@ -1264,7 +1346,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": -5
       }
-     ]
+     ],
+     "reputation": 5
     },
     {
      "id": "B",
@@ -1354,7 +1437,8 @@ const DATA = {
        "target": "selectedRegion",
        "amount": -30
       }
-     ]
+     ],
+     "reputation": 10
     },
     {
      "id": "B",
@@ -1386,7 +1470,8 @@ const DATA = {
         }
        ]
       }
-     ]
+     ],
+     "reputation": -8
     }
    ]
   },
@@ -1431,5 +1516,252 @@ const DATA = {
     }
    ]
   }
- ]
+ ],
+ "combatTactics": {
+  "attack": {
+   "assault": {
+    "name": "โหมตีแตกหัก",
+    "atkMult": 1.15,
+    "atkLossMult": 1.3,
+    "defLossMult": 1,
+    "winterExtraLoss": 0.15
+   },
+   "flank": {
+    "name": "ตีโอบคุมเชิง",
+    "atkMult": 1,
+    "atkLossMult": 0.85,
+    "defLossMult": 1
+   },
+   "siege": {
+    "name": "ล้อมตัดเสบียง",
+    "atkMult": 0.7,
+    "atkLossMult": 0.45,
+    "defLossMult": 0.45,
+    "noCapture": true,
+    "foodBurn": 45,
+    "unrestAdd": 15,
+    "fortBreakTurns": 1
+   }
+  },
+  "defense": {
+   "hold": {
+    "name": "ปักหลักหลังกำแพง",
+    "fortMult": 1.2,
+    "defLossMult": 0.85
+   },
+   "ambush": {
+    "name": "ซุ่มตีสวนกลับ",
+    "fortMult": 0.4,
+    "defLossMult": 1
+   },
+   "scorched": {
+    "name": "ทิ้งเมืองเผาเสบียง",
+    "retreatRate": 0.65,
+    "influenceCost": 5,
+    "scorchedTurns": 2,
+    "assaultTrapLoss": 0.15,
+    "scorchedUpkeepMult": 1.5
+   }
+  },
+  "matchups": {
+   "assault_hold": {
+    "tag": "neutral",
+    "atkMod": 0,
+    "atkLossMod": 0,
+    "defLossMod": 0
+   },
+   "assault_ambush": {
+    "tag": "def_win",
+    "atkMod": -0.3,
+    "atkLossMod": 0.35,
+    "defLossMod": -0.1
+   },
+   "flank_hold": {
+    "tag": "def_win",
+    "atkMod": -0.1,
+    "atkLossMod": 0,
+    "defLossMod": -0.15
+   },
+   "flank_ambush": {
+    "tag": "atk_win",
+    "atkMod": 0.25,
+    "atkLossMod": -0.15,
+    "defLossMod": 0.25
+   },
+   "siege_hold": {
+    "tag": "atk_win",
+    "atkMod": 0,
+    "atkLossMod": -0.1,
+    "defLossMod": 0,
+    "raidSuccess": true
+   },
+   "siege_ambush": {
+    "tag": "def_win",
+    "atkMod": -0.3,
+    "atkLossMod": 0.45,
+    "defLossMod": -0.2,
+    "raidSuccess": false
+   },
+   "assault_scorched": {
+    "tag": "def_win",
+    "trap": true
+   },
+   "flank_scorched": {
+    "tag": "neutral"
+   },
+   "siege_scorched": {
+    "tag": "atk_win"
+   }
+  },
+  "difficulty": {
+   "easy": {
+    "aiBlunderChance": 0.35,
+    "playerGraceSeasons": 4,
+    "allowScorched": false
+   },
+   "normal": {
+    "aiBlunderChance": 0.1,
+    "playerGraceSeasons": 0,
+    "allowScorched": true
+   },
+   "hard": {
+    "aiBlunderChance": 0,
+    "playerGraceSeasons": 0,
+    "allowScorched": true,
+    "counterPlayerMemory": true
+   }
+  }
+ },
+ "fogOfWar": {
+  "enabled": true,
+  "scoutAction": {
+   "name": "ส่งสายลับสอดแนม",
+   "apCost": 1,
+   "goldCost": 30,
+   "successRate": 0.9,
+   "revealTurns": 3,
+   "revealNeighborsAsScouted": true,
+   "failDetectChance": 0.3,
+   "failRelationPenalty": -10
+  },
+  "battleRevealTurns": 2,
+  "troopBands": [
+   {
+    "max": 79,
+    "label": "น้อย",
+    "aiEstimate": 50
+   },
+   {
+    "max": 159,
+    "label": "กลาง",
+    "aiEstimate": 120
+   },
+   {
+    "max": 299,
+    "label": "ใหญ่",
+    "aiEstimate": 210
+   },
+   {
+    "max": 9999,
+    "label": "มหึมา",
+    "aiEstimate": 350
+   }
+  ],
+  "fogTroopEstimate": 100
+ },
+ "advancedSystems": {
+  "supplyLines": {
+   "enabled": true,
+   "isolatedYieldMult": 0.5,
+   "isolatedUnrestPerSeason": -10,
+   "isolatedWinterAttrition": 0.15
+  },
+  "reputation": {
+   "min": -100,
+   "max": 100,
+   "honorThreshold": 40,
+   "dreadThreshold": -40,
+   "honor": {
+    "diplomacyBonus": 0.2,
+    "unrestRecovery": 5,
+    "coalitionReduction": 0.25
+   },
+   "dread": {
+    "enemyCasualtyBonus": 0.15,
+    "goldBonus": 0.15,
+    "diplomacyPenalty": -0.3,
+    "rebelRiskBonus": 0.1,
+    "rebelRiskUnrest": 50
+   },
+   "changes": {
+    "allianceKeptYear": 10,
+    "marriage": 5,
+    "tributeToAlly": 5,
+    "destructivePlot": -5,
+    "assassination": -10,
+    "scorchedEarth": -15,
+    "betrayal": -30
+   }
+  },
+  "royalDecrees": {
+   "cooldownSeasons": 4,
+   "apCost": 1,
+   "list": {
+    "imperialTax": {
+     "name": "โองการเก็บส่วยแผ่นดิน",
+     "goldGain": 150,
+     "relationAll": -15
+    },
+    "royalLevy": {
+     "name": "โองการระดมพลหลวง",
+     "troopsGain": 80,
+     "foodCost": 60
+    },
+    "brandTraitor": {
+     "name": "โองการตราหน้ากบฏ",
+     "duration": 2,
+     "atkBonusAgainst": 0.15,
+     "relationDrop": -20
+    }
+   }
+  },
+  "council": {
+   "recruitApCost": 1,
+   "recruitGoldCost": 80,
+   "recruitDelaySeasons": 1,
+   "roles": {
+    "general": {
+     "name": "แม่ทัพใหญ่",
+     "atkBonus": 0.1,
+     "tacticBonus": 0.05,
+     "vacantPenalty": -0.1
+    },
+    "treasurer": {
+     "name": "ขุนคลัง",
+     "goldBonus": 0.15,
+     "recruitDiscount": 0.1,
+     "vacantPenalty": -0.15
+    },
+    "spymaster": {
+     "name": "เจ้ากรมข่าวกรอง",
+     "spyBonus": 0.15,
+     "freeScoutsPerYear": 1,
+     "vacantSpyVuln": 0.15
+    }
+   },
+   "assassinate": {
+    "name": "ลอบสังหารที่ปรึกษา",
+    "goldCost": 90,
+    "baseChance": 0.4,
+    "failDetectChance": 0.6,
+    "failRelationPenalty": -40
+   }
+  },
+  "throneCoalition": {
+   "threatWeight": 50,
+   "infightReduction": 0.6,
+   "easyScale": 0.5,
+   "supplyCutBonus": 20
+  }
+ }
 };
