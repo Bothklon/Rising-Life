@@ -664,18 +664,9 @@ const UI = {
     $('#faction-cards').querySelectorAll('.faction-card').forEach(c => c.onclick = () => {
       newGame(c.dataset.id, UI.difficulty);
       UI.enterGame();
-      const f = FACTION[G.player];
-      // คัตซีนบทนำเล่นเองครั้งแรกที่เริ่มเกมใหม่ แล้วจึงเปิดหน้าต่างแนะนำตระกูล
+      // คัตซีนบทนำเล่นเองครั้งแรกที่เริ่มเกมใหม่ แล้วเปิดแผนที่โล่ง ๆ พร้อมแถบบอกสิ่งแรกที่ต้องทำ (ไม่มีหน้าต่างซ้อน)
       const intro = Cutscene.introSeen() ? Promise.resolve() : Cutscene.run([{ id: 'intro' }]).then(Cutscene.markIntroSeen);
-      intro.then(() => UI.modal({
-        iconName: FACTION_ICON[f.id], title: `${f.leaderName}`, sub: f.nameTh,
-        html: `<p>${f.lore}</p>
-          <div class="callout"><b>คุณคือสี ${emblem(f.id, 22)} ${f.shortName}</b> — เมืองของคุณมีธง <span class="me-flag">คุณ</span> อีก 4 ตระกูลคือคู่แข่งที่แย่งบัลลังก์เหมือนคุณ (ดูได้จากป้าย <b>ใครเป็นใคร</b> บนแผนที่)</div>
-          <p><b>ชนะได้ 3 ทาง:</b> ① ยึด <b>นครบัลลังก์</b> (มงกุฎกลางแผนที่) แล้วครองไว้ ${META.throneWinSeasons} ฤดูติดกัน ② กำจัดอีก 4 ตระกูล ③ จบปีที่ ${META.maxYears} โดยมีคะแนนสูงสุด — คะแนนมาจากจำนวนเมืองและทหารเป็นหลัก การกองทองไว้เฉย ๆ ไม่ช่วยให้ชนะ</p>
-          <p>แต่ละฤดูคุณมี <b>3 แต้มคำสั่ง</b> ดู <b>คำแนะนำฤดูนี้</b> ในแผงคำสั่ง หรือแตะเมืองของคุณที่ติดศัตรูเพื่อบุก เกณฑ์ทหาร หรือย้ายทัพ แล้วกด <b>จบฤดู</b></p>
-          <div class="callout">เหมันต์ไร่นาไม่ให้ผลผลิต และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</div>`,
-        buttons: [{ label: 'เริ่มการชิงบัลลังก์', kind: 'primary' }],
-      }));
+      intro.then(() => UI.startCue());
     });
     $('#btn-hall').onclick = () => UI.openHall();
     $('#btn-intro').onclick = () => Cutscene.run([{ id: 'intro', force: true }]).then(Cutscene.markIntroSeen);
@@ -688,11 +679,31 @@ const UI = {
     }
   },
 
+  // ---------- ตาแรกของเกมใหม่: แผนที่โล่ง + แถบคำชี้ 1 ประโยค จนกว่าจะแตะเมืองครั้งแรก
+  startCue() {
+    if (!G || G.tutorial || G.turn !== 1) return;
+    UI.cueActive = true;
+    if (!isMobile()) UI.toggleCollapse(true);
+    UI.render();
+  },
+  renderCue() {
+    const el = $('#turn-cue');
+    if (!el) return;
+    if (UI.sel) UI.cueActive = false; // เลือกเมืองได้ไม่ว่าทางไหน (แตะแผนที่ ปุ่มคำแนะนำ รายชื่อเมือง) = รู้วิธีแล้ว
+    const on = UI.cueActive && G && !G.over && !UI.sel && !UI.mode && !UI.form && !(isMobile() && UI.sheetState && UI.sheetState !== 'peek');
+    el.classList.toggle('hidden', !on);
+    document.body.classList.toggle('cue-on', !!on);
+    if (!on) return;
+    el.innerHTML = `<span>แตะดินแดนของคุณ <span class="me-flag">คุณ</span> เพื่อเริ่มสั่งการฤดูแรก</span>
+      <button class="btn btn-sm" type="button" id="cue-help" aria-label="วิธีชนะและกติกาย่อ">${icon('help')}</button>`;
+    $('#cue-help').onclick = () => Guide.open();
+  },
+
   enterGame() {
     Sfx.bgmStart();
     $('#start').classList.add('hidden');
     $('#game').classList.remove('hidden');
-    UI.sel = null; UI.mode = null; UI.form = null; UI.phase = 2;
+    UI.sel = null; UI.mode = null; UI.form = null; UI.phase = 2; UI.cueActive = false;
     UI.buildMap();
     UI.setSheet('peek');
     $('#sheet').classList.remove('collapsed');
@@ -779,7 +790,7 @@ const UI = {
     sh.dataset.state = state;
     if (!isMobile()) { if (state !== 'peek') sh.classList.remove('collapsed'); UI.renderSheetChrome(); return; }
     document.documentElement.style.setProperty('--sheet-h', `${UI.sheetHeight()}px`);
-    if (G) Guide.renderLegend();
+    if (G) { Guide.renderLegend(); UI.renderCue(); }
   },
   toggleCollapse(collapse) {
     $('#sheet').classList.toggle('collapsed', collapse);
@@ -847,25 +858,22 @@ const UI = {
   kingdomView() {
     const p = G.player, inc = incomeOf(p);
     const taxErr = Cmd.checkTax(p), bmErr = Cmd.checkBlackMarket(p);
-    return `<div class="rp-head">${emblem(p)}<div><h3>${FACTION[p].nameTh}</h3><div class="rp-sub">${esc(F(p).leaderName)} · ${FACTION[p].traitSummary}</div></div></div>
-      <div class="stat-grid">
-        <div class="stat"><span>ทอง/ฤดู (หลังค่าทหาร)</span><b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> <small class="muted">${inc.grossGold}−${inc.upGold}${inc.upMerc ? ` (ค่าจ้าง ${inc.upMerc})` : ''}</small></div>
-        <div class="stat"><span>เสบียง/ฤดู</span><b class="${inc.food < 0 ? 'bad' : ''}">${inc.food >= 0 ? '+' : ''}${inc.food}</b> <small class="muted">${inc.grossFood}−${inc.upFood}</small></div>
-      </div>
-      ${Guide.goalCard()}
-      ${Guide.tipsBlock()}
-      <div class="h-sec">คำสั่งระดับอาณาจักร</div>
+    const incTitle = `ทอง ${inc.grossGold} − ค่าทหาร ${inc.upGold}${inc.upMerc ? ` (ค่าจ้าง ${inc.upMerc})` : ''} · เสบียง ${inc.grossFood} − ${inc.upFood}`;
+    return `<div class="rp-head">${emblem(p)}<div style="flex:1;min-width:0"><h3>${FACTION[p].shortName}</h3>
+        <div class="rp-sub" title="${esc(incTitle)}">ต่อฤดู ${icon('coin')} <b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> · ${icon('wheat')} <b class="${inc.food < 0 ? 'bad' : ''}">${inc.food >= 0 ? '+' : ''}${inc.food}</b></div></div>
+        <button class="btn icon-btn" type="button" data-cmd="goals" title="กติกาย่อ วิธีชนะ คำแนะนำ" aria-label="กติกาย่อ วิธีชนะ และคำแนะนำ">${icon('help')}</button></div>
+      ${Guide.goalStrip()}
+      ${Guide.topTip()}
       <div class="cmd-grid">
-        <button class="btn" type="button" data-cmd="tax" ${taxErr || G.over ? 'disabled' : ''} title="${esc(taxErr || '')}">${icon('tax')} รีดภาษี<small>+${Cmd.taxAmount(p)} ทอง · ไม่สงบ +${ACT.taxLevy.unrestDeltaAll}</small></button>
-        <button class="btn" type="button" data-cmd="market" ${bmErr || G.over ? 'disabled' : ''} title="${esc(bmErr || '')}">${icon('market')} ตลาดมืด<small>${bmErr ? 'เปิดเฉพาะเหมันต์' : `${ACT.blackMarket.goldCost} ทอง → เสบียง +${ACT.blackMarket.foodGain}`}</small></button>
-        <button class="btn" type="button" data-cmd="court">${icon('court')} ราชสำนัก<small>การทูต 1 แต้ม</small></button>
-        <button class="btn" type="button" data-cmd="plot">${icon('eye')} แผนลับ<small>สายลับ 1 แต้ม</small></button>
+        <button class="btn" type="button" data-cmd="tax" ${taxErr || G.over ? 'disabled' : ''} title="${esc(taxErr || `+${Cmd.taxAmount(p)} ทอง · ไม่สงบ +${ACT.taxLevy.unrestDeltaAll} ทุกเมือง`)}">${icon('tax')} รีดภาษี<small>+${Cmd.taxAmount(p)} ทอง</small></button>
+        <button class="btn" type="button" data-cmd="market" ${bmErr || G.over ? 'disabled' : ''} title="${esc(bmErr || `${ACT.blackMarket.goldCost} ทอง → เสบียง +${ACT.blackMarket.foodGain}`)}">${icon('market')} ตลาดมืด<small>${bmErr ? 'เฉพาะเหมันต์' : `เสบียง +${ACT.blackMarket.foodGain}`}</small></button>
+        <button class="btn" type="button" data-cmd="court">${icon('court')} ราชสำนัก<small>1 แต้ม</small></button>
+        <button class="btn" type="button" data-cmd="plot">${icon('eye')} แผนลับ<small>1 แต้ม</small></button>
       </div>
       ${UI.decreeBlock()}
-      ${UI.reputationBlock()}
-      ${UI.councilBlock(p)}
       ${UI.ownSummary()}
-      <p class="muted" style="font-size:13px;margin-top:10px">แตะเมืองบนแผนที่เพื่อดูข้อมูลและสั่งการ</p>`;
+      <details class="more"><summary>${icon('laurel')} ชื่อเสียง ${REP_TIER_NAME[repTier(p)]} · ${icon('council')} สภาที่ปรึกษา</summary>
+        ${UI.reputationBlock()}${UI.councilBlock(p)}</details>`;
   },
   // ---------- เกียรติยศ vs ทรราช
   reputationBlock() {
@@ -1312,6 +1320,7 @@ const UI = {
     const targets = UI.validTargets();
     if (UI.form) targets[UI.form.to] = { kind: UI.form.type, betrayal: UI.form.type === 'attack' && isAllied(G.player, R(UI.form.to).owner) };
     g.innerHTML = REGION_IDS.map(rid => cityNodeSVG(rid, targets[rid], UI.sel === rid)).join('');
+    if (UI.cueActive && !UI.sel) g.querySelectorAll('.city').forEach(el => { if (R(el.dataset.r).owner === G.player) el.classList.add('cue'); });
     // โหมดเลือกเป้าหมาย: ชี้เมาส์ที่เป้าหมายเพื่อดูลูกศรเดินทัพล่วงหน้า
     if (UI.mode) g.querySelectorAll('.city').forEach(el => {
       const rid = el.dataset.r;
@@ -1397,6 +1406,7 @@ const UI = {
     }
     UI.form = null;
     UI.sel = rid;
+    UI.cueActive = false;
     if (isMobile()) { if (UI.sheetState === 'peek') UI.setSheet('half'); } else UI.toggleCollapse(false);
     UI.render();
   },
@@ -1450,7 +1460,7 @@ const UI = {
 
   ownSummary() {
     const mine = regionsOf(G.player);
-    return `<div class="h-sec">ดินแดนของคุณ (${mine.length})</div><div class="src-list">${mine.map(r =>
+    return `<div class="h-sec">เมืองของคุณ (${mine.length})</div><div class="src-list">${mine.map(r =>
       `<button class="btn btn-sm" type="button" data-cmd="select" data-r="${r.id}"><span>${REGION[r.id].name}</span><span class="num">${icon('troops')} ${r.troops}${r.unrest > 60 ? ` ${icon('warn', 'warn')}` : ''}</span></button>`).join('')}</div>`;
   },
 
@@ -1571,7 +1581,7 @@ const UI = {
     if (!G) return;
     Achievements.watch();
     Sfx.mood({ winter: season().id === 'winter', tension: !!G.throneHolder && !G.over });
-    UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend();
+    UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend(); UI.renderCue();
   },
 
   // =========================================================== Modal
