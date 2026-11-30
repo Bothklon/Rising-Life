@@ -515,6 +515,42 @@ test('สูตรคะแนน', () => {
   assert.strictEqual(A.score('asawar'), 2 * 50 + 450 + Math.floor(120 * 0.3) + 15);
 });
 
+console.log('บทเรียนสอนเล่น');
+test('เส้นทางบทเรียน (อัศวาร ระดับง่าย): เกณฑ์ · ซุ่ม · ย้ายทัพ → ฤดู 2 โหมตีทุ่งรวงทองได้เมือง', () => {
+  for (const roll of [0.01, 0.5, 0.99]) {
+    const A = fresh('asawar', 'easy');
+    const orig = A.Rng.random;
+    assert.ok(!A.Cmd.recruit('asawar', 'R03').error);
+    assert.ok(!A.Cmd.setStance('asawar', 'R03', 'ambush').error);
+    assert.ok(!A.Cmd.move('asawar', 'R02', 'R03', 249).error);
+    assert.ok(A.R('R03').troops >= 280 && A.R('R02').troops < 250, 'เงื่อนไขผ่านขั้นของบทเรียน');
+    A.endSeason();
+    if (A.G.currentEvent) A.resolveEvent(A.eventChoiceEnabled(A.G.currentEvent, 0) ? 0 : 1);
+    assert.strictEqual(A.G.turn, 2);
+    assert.strictEqual(A.R('R03').owner, 'asawar', 'ระดับง่าย AI ยังไม่บุกผู้เล่นช่วงแรก');
+    A.Rng.random = () => roll;
+    const rep = A.Cmd.attack('asawar', 'R03', 'R12', A.R('R03').troops - 1, 'assault');
+    A.Rng.random = orig;
+    assert.ok(!rep.error && A.R('R12').owner === 'asawar', 'โหมตีทุ่งรวงทองต้องชนะแม้สุ่มแย่สุด');
+  }
+});
+test('เกมบทเรียนไม่บันทึกอัตโนมัติ และโหลดเซฟแล้วธงบทเรียนหาย', () => {
+  const store = {};
+  const ctxLS = { setItem(k, v) { store[k] = v; }, getItem(k) { return store[k] || null; }, removeItem(k) { delete store[k]; } };
+  // ใช้ vm ใหม่ที่มี localStorage จริง
+  const ctx = { console, Math, JSON, Object, Array, Set, localStorage: ctxLS };
+  vm.createContext(ctx);
+  vm.runInContext(src + ';this.api = { newGame, endSeason, loadGame, get G() { return G; } };', ctx);
+  ctx.api.newGame('asawar', 'easy');
+  ctx.api.G.tutorial = true;
+  ctx.api.endSeason();
+  assert.strictEqual(Object.keys(store).length, 0, 'บทเรียนต้องไม่เขียนเซฟ');
+  ctx.api.G.tutorial = false;
+  ctx.api.endSeason();
+  assert.strictEqual(Object.keys(store).length, 1, 'เล่นต่อหลังจบบทเรียนแล้วบันทึกตามปกติ');
+  assert.ok(ctx.api.loadGame() && !ctx.api.G.tutorial);
+});
+
 console.log('เหตุการณ์สุ่มทั้ง 15 แบบ × 2 ทางเลือก');
 const A0 = fresh();
 A0.DATA.events.forEach(ev => {

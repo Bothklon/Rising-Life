@@ -95,7 +95,11 @@ const MapView = {
   rect: () => MapView.svg().getBoundingClientRect(),
   // ส่วนของจอที่ HUD/แผงคำสั่งบังอยู่ (px) — ใช้จัดแผนที่ให้อยู่ในพื้นที่ที่มองเห็นจริง
   insets() {
-    if (isMobile()) return { top: 60, right: 8, bottom: UI.sheetHeight() + 8, left: 8 };
+    if (isMobile()) {
+      const tut = $('#tut'); // การ์ดบทเรียนบังด้านบนของจอ
+      const tutH = tut && !tut.classList.contains('hidden') ? tut.offsetHeight + 4 : 0;
+      return { top: 60 + tutH, right: 8, bottom: UI.sheetHeight() + 8, left: 8 };
+    }
     const collapsed = $('#sheet').classList.contains('collapsed');
     return { top: 64, right: collapsed ? 76 : 344, bottom: 12, left: 72 };
   },
@@ -1653,6 +1657,7 @@ const UI = {
     UI.modal({
       iconName: 'help', title: 'วิธีเล่น', wide: true,
       html: `<ul class="news">
+        <li><b>มือใหม่:</b> กด <b>สอนเล่น</b> ที่หน้าแรก เพื่อลองเล่นจริง 2 ฤดูพร้อมคำแนะนำทีละขั้น</li>
         <li><b>เป้าหมาย:</b> ครองนครบัลลังก์ 4 ฤดูติดกัน, กำจัดทุกตระกูล หรือมีคะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears}</li>
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
         <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>

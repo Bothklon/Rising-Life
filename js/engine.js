@@ -1331,7 +1331,7 @@ function endSeason() {
   phaseUnrest();
   if (!phaseThroneAndAdvance()) return;
   phaseStartSeason();
-  saveGame();
+  if (!G.tutorial) saveGame(); // เกมบทเรียนไม่บันทึกทับเซฟจริง
 }
 
 // ---------------------------------------------------------------- บันทึก
@@ -1358,4 +1358,4 @@ function migrateSave(s) {
   });
   return s;
 }
-function loadGame() { const s = readSave(); if (s) { G = migrateSave(s); updateSupplyLines(); } return !!s; }
+function loadGame() { const s = readSave(); if (s) { G = migrateSave(s); delete G.tutorial; updateSupplyLines(); } return !!s; }
