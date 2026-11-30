@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ศึกชิงบัลลังก์อัสดง</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- หน้าเริ่มเกม -->
+  <section id="start" class="screen">
+    <div class="start-inner">
+      <h1 class="title">⚔️ ศึกชิงบัลลังก์อัสดง ⚔️</h1>
+      <p class="subtitle">Rising Life — เกมวางแผนการเมืองยุคกลาง</p>
+      <p class="intro">
+        กษัตริย์องค์สุดท้ายแห่งอาณาจักรอัสดงสวรรคตโดยไร้รัชทายาท ห้าตระกูลใหญ่ต่างจ้องมองนครบัลลังก์ที่ว่างเปล่า
+        จงสร้างพันธมิตร ทรยศเมื่อถึงเวลา ส่งมือสังหารในเงามืด และเตรียมเสบียงให้พร้อมก่อนเหมันต์มาเยือน
+      </p>
+      <div class="rules">
+        <b>วิธีชนะ:</b> ยึดและครอง <b>👑 นครบัลลังก์</b> ให้ได้ 4 ฤดูติดกัน · หรือกำจัดทุกตระกูล ·
+        หรือเป็นตระกูลที่ทรงอำนาจที่สุดเมื่อครบ 15 ปี
+      </div>
+      <h2>เลือกตระกูลของคุณ</h2>
+      <div id="house-cards" class="house-cards"></div>
+      <button id="btn-continue" class="btn hidden">📜 เล่นต่อจากที่บันทึกไว้</button>
+    </div>
+  </section>
+
+  <!-- หน้าเกม -->
+  <section id="game" class="screen hidden">
+    <header id="topbar"></header>
+    <main class="layout">
+      <div class="map-wrap">
+        <svg id="map" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="map-hint" class="map-hint"></div>
+      </div>
+      <aside class="side">
+        <div id="panel" class="panel"></div>
+        <div class="global-actions">
+          <button class="btn" id="btn-tax">💰 รีดภาษี</button>
+          <button class="btn" id="btn-court">🏛️ ราชสำนัก</button>
+          <button class="btn" id="btn-save">💾 บันทึก</button>
+          <button class="btn" id="btn-help">❓ วิธีเล่น</button>
+        </div>
+        <button class="btn btn-primary" id="btn-end">⏳ จบฤดู</button>
+        <div class="log-title">บันทึกพงศาวดาร</div>
+        <ol id="log" class="log"></ol>
+      </aside>
+    </main>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="modal-box" id="modal-box"></div></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
