@@ -400,7 +400,7 @@ const DATA = {
    "isPlayable": true,
    "bonuses": {
     "attackMultBonus": 0,
-    "defenseMultBonus": 0,
+    "defenseMultBonus": 0.1,
     "wallCostMult": 1,
     "goldIncomeMult": 1,
     "recruitGoldMult": 1,
@@ -411,10 +411,10 @@ const DATA = {
     "espionageCostMult": 0.8,
     "scoutExtraTurns": 0
    },
-   "traitSummary": "แผนลับสำเร็จ +20% และค่าใช้จ่ายแผนลับลด 20%",
+   "traitSummary": "แผนลับสำเร็จ +20% ค่าใช้จ่ายแผนลับลด 20% และป้องกัน +10% (สาวกยอมสู้ตาย)",
    "ai": {
     "personality": "เงาแห่งแผนลับ",
-    "aggression": 0.35,
+    "aggression": 0.5,
     "defense": 0.7,
     "diplomacy": 0.35,
     "intrigue": 0.95,
@@ -664,7 +664,7 @@ const DATA = {
    "baseGold": 35,
    "baseFood": 25,
    "initialTroops": 210,
-   "wallLevel": 1,
+   "wallLevel": 2,
    "x": 140,
    "y": 380,
    "neighbors": [
@@ -1657,9 +1657,14 @@ const DATA = {
     "aiEstimate": 120
    },
    {
-    "max": 9999,
+    "max": 299,
     "label": "ใหญ่",
     "aiEstimate": 210
+   },
+   {
+    "max": 9999,
+    "label": "มหึมา",
+    "aiEstimate": 350
    }
   ],
   "fogTroopEstimate": 100
@@ -1692,8 +1697,8 @@ const DATA = {
     "allianceKeptYear": 10,
     "marriage": 5,
     "tributeToAlly": 5,
-    "destructivePlot": -8,
-    "assassination": -15,
+    "destructivePlot": -5,
+    "assassination": -10,
     "scorchedEarth": -15,
     "betrayal": -30
    }

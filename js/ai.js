@@ -211,7 +211,7 @@ function aiAct(id, memo, d) {
   }
 
   // 4) แผนลับ
-  if (chance(p.intrigue * d.aiAggressionMult * 0.65)) {
+  if (chance(p.intrigue * d.aiAggressionMult * 0.5)) {
     if (aiIntrigue(id, rushTarget)) return true;
   }
 

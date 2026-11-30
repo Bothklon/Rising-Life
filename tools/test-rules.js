@@ -285,7 +285,9 @@ test('ระดับ 2: เมืองตัวเองและพันธ�
 test('ระดับ 1 บอกขนาดทัพคร่าว ๆ และป้อม แต่ไม่บอกตัวเลข ความสงบ และแผนรับ', () => {
   const A = fresh('ploengsuriya');
   const band = n => { A.R('R06').troops = n; return A.getVisibleRegionInfo('ploengsuriya', 'R06'); };
-  assert.deepStrictEqual([band(79).troopsText, band(80).troopsText, band(159).troopsText, band(160).troopsText], ['น้อย', 'กลาง', 'กลาง', 'ใหญ่']);
+  assert.deepStrictEqual([band(79).troopsText, band(80).troopsText, band(159).troopsText, band(160).troopsText, band(299).troopsText, band(300).troopsText], ['น้อย', 'กลาง', 'กลาง', 'ใหญ่', 'ใหญ่', 'มหึมา']);
+  assert.strictEqual(band(450).troopsEst, 350, 'ทัพมหึมา AI ประเมิน 350');
+  assert.strictEqual(band(450).troopsMax, null);
   const v = band(120);
   assert.strictEqual(v.troopsEst, 120);
   assert.strictEqual(v.wall, 1);
@@ -368,17 +370,17 @@ test('AI ประเมินได้ว่ายึดเมืองไห�
 });
 
 console.log('เกียรติยศ vs ทรราช');
-test('ทรยศ −30 · แผนลับสายทำลาย −8 · อภิเษก +5', () => {
+test('ทรยศ −30 · แผนลับสายทำลาย −5 · อภิเษก +5', () => {
   const A = fresh();
   A.F('asawar').influence = 100; A.F('asawar').gold = 500;
   A.Cmd.marriage('asawar', 'ploengsuriya');
   assert.strictEqual(A.F('asawar').reputation, 5);
   A.Rng.random = () => 0.01; A.G.ap = 3;
   A.Cmd.espionage('asawar', 'burnGranary', { faction: 'morakot' });
-  assert.strictEqual(A.F('asawar').reputation, -3);
+  assert.strictEqual(A.F('asawar').reputation, 0);
   A.R('R14').owner = 'asawar'; A.R('R14').troops = 500; A.G.ap = 3; A.Rng.random = () => 0.99;
   A.Cmd.attack('asawar', 'R14', 'R11', 100, 'flank');
-  assert.strictEqual(A.F('asawar').reputation, -33);
+  assert.strictEqual(A.F('asawar').reputation, -30);
 });
 test('เหตุการณ์ช่วยประชาชน: แจกเสบียงช่วงพายุหิมะ +12', () => {
   const A = fresh();
@@ -437,7 +439,7 @@ test('ลอบสังหารแม่ทัพ: ตำแหน่งว่
   assert.ok(A.Cmd.espionage('ploengsuriya', 'assassinateAdvisor', { faction: 'asawar', role: 'general' }).success);
   assert.strictEqual(A.F('asawar').council.general.status, 'vacant');
   assert.ok(Math.abs(before - A.attackMult('asawar', false) - 0.2) < 1e-9);
-  assert.ok(A.F('ploengsuriya').reputation <= -15);
+  assert.strictEqual(A.F('ploengsuriya').reputation, -10, 'ลอบสังหาร −10');
 });
 test('แต่งตั้งใหม่ 80 ทอง 1 แต้ม เริ่มงานฤดูหน้า', () => {
   const A = fresh();
