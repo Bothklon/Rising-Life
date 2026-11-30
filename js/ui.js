@@ -1119,16 +1119,6 @@ const UI = {
         <radialGradient id="parch" cx="50%" cy="48%" r="72%">
           <stop offset="0%" stop-color="${M.parch}"/><stop offset="70%" stop-color="#DDCBA3"/><stop offset="100%" stop-color="${M.parchEdge}"/>
         </radialGradient>
-        <filter id="paper" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="n"/>
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .24  0 0 0 0 .14  0 0 0 .1 0"/>
-          <feComposite in2="SourceGraphic" operator="in"/>
-          <feBlend in="SourceGraphic" mode="multiply"/>
-        </filter>
-        <filter id="fibers" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".012 .18" numOctaves="2" seed="4"/>
-          <feColorMatrix type="matrix" values="0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .16  0 0 0 .14 0"/>
-        </filter>
         <radialGradient id="vignette" cx="50%" cy="50%" r="68%"><stop offset="60%" stop-color="${M.ink}" stop-opacity="0"/><stop offset="100%" stop-color="${M.ink}" stop-opacity=".32"/></radialGradient>
         <radialGradient id="sun-glare" cx="18%" cy="4%" r="60%"><stop offset="0%" stop-color="#FFF1C2" stop-opacity=".55"/><stop offset="45%" stop-color="#FFE29A" stop-opacity=".12"/><stop offset="100%" stop-color="#FFE29A" stop-opacity="0"/></radialGradient>
         <radialGradient id="autumn-vig" cx="50%" cy="50%" r="70%"><stop offset="55%" stop-color="#5A2E12" stop-opacity="0"/><stop offset="100%" stop-color="#5A2E12" stop-opacity=".55"/></radialGradient>
@@ -1136,17 +1126,13 @@ const UI = {
         <clipPath id="map-clip"><rect x="56" y="56" width="888" height="868"/></clipPath>
         <clipPath id="land-clip"><path d="${LAND_PATH}" clip-rule="evenodd"/></clipPath>
         <clipPath id="sea-clip"><path d="${SEA_PATH}"/></clipPath>
-        <mask id="land-mask"><rect x="40" y="40" width="920" height="900" fill="#fff"/><path d="${SEA_PATH}" fill="#000"/></mask>
         <marker id="head-gold" viewBox="-1 -1 12 12" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5z" fill="#C9961E" stroke="${PAPER.cut}" stroke-width="1"/><path d="M0 0 10 5 2.5 5z" fill="#E5B84B"/></marker>
         <marker id="head-red" viewBox="-1 -1 12 12" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5z" fill="#9E1F1F" stroke="${PAPER.cut}" stroke-width="1"/><path d="M0 0 10 5 2.5 5z" fill="#D04A3F"/></marker>
         <marker id="head-shadow" viewBox="-1 -1 12 12" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 2.5 5z" fill="${PAPER.shadow}"/></marker>
       </defs>
       <g class="map-ground">
       <g id="layer-parchment">
-        <g id="parch-texture">
-          <rect x="40" y="40" width="920" height="900" fill="url(#parch)" filter="url(#paper)"/>
-          <rect x="40" y="40" width="920" height="900" filter="url(#fibers)"/>
-        </g>
+        <g id="parch-texture"><rect x="40" y="40" width="920" height="900" fill="url(#parch)"/></g>
         <g id="paper-sea">
           <path d="${SEA_PATH}" fill="#5F7E90" opacity=".62"/>
           <g clip-path="url(#sea-clip)">
@@ -1163,8 +1149,9 @@ const UI = {
         <rect x="56" y="56" width="888" height="868" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".45"/>
       </g>
       <g id="layer-terrain" pointer-events="none">${terrainSVG()}</g>
-      <g id="layer-territories" mask="url(#land-mask)" clip-path="url(#map-clip)"></g>
+      <g clip-path="url(#map-clip)"><g id="layer-territories" clip-path="url(#land-clip)"></g></g>
       <g id="layer-routes" pointer-events="none"></g>
+      <rect class="ground-tint" x="40" y="40" width="920" height="900" pointer-events="none"/>
       </g>
       <g id="layer-cities"></g>
       <g id="layer-fx" pointer-events="none"><g id="fx-persist"></g><g id="fx-live"></g></g>
@@ -1186,11 +1173,11 @@ const UI = {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="1350" viewBox="40 40 920 900">
       <defs>
         <radialGradient id="pb" cx="50%" cy="48%" r="72%"><stop offset="0%" stop-color="${M.parch}"/><stop offset="70%" stop-color="#DDCBA3"/><stop offset="100%" stop-color="${M.parchEdge}"/></radialGradient>
-        <filter id="pn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="n"/>
+        <filter id="pn" filterUnits="userSpaceOnUse" x="40" y="40" width="920" height="900"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="n"/>
           <feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .24  0 0 0 0 .14  0 0 0 .1 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
-        <filter id="pf" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .18" numOctaves="2" seed="4"/>
+        <filter id="pf" filterUnits="userSpaceOnUse" x="40" y="40" width="920" height="900"><feTurbulence type="fractalNoise" baseFrequency=".012 .18" numOctaves="2" seed="4"/>
           <feColorMatrix type="matrix" values="0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .16  0 0 0 .14 0"/></filter>
-        <filter id="paper-grain" x="0%" y="0%" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise"/>
+        <filter id="paper-grain" filterUnits="userSpaceOnUse" x="40" y="40" width="920" height="900"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise"/>
           <feDiffuseLighting in="noise" lighting-color="#fff8e7" surfaceScale="1.2"><feDistantLight azimuth="45" elevation="60"/></feDiffuseLighting></filter>
       </defs>
       <rect x="40" y="40" width="920" height="900" fill="url(#pb)" filter="url(#pn)"/>

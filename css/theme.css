@@ -21,25 +21,29 @@
 
   /* บรรยากาศฤดูกาล (ค่าเริ่มต้น: ใบไม้ผลิ) — สลับด้วย data-season บน <body> */
   --season-tint: rgba(110, 165, 95, 0.08);
-  --map-filter: saturate(1.02);
+  --ground-tint: rgba(255, 255, 255, 0);
   --season-vignette: 0;
 }
 body[data-season="summer"] {
   --season-tint: rgba(245, 195, 85, 0.11);
-  --map-filter: saturate(1.08) contrast(1.03);
+  --ground-tint: rgba(255, 214, 130, 0.07);
 }
 body[data-season="autumn"] {
   --season-tint: rgba(195, 110, 45, 0.13);
-  --map-filter: sepia(0.18) saturate(1.05);
+  --ground-tint: rgba(150, 92, 38, 0.12);
   --season-vignette: .55;
 }
 body[data-season="winter"] {
   --season-tint: rgba(120, 165, 215, 0.18);
-  --map-filter: saturate(0.72) brightness(0.96);
+  --ground-tint: rgba(206, 216, 224, 0.24);
 }
 
 /* โทนฤดูกาลใช้กับพื้นแผนที่ (เลเยอร์ 1–4) เท่านั้น เพื่อให้สีตราตระกูลบนหมุดเมืองยังแยกได้ชัดทุกฤดู */
-#map .map-ground { filter: var(--map-filter); transition: filter 0.8s ease; }
+/* แผ่นสีโปร่งแสงทับพื้นแผนที่ แทน CSS filter ทั้งกลุ่ม — filter บนกลุ่มใหญ่ทำให้ Chrome มือถือต้องวาดลงเท็กซ์เจอร์นอกจอ
+   ที่ใหญ่เกินขีดจำกัดเมื่อซูม แล้วตัดครึ่งล่างทิ้งเป็นแถบดำ */
+#map .ground-tint { fill: var(--ground-tint); transition: fill .8s ease; }
+/* แผนที่เป็นเลเยอร์คอมโพสิตของตัวเอง (เฉพาะตัว <svg> ไม่ใส่กับชิ้นย่อย) */
+#map { will-change: transform; transform: translateZ(0); }
 #map .season-tint { fill: var(--season-tint); transition: fill .8s ease; }
 #map .season-vignette { opacity: var(--season-vignette); transition: opacity .8s ease; }
 
@@ -49,8 +53,8 @@ body[data-season="winter"] {
 .route { fill: none; stroke-linecap: round; }
 .route-land { stroke: #2E241B; stroke-width: 2.5; stroke-dasharray: 2 7; opacity: .75; }
 .route-sea { stroke: #4A6B82; stroke-width: 3; stroke-dasharray: 10 8; opacity: .85; }
-.route.hl-move { stroke: #B8860B; stroke-width: 5.5; stroke-dasharray: none; opacity: 1; filter: drop-shadow(0 0 3px rgba(229, 184, 75, .9)); }
-.route.hl-attack { stroke: #9E1F1F; stroke-width: 5.5; stroke-dasharray: 12 6; opacity: 1; animation: dash-march 1.2s linear infinite; filter: drop-shadow(0 0 2px rgba(224, 82, 82, .7)); }
+.route.hl-move { stroke: #B8860B; stroke-width: 5.5; stroke-dasharray: none; opacity: 1; }
+.route.hl-attack { stroke: #9E1F1F; stroke-width: 5.5; stroke-dasharray: 12 6; opacity: 1; animation: dash-march 1.2s linear infinite; }
 .city { cursor: pointer; outline: none; }
 /* ปราสาทกระดาษ: ชี้/โฟกัสแล้ว "ยกตัว" ขึ้นจากโต๊ะเล็กน้อย (ใช้ transform ไม่ใช้ filter) */
 .city .c-crest { transition: transform .18s ease; }
@@ -167,7 +171,7 @@ body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-
   background: rgba(10, 8, 6, .9); cursor: pointer; animation: cs-in .25s ease-out both;
   -webkit-tap-highlight-color: transparent; user-select: none;
 }
-.cutscene.hidden { display: none; }
+.cutscene.hidden { display: none !important; pointer-events: none !important; }
 .cs-wrap { width: min(94vw, 680px, calc((100dvh - 190px) * 4 / 3)); display: flex; flex-direction: column; align-items: center; }
 .cs-stage { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 6px 8px 0 rgba(27, 20, 16, .55); }
 .cs-skip {

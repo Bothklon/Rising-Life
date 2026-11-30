@@ -275,6 +275,7 @@ const Cutscene = (() => {
       let sc;
       try { sc = SCENES[item.id](item.data || {}); } catch (e) { resolve(); return; } // ข้อมูลไม่ครบ = ข้ามฉาก ไม่ให้เกมค้าง
       const el = overlay(), still = reduced();
+      el.style.display = '';
       el.className = `cutscene cs-${item.id}${still ? ' cs-static' : ''}${sc.dim ? ' cs-dimming' : ''}${sc.dark ? ' cs-dark' : ''}${sc.flash ? ' cs-flashing' : ''}`;
       el.style.setProperty('--cs-dur', `${still ? 1.8 : sc.dur}s`);
       el.querySelector('.cs-wrap').innerHTML = `${sc.svg}
@@ -287,6 +288,7 @@ const Cutscene = (() => {
         clearTimeout(token.timer);
         cur = null;
         el.classList.add('hidden');
+        el.style.display = 'none'; // ซ่อนทันที ไม่ค้างเป็นชั้นโปร่งใสทับแผนที่
         el.querySelector('.cs-wrap').innerHTML = '';
         if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true });
         resolve();

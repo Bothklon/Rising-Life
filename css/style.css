@@ -292,6 +292,9 @@ details.table-view summary { cursor: pointer; color: var(--muted); }
 /* ---------- มือถือ / แนวตั้ง (ต่ำกว่า 900px) ---------- */
 @media (max-width: 899px) {
   body { font-size: 14px; }
+  /* มือถือ: ไม่เบลอฉากหลังทับแผนที่ — backdrop-filter ต้องอ่านภาพแผนที่กลับจาก GPU ทุกเฟรมที่ลาก ทำให้กระพริบ/ดำบน Chrome Android */
+  .hud, .sheet, .pick-hint, #legend, .sheet-open .btn, .zoom-ctl .btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hud, .sheet, #legend { background: var(--surface-solid); }
   .hud { height: 52px; gap: 10px; }
   .hud .hide-m { display: none !important; }
   .hud-toggle { display: inline-flex; }
@@ -396,9 +399,10 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
 .tut-wait { font-size: 12.5px; color: var(--muted); font-style: italic; }
 .tut.min .tut-bar, .tut.min .tut-body, .tut.min .tut-actions { display: none; }
 .tut-target:not(.city) { outline: 3px solid var(--gold-bright); outline-offset: 2px; animation: tut-pulse 1.2s ease-in-out infinite; }
-.city.tut-target .c-body { animation: tut-glow 1.2s ease-in-out infinite; }
+/* เมืองเป้าหมายในบทเรียน: ขอบปราสาทกะพริบทอง (ไม่ใช้ drop-shadow filter) */
+.city.tut-target .c-crest path { animation: tut-glow 1.2s ease-in-out infinite; }
 @keyframes tut-pulse { 50% { outline-color: rgba(229, 184, 75, .25); box-shadow: 0 0 0 6px rgba(229, 184, 75, .25); } }
-@keyframes tut-glow { 0%, 100% { filter: drop-shadow(0 0 3px #E5B84B) drop-shadow(0 0 3px #E5B84B); } 50% { filter: drop-shadow(0 0 10px #E5B84B) drop-shadow(0 0 6px #FFF3C4); } }
+@keyframes tut-glow { 0%, 100% { stroke: #E5B84B; stroke-width: 2.4px; } 50% { stroke: #FFF3C4; stroke-width: 4.5px; } }
 @media (max-width: 899px) {
   .tut { left: 8px; right: 8px; top: 58px; bottom: auto; width: auto; max-width: none; padding: 8px 10px; font-size: 13px; line-height: 1.5; max-height: 40vh; display: flex; flex-direction: column; }
   .tut-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
@@ -412,8 +416,8 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
   body.tut-on .hud-more { top: calc(56px + var(--tut-h, 0px)); }
 }
 @media (min-width: 900px) and (max-width: 1100px) { .tut { max-width: calc(100% - 420px); min-width: 280px; } }
-@media (prefers-reduced-motion: reduce) { .tut-target:not(.city), .city.tut-target .c-body { animation: none; } }
-body.calm .tut-target:not(.city), body.calm .city.tut-target .c-body { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tut-target:not(.city), .city.tut-target .c-crest path { animation: none; stroke: #E5B84B; stroke-width: 3.5px; } }
+body.calm .tut-target:not(.city), body.calm .city.tut-target .c-crest path { animation: none; stroke: #E5B84B; stroke-width: 3.5px; }
 
 /* โรงเรียนนายทัพ: รายการบท */
 .lesson-list { display: flex; flex-direction: column; gap: 8px; }
