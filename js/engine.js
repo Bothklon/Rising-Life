@@ -557,8 +557,9 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault') {
         report.atkLoss = Math.min(troops, Math.round(troops * clamp((defPower / atkPower) * 0.65, 0.05, 0.70) * loss.atk));
         report.defLoss = Math.min(to.troops, Math.round(to.troops * clamp((atkPower / defPower) * 0.65, 0.05, 0.75) * loss.def));
         to.troops -= report.defLoss;
-        // เผาเสบียงสำเร็จเมื่อพลังล้อมถึงเกณฑ์ (แผนรับที่ชนะทางลดพลังล้อมผ่าน atkMod ไม่ได้ปิดตาย)
-        report.raid = atkPower >= defPower * AT.raidThreshold;
+        // เผาเสบียงสำเร็จเมื่อพลังล้อมถึงเกณฑ์ และไม่ถูกโฉบค่ายตีแตกก่อน
+        // ซุ่มตีสวนโฉบค่ายล้อมได้เสมอไม่ว่าทัพล้อมใหญ่แค่ไหน (raidCap = โอกาสเผาสำเร็จสูงสุดของคู่แผนนั้น)
+        report.raid = atkPower >= defPower * AT.raidThreshold && chance(m.raidCap != null ? m.raidCap : 1);
         if (to.troops <= 0 && troops - report.atkLoss >= 1) { report.win = true; report.captured = true; } else {
           to.troops = Math.max(1, to.troops);
           report.returned = troops - report.atkLoss;

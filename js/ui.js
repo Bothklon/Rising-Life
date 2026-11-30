@@ -32,6 +32,7 @@ const fedge = id => THEME.edge[id] || '#4A443C';
 
 // ---------------------------------------------------------------- แผนรบ: ไอคอน คำอธิบาย และสิ่งที่ผู้เล่นรู้
 const TACTIC_ICON = { assault: 'sword', flank: 'bow', siege: 'camp', hold: 'shield', ambush: 'bolt', scorched: 'torch' };
+const STANCE_SHORT_NAME = { hold: 'ปักหลัก', ambush: 'ซุ่มตีสวน', scorched: 'ทิ้งเมือง' };
 const TACTIC_SHORT = {
   assault: 'พลัง +15% เสียทหารมาก', flank: 'เสียทหารน้อย', siege: 'ไม่ยึดเมือง เผาเสบียง/ป้อม',
   hold: 'ป้อม ×1.5 · ได้เปรียบตีโอบ', ambush: 'ชนะทางโหมตีและล้อม', scorched: 'ถอย 65% กับดักไฟ ตีกลับ',
@@ -1412,6 +1413,27 @@ const UI = {
   },
 
   // =========================================================== แผงเมือง
+  // สถิติเมืองแบบแถวเดียว: ไอคอน + ตัวเลข (คำอธิบายเต็มอยู่ใน title)
+  cityStats(rid, v, goldNow, foodNow) {
+    const r = R(rid), st = REGION[rid];
+    const chip = (ic, val, title, cls = '') => `<span class="gs ${cls}" title="${esc(title)}">${icon(ic)}<b>${val}</b></span>`;
+    const troops = v.level === 1 ? `${v.troopsText}` : v.troopsText;
+    const troopsTitle = v.level === 1 ? `ทหารคร่าว ๆ ${v.troopsMin}${v.troopsMax ? `–${v.troopsMax}` : '+'} นาย` : v.level === 0 ? 'ไม่รู้จำนวนทหาร (หมอกสงคราม)' : `ทหาร ${r.troops} นาย`;
+    const wall = v.wall == null ? '?' : `<span class="dots">${[0, 1, 2].map(i => `<i class="${i < v.wall ? (v.level === 2 && i >= v.effWall ? 'sab' : 'on') : ''}"></i>`).join('')}</span>`;
+    const dv = defenseView(rid, null, false, null);
+    const def = dv.level === 2 ? dv.est : dv.level === 1 ? `~${dv.lo}${dv.hi ? `–${dv.hi}` : '+'}` : '?';
+    const unrestCls = r.unrest > 75 ? 'bad' : r.unrest > 60 ? 'warn' : '';
+    const showUnrest = !isNeutral(r.owner) && v.unrest != null && r.unrest > 0; // 0% ไม่ต้องโชว์ ลดของบนจอ
+    return `<div class="goal-strip city-stats">
+      ${chip('troops', troops, troopsTitle)}
+      <span class="gs" title="กำแพง ${v.wall == null ? 'ไม่ทราบ' : `${v.wall} ระดับ`}">${icon('wall')}${wall}</span>
+      ${chip('shield', def, 'พลังป้องกัน (ทหาร × โบนัสป้อมและตระกูล)')}
+      ${chip('coin', v.level === 2 ? `+${goldNow}` : '?', `ทองฤดูนี้ (ฐาน ${r.baseGold})`)}
+      ${chip('wheat', v.level === 2 ? `+${foodNow}` : '?', `เสบียงฤดูนี้ (ฐาน ${st.baseFood})`)}
+      ${showUnrest ? chip('flame', `${r.unrest}%`, `ความไม่สงบ ${r.unrest}% · เกิน 75% เสี่ยงกบฏ`, unrestCls) : ''}
+    </div>`;
+  },
+
   renderPanel() {
     const panel = $('#panel');
     const key = UI.form ? `f:${UI.form.from}>${UI.form.to}` : UI.sel ? `c:${UI.sel}` : 'k';
@@ -1444,14 +1466,8 @@ const UI = {
       <div class="rp-head">${emblem(r.owner)}<div style="flex:1"><h3 style="color:var(--text)">${st.name}</h3><div class="rp-sub">${factionName(r.owner)}${!isNeutral(r.owner) ? ' · ' + esc(F(r.owner).leaderName) : ''}</div></div>
         <button class="btn icon-btn" type="button" data-cmd="deselect" aria-label="กลับไปภาพรวมอาณาจักร">${icon('close')}</button></div>
       <div class="tags">${tags.join('')}</div>
-      <div class="stat-grid">
-        <div class="stat"><span>ทหาร${v.level === 1 ? ' (คร่าว ๆ)' : ''}</span><b>${v.level === 1 ? `ทัพ${v.troopsText}` : v.troopsText}</b>${v.level === 1 ? ` <small class="muted">${v.troopsMin}${v.troopsMax ? `–${v.troopsMax}` : '+'} นาย</small>` : ''}</div>
-        <div class="stat"><span>กำแพง</span><b>${v.wall == null ? '?' : `<span class="dots">${[0, 1, 2].map(i => `<i class="${i < v.wall ? (v.level === 2 && i >= v.effWall ? 'sab' : 'on') : ''}"></i>`).join('')}</span>`}</b></div>
-        <div class="stat"><span>ทอง/ฤดูนี้</span><b>${v.level === 2 ? goldNow : '?'}</b> <small class="muted">(ฐาน ${r.baseGold})</small></div>
-        <div class="stat"><span>เสบียง/ฤดูนี้</span><b>${v.level === 2 ? foodNow : '?'}</b> <small class="muted">(ฐาน ${st.baseFood})</small></div>
-        <div class="stat"><span>พลังป้องกัน</span><b>${(() => { const dv = defenseView(rid, null, false, null); return dv.level === 2 ? dv.est : dv.level === 1 ? `~${dv.lo}${dv.hi ? `–${dv.hi}` : '+'}` : '?'; })()}</b></div>
-        <div class="stat"><span>ความไม่สงบ</span><b>${isNeutral(r.owner) ? '—' : v.unrest == null ? '?' : r.unrest + '%'}</b>${isNeutral(r.owner) || v.unrest == null ? '' : `<div class="meter"><div style="width:${r.unrest}%;background:${unrestColor}"></div></div>`}</div>
-      </div>${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารรับจ้าง ${r.mercs} นาย · สัญญาเหลือ ${r.mercTurns} ฤดู</div>` : ''}`;
+      ${UI.cityStats(rid, v, goldNow, foodNow)}
+${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารรับจ้าง ${r.mercs} นาย · สัญญาเหลือ ${r.mercTurns} ฤดู</div>` : ''}`;
     if (own) html += UI.ownCommands(rid);
     else html += UI.enemyCommands(rid);
     panel.innerHTML = html;
@@ -1474,25 +1490,27 @@ const UI = {
       feast: Cmd.checkFeast(p, rid),
     };
     const wc = wallCost(p, r);
-    const b = (cmd, ic, label, sub) => `<button class="btn" type="button" data-cmd="${cmd}" ${checks[cmd] || G.over ? 'disabled' : ''} title="${esc(checks[cmd] || '')}">${icon(ic)} ${label}<small>${sub}</small></button>`;
+    const tip = { attack: 'เลือกเป้าหมายบนแผนที่', move: 'ย้ายทหารไปเมืองของคุณที่ติดกัน', recruit: `${recruitGoldCost(p)} ทอง · ${ACT.recruit.foodCost} เสบียง`, wall: wc == null ? 'กำแพงสูงสุดแล้ว' : `${wc} ทอง → กำแพงระดับ ${r.wall + 1}`, feast: `${ACT.feast.goldCost} ทอง · ความไม่สงบ ${ACT.feast.unrestDelta}` };
+    const b = (cmd, ic, label, sub) => `<button class="btn" type="button" data-cmd="${cmd}" ${checks[cmd] || G.over ? 'disabled' : ''} title="${esc(checks[cmd] || tip[cmd])}">${icon(ic)} ${label}${sub ? `<small>${sub}</small>` : ''}</button>`;
     const reasons = Object.entries(checks).filter(([, v]) => v).map(([k, v]) => `${{ move: 'ย้ายทัพ', attack: 'บุก', recruit: 'เกณฑ์', wall: 'กำแพง', feast: 'งานเลี้ยง' }[k]}: ${v}`);
     const eff = effectiveStance(r);
     const stanceBtns = DEFENSE_STANCES.map(stc => {
       const err = Cmd.checkStance(p, rid, stc);
       const on = r.defenseStance === stc;
       return `<button class="btn stance${on ? ' on' : ''}" type="button" data-cmd="stance" data-s="${stc}" aria-pressed="${on}" ${(err && !on) || G.over ? 'disabled' : ''} title="${esc(err || TACTIC_DESC[stc])}">
-        ${icon(TACTIC_ICON[stc])}<span>${TAC.defense[stc].name}</span><small>${err && !on ? err : TACTIC_SHORT[stc]}</small></button>`;
+        ${icon(TACTIC_ICON[stc])}<span>${STANCE_SHORT_NAME[stc]}</span></button>`;
     }).join('');
-    return `<div class="h-sec">แผนรับประจำเมือง <small class="muted" style="font-family:var(--sans)">ฟรี ไม่ใช้แต้ม · มีผลตอนถูกบุก</small></div>
+    return `<div class="h-sec">แผนรับ <small class="muted" style="font-family:var(--sans)">ฟรี · มีผลตอนถูกบุก</small></div>
       <div class="stance-row">${stanceBtns}</div>
+      ${(() => { const why = DEFENSE_STANCES.filter(x => x !== r.defenseStance).map(x => [x, Cmd.checkStance(p, rid, x)]).filter(([, e]) => e && e !== 'แต้มคำสั่งไม่พอ'); return why.length ? `<div class="reason">${why.map(([x, e]) => `${STANCE_SHORT_NAME[x]}: ${e}`).join(' · ')}</div>` : ''; })()}
       ${eff !== r.defenseStance ? `<div class="reason">ตอนนี้มีผลเป็น${TAC.defense[eff].name} (${r.defenseStance === 'scorched' ? 'ไม่มีเมืองให้ถอย' : 'ปักหลักไม่ได้ฤดูนี้'})</div>` : ''}
-      <div class="h-sec">คำสั่ง (ใช้ 1 แต้ม)</div>
-      <div class="cmd-grid">
-        ${b('attack', 'sword', 'บุกโจมตี', 'เลือกเป้าหมายบนแผนที่')}
-        ${b('move', 'march', 'ย้ายทัพ', 'ไปเมืองของตัวเอง')}
-        ${b('recruit', 'troops', `เกณฑ์ +${ACT.recruit.troopsGain}`, `${recruitGoldCost(p)} ทอง · ${ACT.recruit.foodCost} เสบียง`)}
-        ${b('wall', 'wall', 'เสริมกำแพง', wc == null ? 'ระดับสูงสุดแล้ว' : `${wc} ทอง → ระดับ ${r.wall + 1}`)}
-        ${b('feast', 'feast', 'จัดงานเลี้ยง', `${ACT.feast.goldCost} ทอง · ไม่สงบ ${ACT.feast.unrestDelta}`)}
+      <div class="h-sec">คำสั่ง <small class="muted" style="font-family:var(--sans)">ใช้ 1 แต้ม</small></div>
+      <div class="cmd-grid c3">
+        ${b('attack', 'sword', 'บุก', '')}
+        ${b('move', 'march', 'ย้ายทัพ', '')}
+        ${b('recruit', 'troops', `เกณฑ์ +${ACT.recruit.troopsGain}`, `${recruitGoldCost(p)} ทอง`)}
+        ${b('wall', 'wall', 'กำแพง', wc == null ? 'เต็มแล้ว' : `${wc} ทอง`)}
+        ${b('feast', 'feast', 'งานเลี้ยง', `${ACT.feast.goldCost} ทอง`)}
         ${UI.mercButton(rid)}
       </div>
       <div class="reason">${G.over ? '' : reasons.slice(0, 2).join(' · ')}</div>`;
@@ -1503,7 +1521,7 @@ const UI = {
     const a = abilityOf(G.player, 'mercenaries');
     if (!a) return '';
     const err = Cmd.checkMercs(G.player, rid);
-    return `<button class="btn" type="button" data-cmd="mercs" ${err || G.over ? 'disabled' : ''} title="${esc(err || `ค่าจ้าง ${a.upkeepGold} ทอง/ฤดู · อยู่ ${a.contractSeasons} ฤดูแล้วออก`)}">${icon('coin')} ทหารรับจ้าง +${a.troops}<small>${a.goldCost} ทอง · ไม่ใช้แต้ม</small></button>`;
+    return `<button class="btn" type="button" data-cmd="mercs" ${err || G.over ? 'disabled' : ''} title="${esc(err || `ค่าจ้าง ${a.upkeepGold} ทอง/ฤดู · อยู่ ${a.contractSeasons} ฤดูแล้วออก`)}">${icon('coin')} รับจ้าง +${a.troops}<small>${a.goldCost} ทอง ฟรีแต้ม</small></button>`;
   },
 
   enemyCommands(rid) {
@@ -1520,9 +1538,9 @@ const UI = {
     }).filter(Boolean);
     const ks = knownStance(rid);
     const vi = view(rid);
-    html += `<div class="stance-info">${ks ? `${icon(TACTIC_ICON[ks])} <b>แผนรับ: ${TAC.defense[ks].name}</b>${vi.intelTurns > 0 ? ` <span class="tag ally">สายลับส่องอีก ${vi.intelTurns} ฤดู</span>` : ''}`
-      : `${icon('eye')} <b>แผนรับ: ไม่ทราบ</b><br><small class="muted">${esc(stanceHint(r.owner))}</small>`}</div>`;
-    html += '<div class="h-sec">บุกจากเมืองของคุณ</div>';
+    html += `<div class="stance-info" title="${esc(ks ? TACTIC_DESC[ks] : stanceHint(r.owner))}">${ks ? `${icon(TACTIC_ICON[ks])} แผนรับ: <b>${TAC.defense[ks].name}</b>`
+      : `${icon('eye')} แผนรับ: <b>ไม่ทราบ</b> <small class="muted">· ส่งสายลับเพื่อดู</small>`}</div>`;
+    html += '<div class="h-sec">บุกจาก</div>';
     if (!sources.length) html += '<p class="muted" style="font-size:13px">ไม่มีเมืองของคุณที่ติดกับที่นี่ (หรือเดินทัพผ่านแดนพันธมิตรมาถึง)</p>';
     else html += `<div class="src-list">${sources.map(({ src, t, verdict, approx, err }) =>
       `<button class="btn" type="button" data-cmd="attack-from" data-r="${src.id}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">
@@ -2077,8 +2095,23 @@ const UI = {
     });
   },
 
+  // ผลจบเกมที่แสดงได้เสมอ: ถ้าข้อความหาย (เซฟเก่า/ทางจบที่ไม่ได้ใส่ข้อความ) สร้างจากเหตุผลแทน ไม่ให้ขึ้น undefined
+  safeResult() {
+    const src = G.result || {};
+    const winner = src.winner && FACTION[src.winner] ? src.winner : null;
+    const r = { ...src, win: src.win != null ? !!src.win : winner === G.player };
+    const reasons = ['throne', 'conquest', 'score', 'eliminated'];
+    const reason = reasons.includes(r.reason) ? r.reason : (r.win ? 'score' : 'eliminated');
+    const who = winner ? factionName(winner) : '';
+    const fallback = r.win
+      ? { throne: `${factionName(G.player)}ขึ้นครองบัลลังก์แห่งอัสดง`, conquest: `${factionName(G.player)}พิชิตทั้งแผ่นดิน`, score: `${factionName(G.player)}ทรงอำนาจที่สุดเมื่อสงครามสิ้นสุด` }[reason]
+      : reason === 'eliminated' ? `${factionName(G.player)}ล่มสลาย`
+      : `${who || 'ตระกูลอื่น'}${{ throne: 'ขึ้นครองบัลลังก์', conquest: 'พิชิตทั้งแผ่นดิน', score: 'ได้รับเลือกจากสภาขุนนาง' }[reason]} คุณพ่ายแพ้`;
+    G.result = { ...r, win: !!r.win, reason, winner, text: typeof r.text === 'string' && r.text.trim() ? r.text : fallback };
+    return G.result;
+  },
   gameOver() {
-    const r = G.result;
+    const r = UI.safeResult();
     if (!UI._endScene) {
       UI._endScene = true;
       Sfx.play(r.win ? 'victory' : 'defeat');

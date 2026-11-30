@@ -376,7 +376,7 @@
         "espionageCostMult": 1.0,
         "scoutExtraTurns": 0
       },
-      "traitSummary": "รายได้ทอง +30% · จ้างทหารรับจ้าง 100 นายเข้าเมืองไหนก็ได้ทันที (70 ทอง ไม่ใช้แต้ม ค่าจ้าง 20 ทอง/ฤดู อยู่ 3 ฤดู)",
+      "traitSummary": "ทอง +30% เกณฑ์ทหารแพงขึ้น 10% · จ้างทหารรับจ้างได้ทันที",
       "ai": {
         "personality": "นายทุนเจ้าเล่ห์",
         "aggression": 0.3,
@@ -433,7 +433,7 @@
         "espionageCostMult": 0.8,
         "scoutExtraTurns": 0
       },
-      "traitSummary": "แผนลับสำเร็จ +20% ถูกลง 20% · กบฏไร้ธง: ปลุกปั่นสำเร็จแล้วทหารศัตรู 15% แปรพักตร์ ลุกฮือตีเมืองทันที · ป้องกัน +10%",
+      "traitSummary": "แผนลับ +20% ถูกลง 20% ป้องกัน +10% · ปลุกปั่นแล้วศัตรูแปรพักตร์",
       "ai": {
         "personality": "เงาแห่งแผนลับ",
         "aggression": 0.5,
@@ -1628,9 +1628,10 @@
       },
       "siege_ambush": {
         "tag": "def_win",
-        "atkMod": -0.2,
+        "atkMod": -0.1,
         "atkLossMod": 0.3,
-        "defLossMod": -0.2
+        "defLossMod": -0.2,
+        "raidCap": 0.5
       },
       "assault_scorched": {
         "tag": "def_win",

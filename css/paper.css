@@ -357,3 +357,37 @@ body.calm .city.cue .c-crest path { animation: none; stroke: #E5B84B; stroke-wid
 .ach.got { box-shadow: 2px 2px 0 rgba(27, 20, 16, .25); }
 .hall-table .emblem { border-radius: 50%; display: inline-grid; place-items: center; color: var(--on-fill); }
 .hall-table .emblem .ic { width: 14px; height: 14px; }
+/* ความสำเร็จที่ยังไม่ปลดล็อก: อ่านออกชัด แยกด้วยกรอบประและตราสีจาง ไม่ใช้ทั้งการ์ดจาง */
+.ach.locked { opacity: 1; background-color: var(--paper-hi); border-style: dashed; box-shadow: none; }
+.ach.locked b { color: #4A3B2C; }
+.ach.locked small { color: #5A4A38; }
+.ach.locked .ach-ic { opacity: .55; }
+
+/* =====================================================================
+   แผงเมือง: สถิติแถวเดียว ปุ่มคำสั่ง 3 คอลัมน์ ไม่มีคำอธิบายซ้ำบนปุ่ม
+   ===================================================================== */
+.city-stats { margin: 6px 0 4px; gap: 5px; }
+.city-stats .gs { padding: 3px 8px; }
+.city-stats .dots { margin-left: 2px; }
+.cmd-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cmd-grid.c3 .btn { min-height: 52px; padding: 5px 4px; font-size: 13.5px; }
+.stance-row .stance { min-height: 50px; }
+.stance-row .stance span { font-size: 13.5px; }
+.rp-head h3 { font-size: 19px; }
+.tags { margin: 4px 0; }
+@media (max-width: 899px) {
+  /* แผงเปิดอยู่: แถบสรุปบนที่จับซ้ำกับหัวแผง ซ่อนไว้ เหลือแค่ที่จับ */
+  .sheet:not([data-state="peek"]) .sheet-summary { display: none; }
+  .cmd-grid.c3 .btn { min-height: 54px; }
+  .rp-head { margin-bottom: 2px; }
+  .rp-head .emblem { width: 32px !important; height: 32px !important; }
+  .rp-head h3 { font-size: 18px; }
+}
+@media (max-width: 899px) {
+  .city-stats { gap: 4px; }
+  .city-stats .gs { padding: 2px 6px; font-size: 12.5px; gap: 3px; }
+  .city-stats .gs .ic { width: 13px; height: 13px; }
+  .city-stats .dots i { width: 8px; height: 8px; }
+  .stance-row .stance { flex-direction: row; min-height: 44px; gap: 5px; padding: 4px; }
+  .stance-row .stance .ic { width: 16px; height: 16px; }
+}
