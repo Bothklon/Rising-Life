@@ -21,6 +21,13 @@ const REGION = Object.fromEntries(DATA.regions.map(r => [r.id, r]));
 const REGION_IDS = DATA.regions.map(r => r.id);
 const THRONE_ID = DATA.regions.find(r => r.isThrone).id;
 const EVENT = Object.fromEntries(DATA.events.map(e => [e.id, e]));
+// ---------------------------------------------------------------- หมอกสงคราม (DATA.fogOfWar)
+const FOG = DATA.fogOfWar;
+// ค่าคำสั่งสอดแนมอยู่ที่ fogOfWar.scoutAction ที่เดียว แล้วแปลงเป็นรูปแบบเดียวกับแผนลับอื่น
+ACT.espionage.scout = {
+  ap: FOG.scoutAction.apCost, goldCost: FOG.scoutAction.goldCost, influenceCost: 0, baseChance: FOG.scoutAction.successRate,
+  failDetectChance: FOG.scoutAction.failDetectChance, failRelationPenalty: FOG.scoutAction.failRelationPenalty, revealTurns: FOG.scoutAction.revealTurns,
+};
 const ESPIONAGE_TYPES = ['scout', 'burnGranary', 'sabotageWall', 'inciteRevolt', 'spreadRumors', 'assassinate'];
 
 const isNeutral = id => !FACTION[id];
@@ -28,11 +35,49 @@ const factionName = id => (FACTION[id] ? FACTION[id].nameTh : NEUTRAL[id].nameTh
 const shortName = id => (FACTION[id] ? FACTION[id].shortName : NEUTRAL[id].nameTh);
 const factionColor = id => (FACTION[id] ? FACTION[id].color : NEUTRAL[id].color);
 
+// ---------------------------------------------------------------- ข่าวกรอง 3 ระดับ: 0 = หมอกทึบ, 1 = ข่าวชายแดน, 2 = ข่าวชัด
+// ui.js และ ai.js ต้องอ่านข้อมูลเมืองของคนอื่นผ่าน getVisibleRegionInfo() เท่านั้น (บอทห้ามมองทะลุหมอก)
+function intelTurns(viewerId, regionId) { return (G.intel && G.intel[viewerId] && G.intel[viewerId][regionId]) || 0; }
+function revealIntel(viewerId, regionId, turns) {
+  if (isNeutral(viewerId)) return;
+  if (!G.intel[viewerId]) G.intel[viewerId] = {};
+  G.intel[viewerId][regionId] = Math.max(intelTurns(viewerId, regionId), turns);
+}
+function getIntelLevel(viewerId, regionId) {
+  if (!FOG.enabled) return 2;
+  const r = R(regionId);
+  if (r.owner === viewerId) return 2;
+  if (!isNeutral(r.owner) && !isNeutral(viewerId) && isAllied(viewerId, r.owner)) return 2;
+  if (intelTurns(viewerId, regionId) > 0) return 2;
+  const near = REGION[regionId].neighbors.concat(REGION[regionId].seaNeighbors).some(n =>
+    R(n).owner === viewerId || (FOG.scoutAction.revealNeighborsAsScouted && intelTurns(viewerId, n) > 0));
+  return near ? 1 : 0;
+}
+function troopBand(troops) { return FOG.troopBands.find(b => troops <= b.max) || FOG.troopBands[FOG.troopBands.length - 1]; }
+function getVisibleRegionInfo(viewerId, regionId) {
+  const r = R(regionId), level = getIntelLevel(viewerId, regionId);
+  const base = { level, owner: r.owner, intelTurns: intelTurns(viewerId, regionId) };
+  // ฝ่ายอิสระปักหลักเสมอ (เป็นกติกาที่ทุกคนรู้)
+  const publicStance = isNeutral(r.owner) ? 'hold' : null;
+  if (level === 2) {
+    return { ...base, troopsText: String(r.troops), troopsEst: r.troops, troopsMin: r.troops, troopsMax: r.troops,
+      wall: r.wall, effWall: effectiveWall(null, r), defenseStance: effectiveStance(r), unrest: isNeutral(r.owner) ? null : r.unrest };
+  }
+  if (level === 1) {
+    const band = troopBand(r.troops), i = FOG.troopBands.indexOf(band);
+    return { ...base, troopsText: band.label, troopsEst: band.aiEstimate, troopsMin: i ? FOG.troopBands[i - 1].max + 1 : 1,
+      troopsMax: i === FOG.troopBands.length - 1 ? null : band.max, wall: r.wall, effWall: r.wall, defenseStance: publicStance, unrest: null };
+  }
+  return { ...base, troopsText: '?', troopsEst: FOG.fogTroopEstimate, troopsMin: null, troopsMax: null,
+    wall: null, effWall: null, defenseStance: publicStance, unrest: null };
+}
+
 // ---------------------------------------------------------------- สร้างเกม
 // ฟิลด์ระบบแผนรบประจำเมือง และสถิติ (ใช้ทั้งเกมใหม่และแปลงเซฟเก่า)
-const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, intelRevealedTurns: 0, cannotHoldTurns: 0 };
+const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, cannotHoldTurns: 0 };
 function tacticStateDefaults() {
   return {
+    intel: {},           // intel[ผู้มอง][เมือง] = จำนวนฤดูที่สายลับยังส่องอยู่ (หมอกแยกของใครของมัน)
     playerTactics: [],
     tacticStats: Object.fromEntries(Object.keys(DATA.combatTactics.attack).map(k => [k, { used: 0, won: 0 }])),
     stanceStats: Object.fromEntries(Object.keys(DATA.combatTactics.defense).map(k => [k, { used: 0, held: 0 }])),
@@ -288,7 +333,6 @@ function setOwner(region, newOwner) {
 // เมืองเปลี่ยนมือ: แผนรับกลับเป็นปักหลัก และข่าวกรองเก่าหมดอายุ
 function resetRegionTactics(region) {
   region.defenseStance = 'hold';
-  region.intelRevealedTurns = 0;
   region.cannotHoldTurns = 0;
 }
 
@@ -419,6 +463,9 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault') {
     if (targetId === THRONE_ID) addChronicle(`${factionName(attacker)} ยึดนครบัลลังก์`);
     eliminateIfEmpty(defender);
   }
+  // ศึกที่เพิ่งปะทะ: ทั้งสองฝ่ายเห็นเมืองนี้ชัดไปอีกฤดู (ม้าเร็วกลับมารายงาน)
+  revealIntel(attacker, targetId, FOG.battleRevealTurns);
+  if (!isNeutral(defender)) revealIntel(defender, targetId, FOG.battleRevealTurns);
   // สถิติการใช้แผน (simulate.js อ่านค่านี้)
   const ts = G.tacticStats[tactic]; ts.used++; if (report.win) ts.won++;
   const ss = G.stanceStats[stance]; ss.used++; if (!report.win) ss.held++;
@@ -668,6 +715,17 @@ const Cmd = {
   // opts: { faction, region, faction2 }
   checkEspionage(id, type, opts) {
     const cost = espionageCost(id, type);
+    if (type === 'scout') {
+      // สอดแนมได้ทุกเมืองที่ไม่ใช่ของเราหรือพันธมิตร รวมเมืองของขุนนางอิสระ
+      if (!opts.region) return 'ยังไม่ได้เลือกเป้าหมาย';
+      const r = R(opts.region);
+      if (r.owner === id) return 'เป็นเมืองของคุณเอง';
+      if (!isNeutral(r.owner) && isAllied(id, r.owner)) return 'เมืองพันธมิตรเห็นข้อมูลชัดอยู่แล้ว';
+      if (intelTurns(id, opts.region) > 0) return `มีสายลับส่องเมืองนี้อยู่แล้ว (${intelTurns(id, opts.region)} ฤดู)`;
+      if (F(id).espionageTargetsUsed.includes(`R:${opts.region}`)) return 'ส่งสายลับไปเมืองนี้แล้วในฤดูนี้';
+      if (F(id).gold < cost.gold) return `ต้องใช้ ${cost.gold} ทอง`;
+      return needAP(id);
+    }
     const targets = espionageTargetsOf(type, opts);
     if (!targets.length) return 'ยังไม่ได้เลือกเป้าหมาย';
     for (const t of targets) {
@@ -677,7 +735,6 @@ const Cmd = {
     }
     if (type === 'spreadRumors' && opts.faction === opts.faction2) return 'ต้องเลือกสองตระกูลที่ต่างกัน';
     if (type === 'assassinate' && F(opts.faction).leaderDeadTurns > 0) return 'ประมุขของตระกูลนี้เพิ่งเสียชีวิต';
-    if (type === 'scout' && R(opts.region).intelRevealedTurns > 0 && F(id).isPlayer) return 'รู้แผนรับของเมืองนี้อยู่แล้ว';
     if (type === 'sabotageWall' && R(opts.region).wall - (R(opts.region).wallSabotagedTurns > 0 ? 1 : 0) <= 0) return 'เมืองนี้ไม่มีกำแพงให้บ่อนทำลาย';
     if (F(id).gold < cost.gold) return `ต้องใช้ ${cost.gold} ทอง`;
     if (F(id).influence < cost.influence) return `ต้องใช้อิทธิพล ${cost.influence}`;
@@ -692,7 +749,7 @@ const Cmd = {
     const p = espionageChance(id, type, main);
     spendAP(id); F(id).gold -= cost.gold; F(id).influence -= cost.influence;
     F(id).buffs.nextEspionageBonus = 0;
-    F(id).espionageTargetsUsed.push(...targets);
+    F(id).espionageTargetsUsed.push(...(type === 'scout' ? [`R:${opts.region}`] : targets));
     const success = chance(p);
     const res = { ok: true, success, detected: false, leaked: false, type, chance: p };
     const me = factionName(id);
@@ -710,9 +767,10 @@ const Cmd = {
         }
         case 'scout': {
           const r = R(opts.region);
-          if (isMe) r.intelRevealedTurns = c.revealTurns;
-          res.detail = `แผนรับของ${REGION[opts.region].name}: ${TAC.defense[effectiveStance(r)].name} (รู้ได้ ${c.revealTurns} ฤดู)`;
-          if (isMe) addLog(`🔍 สอดแนม ${REGION[opts.region].name}: ตั้ง${TAC.defense[effectiveStance(r)].name}`, 'good', [id]);
+          const turns = c.revealTurns + (FACTION[id].bonuses.scoutExtraTurns || 0);
+          revealIntel(id, opts.region, turns);
+          res.detail = `${REGION[opts.region].name}: ทหาร ${r.troops} · กำแพง ${r.wall} · ${TAC.defense[effectiveStance(r)].name} — เห็นชัด ${turns} ฤดู${FOG.scoutAction.revealNeighborsAsScouted ? ' และเห็นเมืองรอบข้างคร่าว ๆ' : ''}`;
+          if (isMe) addLog(`🔍 สายลับฝังตัวที่ ${REGION[opts.region].name}: ทหาร ${r.troops} ตั้ง${TAC.defense[effectiveStance(r)].name}`, 'good', [id]);
           break;
         }
         case 'sabotageWall': {
@@ -1028,8 +1086,10 @@ function phaseStartSeason() {
     const r = R(rid);
     r.capturedThisTurn = false; r.goldBlockedThisTurn = false;
     if (r.wallSabotagedTurns > 0) r.wallSabotagedTurns--;
-    ['scorchedTurns', 'fortBrokenTurns', 'intelRevealedTurns', 'cannotHoldTurns'].forEach(k => { if (r[k] > 0) r[k]--; });
+    ['scorchedTurns', 'fortBrokenTurns', 'cannotHoldTurns'].forEach(k => { if (r[k] > 0) r[k]--; });
   });
+  // สายลับหมดเวลาทีละฤดู
+  Object.values(G.intel).forEach(m => Object.keys(m).forEach(k => { if (--m[k] <= 0) delete m[k]; }));
   addLog(`${seasonIcon()} ฤดู${season().nameTh} ปีที่ ${year()} เริ่มต้น`, 'season', [G.player]);
   rollEvent();
 }
@@ -1062,6 +1122,11 @@ function migrateSave(s) {
   Object.values(s.regions).forEach(r => { Object.entries(REGION_TACTIC_DEFAULTS).forEach(([k, v]) => { if (r[k] === undefined) r[k] = v; }); });
   const d = tacticStateDefaults();
   Object.keys(d).forEach(k => { if (s[k] === undefined) s[k] = d[k]; });
+  // ข่าวกรองแบบเก่าเก็บไว้ที่เมือง → ย้ายเข้า intel ของผู้เล่น
+  Object.values(s.regions).forEach(r => {
+    if (r.intelRevealedTurns > 0) { s.intel[s.player] = s.intel[s.player] || {}; s.intel[s.player][r.id] = r.intelRevealedTurns; }
+    delete r.intelRevealedTurns;
+  });
   return s;
 }
 function loadGame() { const s = readSave(); if (s) G = migrateSave(s); return !!s; }

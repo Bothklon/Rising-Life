@@ -13,7 +13,7 @@ function fresh(player = 'asawar', difficulty = 'normal') {
   vm.runInContext(src + `
     ;this.api = { newGame, endSeason, Cmd, resolveEvent, eventChoiceEnabled, eventEligible, resolveAttack, incomeOf, phaseEconomy, phaseUnrest,
       phaseThroneAndAdvance, phaseStartSeason, checkGameOver, score, ranking, Rng, EVENT, DATA, F, R, rel, isAllied, alliesOf,
-      battlePreview, aiTakeTurn, get G() { return G; } };`, ctx);
+      battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo, get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty);
   return ctx.api;
 }
@@ -242,15 +242,71 @@ test('บ่อนทำลายกำแพงสำเร็จ: ศัตร
   A.phaseStartSeason();
   assert.strictEqual(A.Cmd.checkStance('silathan', 'R04', 'hold'), null);
 });
-test('สอดแนมแผนรับ: เปิดดูได้ 2 ฤดู', () => {
+test('สอดแนม: เห็นชัด 3 ฤดู และเมืองรอบข้างเป้าหมายเห็นคร่าว ๆ', () => {
   const A = fresh();
   A.F('asawar').gold = 500; A.Rng.random = () => 0.01;
-  A.R('R05').defenseStance = 'ambush';
+  assert.strictEqual(A.getIntelLevel('asawar', 'R07'), 0);
   const res = A.Cmd.espionage('asawar', 'scout', { region: 'R05' });
-  assert.ok(res.success && /ซุ่มตีสวน/.test(res.detail));
-  assert.strictEqual(A.R('R05').intelRevealedTurns, 2);
+  assert.ok(res.success);
+  assert.strictEqual(A.getIntelLevel('asawar', 'R05'), 2);
+  assert.strictEqual(A.getIntelLevel('asawar', 'R07'), 1, 'เพื่อนบ้านของเป้าหมาย');
   A.phaseStartSeason(); A.phaseStartSeason();
-  assert.strictEqual(A.R('R05').intelRevealedTurns, 0);
+  assert.strictEqual(A.getIntelLevel('asawar', 'R05'), 2);
+  A.phaseStartSeason();
+  assert.strictEqual(A.getIntelLevel('asawar', 'R05'), 0);
+});
+test('สอดแนมเมืองขุนนางอิสระได้ (เช่นนครบัลลังก์)', () => {
+  const A = fresh();
+  A.F('asawar').gold = 500; A.Rng.random = () => 0.01;
+  assert.ok(A.Cmd.espionage('asawar', 'scout', { region: 'R01' }).success);
+  assert.strictEqual(A.getVisibleRegionInfo('asawar', 'R01').troopsText, '550');
+});
+test('กาฬวารีสอดแนมนานขึ้น 1 ฤดู', () => {
+  const A = fresh('kalawari');
+  A.F('kalawari').gold = 500; A.Rng.random = () => 0.01;
+  A.Cmd.espionage('kalawari', 'scout', { region: 'R04' });
+  assert.strictEqual(A.G.intel.kalawari.R04, 4);
+});
+
+console.log('หมอกสงคราม 3 ระดับ');
+test('ระดับ 2: เมืองตัวเองและพันธมิตร · ระดับ 1: ติดชายแดน/ทะเล · ระดับ 0: เมืองไกล', () => {
+  const A = fresh('ploengsuriya');
+  assert.strictEqual(A.getIntelLevel('ploengsuriya', 'R10'), 2);
+  assert.strictEqual(A.getIntelLevel('ploengsuriya', 'R14'), 1);
+  assert.strictEqual(A.getIntelLevel('ploengsuriya', 'R06'), 1, 'ติดเส้นทางทะเล');
+  assert.strictEqual(A.getIntelLevel('ploengsuriya', 'R04'), 0);
+  A.F('ploengsuriya').influence = 100;
+  A.Cmd.marriage('ploengsuriya', 'silathan');
+  assert.strictEqual(A.getIntelLevel('ploengsuriya', 'R04'), 2);
+});
+test('ระดับ 1 บอกขนาดทัพคร่าว ๆ และป้อม แต่ไม่บอกตัวเลข ความสงบ และแผนรับ', () => {
+  const A = fresh('ploengsuriya');
+  const band = n => { A.R('R06').troops = n; return A.getVisibleRegionInfo('ploengsuriya', 'R06'); };
+  assert.deepStrictEqual([band(79).troopsText, band(80).troopsText, band(159).troopsText, band(160).troopsText], ['น้อย', 'กลาง', 'กลาง', 'ใหญ่']);
+  const v = band(120);
+  assert.strictEqual(v.troopsEst, 120);
+  assert.strictEqual(v.wall, 1);
+  assert.strictEqual(v.defenseStance, null);
+  assert.strictEqual(v.unrest, null);
+});
+test('ระดับ 0 ซ่อนทุกอย่าง และให้ค่าประเมินกลาง', () => {
+  const A = fresh('ploengsuriya');
+  const v = A.getVisibleRegionInfo('ploengsuriya', 'R04');
+  assert.deepStrictEqual([v.troopsText, v.troopsEst, v.wall, v.defenseStance], ['?', 100, null, null]);
+  assert.strictEqual(v.owner, 'silathan', 'เจ้าของเมืองเห็นเสมอ');
+});
+test('ปะทะกันแล้วทั้งสองฝ่ายเห็นเมืองนั้นชัดไปอีกฤดู', () => {
+  const A = fresh();
+  A.R('R12').owner = 'silathan';
+  A.Rng.random = () => 0.99;
+  A.Cmd.attack('asawar', 'R03', 'R12', 50, 'flank');
+  assert.strictEqual(A.getIntelLevel('asawar', 'R12'), 2);
+  assert.strictEqual(A.G.intel.silathan.R12, 2);
+});
+test('ปิดหมอก (fogOfWar.enabled = false) เห็นทุกอย่าง', () => {
+  const A = fresh();
+  A.DATA.fogOfWar.enabled = false;
+  assert.strictEqual(A.getIntelLevel('asawar', 'R08'), 2);
 });
 test('โหมดง่าย: AI ไม่บุกเมืองผู้เล่นใน 4 ฤดูแรก', () => {
   const A = fresh('asawar', 'easy');

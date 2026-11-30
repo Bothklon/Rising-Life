@@ -146,3 +146,9 @@ body.calm #layer-season .fx-particle { display: none; }
 body.calm .fx-smoke, body.calm .route.hl-attack, body.calm .city .c-tgt, body.calm .march-arrow, body.calm .city-shake { animation: none; }
 body.calm .fx-smoke { opacity: .4; }
 body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-delay: 0s !important; }
+
+/* ---------- หมอกสงคราม 3 ระดับ ---------- */
+.territory.fog { filter: brightness(0.75) saturate(0.6); }
+.city .c-eye-t { font: 700 11px var(--sans); fill: #FFF8EA; text-anchor: start; }
+.city .intel-0 .c-troops { fill: #E6DCC8; }
+#map.zoom-far .c-eye { display: none; }

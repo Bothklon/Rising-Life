@@ -1,7 +1,7 @@
 // ส่วนติดต่อผู้ใช้: หน้าเริ่ม, HUD, แผนที่ SVG, แผงคำสั่งเมือง, หน้าต่างต่าง ๆ
 'use strict';
 
-/* global TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
+/* global getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
    battlePreview, seaCost, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
@@ -45,10 +45,26 @@ const TACTIC_DESC = {
 const TAG_UI = { atk_win: ['ชนะทาง', 'v-strong'], def_win: ['แพ้ทาง', 'v-weak'], neutral: ['สูสี', 'v-even'] };
 // แผนรับที่ผู้เล่นรู้: เมืองตัวเอง / ฝ่ายอิสระ (ปักหลักเสมอ) / เมืองที่สอดแนมแล้ว
 function knownStance(rid) {
-  const r = R(rid);
-  if (r.owner === G.player || isNeutral(r.owner) || r.intelRevealedTurns > 0) return effectiveStance(r);
-  return null;
+  return getVisibleRegionInfo(G.player, rid).defenseStance;
 }
+// สิ่งที่ผู้เล่นเห็นของเมือง (ผ่านหมอก) — ใช้แทนการอ่าน R(rid) ตรง ๆ ทุกที่ที่เป็นเมืองของคนอื่น
+const view = rid => getVisibleRegionInfo(G.player, rid);
+const INTEL_LABEL = ['หมอกทึบ', 'ข่าวชายแดน', 'ข่าวชัด'];
+// พลังป้องกันที่ผู้เล่นประเมินได้: ข่าวชัด = ตัวเลขจริง · ข่าวชายแดน = ช่วงจากขนาดทัพ · หมอก = ไม่รู้
+function defenseView(rid, attacker, betrayal, stance) {
+  const v = view(rid), r = R(rid);
+  let mult;
+  if (v.level === 2) mult = defenseMult(r, attacker, betrayal, stance);
+  else {
+    const fm = stance && TAC.defense[stance] && TAC.defense[stance].fortMult != null ? TAC.defense[stance].fortMult : 1;
+    mult = 1.1 + 0.3 * (v.wall != null ? v.wall : 1) * fm + (REGION[rid].isThrone ? 0.15 : 0);
+    if (!isNeutral(v.owner)) { mult += FACTION[v.owner].bonuses.defenseMultBonus; if (F(v.owner).leaderDeadTurns > 0) mult -= 0.1; }
+  }
+  const lo = v.troopsMin != null ? v.troopsMin * mult : null;
+  const hi = v.troopsMax != null ? v.troopsMax * mult : null;
+  return { level: v.level, mult, est: Math.round(v.troopsEst * mult), lo: lo && Math.round(lo), hi: hi && Math.round(hi), info: v };
+}
+function verdictOf(ratio) { return ratio >= 1.35 ? 'strong' : ratio >= 1.05 ? 'edge' : ratio >= 0.8 ? 'even' : 'weak'; }
 function stanceHint(owner) {
   if (isNeutral(owner)) return 'ขุนนางอิสระปักหลักหลังกำแพงเสมอ';
   const t = FACTION[owner].ai.tactics;
@@ -301,6 +317,7 @@ function regionYield(rid) {
 function cityNodeSVG(rid, target, selected) {
   const r = R(rid), st = REGION[rid], M = THEME.map;
   const owner = r.owner, fill = fcolor(owner), edge = fedge(owner);
+  const v = view(rid);
   const k = st.isThrone ? 1.35 : 1;
   const R0 = 26 * k;
   let out = '';
@@ -321,7 +338,7 @@ function cityNodeSVG(rid, target, selected) {
   }
   // วงแหวนเมือง: เรียบเสมอ + ขอบหยักเมื่อมีป้อม (แดงถ้าถูกบ่อนทำลาย)
   out += `<circle r="${R0 + 4}" fill="${edge}"/>`;
-  if (r.wall > 0) {
+  if (v.wall > 0) {
     const teeth = st.isThrone ? 20 : 14, ro = R0 + 8, ri = R0 + 3.5, step = (Math.PI * 2) / teeth;
     let d = '';
     for (let i = 0; i < teeth; i++) {
@@ -329,7 +346,7 @@ function cityNodeSVG(rid, target, selected) {
       const pts = [[ri, a], [ro, a], [ro, b], [ri, b]].map(([rad, ang]) => `${(rad * Math.cos(ang)).toFixed(1)} ${(rad * Math.sin(ang)).toFixed(1)}`);
       d += (i ? ' L' : 'M') + pts.join(' L');
     }
-    out += `<path class="c-fort" d="${d} Z" fill="${r.wallSabotagedTurns > 0 ? M.danger : edge}"/>`;
+    out += `<path class="c-fort" d="${d} Z" fill="${v.level === 2 && v.effWall < v.wall ? M.danger : edge}"/>`;
   }
   // ตรา
   const s = 1.25 * k;
@@ -338,9 +355,9 @@ function cityNodeSVG(rid, target, selected) {
     <g transform="translate(${-12 * s} ${-12 * s}) scale(${s})" fill="${M.parch}"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[owner]]}"/></g>`;
   // แจ้งเตือน (เฉพาะเมื่อมีปัญหา)
   const alerts = [];
-  if (!isNeutral(owner) && r.unrest > 60) alerts.push(['flame', `${r.unrest}%`]);
-  if (r.wallSabotagedTurns > 0) alerts.push(['hammer', '']);
-  if (r.goldBlockedThisTurn) alerts.push(['skull', '']);
+  if (v.level === 2 && !isNeutral(owner) && r.unrest > 60) alerts.push(['flame', `${r.unrest}%`]);
+  if (v.level === 2 && r.wallSabotagedTurns > 0) alerts.push(['hammer', '']);
+  if (v.level === 2 && r.goldBlockedThisTurn) alerts.push(['skull', '']);
   if (alerts.length) {
     const w = alerts.reduce((t, [, txt]) => t + 16 + txt.length * 7, 6);
     out += `<g class="c-alert" transform="translate(${R0 * 0.45} ${-R0 - 14})">
@@ -351,26 +368,33 @@ function cityNodeSVG(rid, target, selected) {
   // ป้ายแผนรับ: เมืองชายแดนของเรา และเมืองศัตรูที่สอดแนมแล้ว
   const mine = owner === G.player;
   const border = REGION[rid].neighbors.concat(REGION[rid].seaNeighbors).some(n => R(n).owner !== owner);
-  if ((mine && border) || (!mine && !isNeutral(owner) && r.intelRevealedTurns > 0)) {
+  if ((mine && border) || (!mine && !isNeutral(owner) && v.intelTurns > 0)) {
     const stc = effectiveStance(r);
     const bg = { hold: '#4A3E2F', ambush: '#8A6410', scorched: '#9E1F1F' }[stc];
     out += `<g class="c-stance" transform="translate(${-R0 - 2} ${R0 - 6})"><title>${TAC.defense[stc].name}</title>
       <circle r="11" fill="${bg}" stroke="${M.parch}" stroke-width="1.5"/>
       <g transform="translate(-7 -7) scale(.58)" fill="#FFF8EA"><path fill-rule="evenodd" d="${ICON_PATHS[TACTIC_ICON[stc]]}"/></g></g>`;
   }
-  // แคปซูลทหาร
-  const digits = String(r.troops).length;
-  const cw = 30 + digits * 9;
-  out += `<g class="c-capsule troop-pill" transform="translate(0 ${R0 + 17})">
-    <rect x="${-cw / 2}" y="-11" width="${cw}" height="22" rx="11" fill="${M.ink}" stroke="${M.parch}" stroke-opacity=".5" stroke-width="1"/>
-    <g transform="translate(${-cw / 2 + 6} -7) scale(.58)" fill="#E5B84B"><path d="${ICON_PATHS.sword}"/></g>
-    <text class="c-troops" x="${7}" y="5">${r.troops}</text></g>`;
+  // ดวงตา: สายลับยังส่องอยู่กี่ฤดู
+  if (!mine && v.intelTurns > 0) {
+    out += `<g class="c-eye" transform="translate(${-R0 - 4} ${-R0 + 2})"><title>สายลับส่องอีก ${v.intelTurns} ฤดู</title>
+      <rect x="-12" y="-9" width="30" height="18" rx="9" fill="${M.ink}" stroke="${M.parch}" stroke-opacity=".6"/>
+      <g transform="translate(-9 -5.5) scale(.46)" fill="#E5B84B"><path fill-rule="evenodd" d="${ICON_PATHS.eye}"/></g>
+      <text class="c-eye-t" x="10" y="4">${v.intelTurns}</text></g>`;
+  }
+  // แคปซูลทหาร: ชัด = ตัวเลข · ชายแดน = ช่วงคร่าว ๆ (เส้นประ) · หมอก = ? สีเทา
+  const cw = 30 + String(v.troopsText).length * (v.level === 1 ? 12 : 9);
+  const capFill = v.level === 0 ? '#5A5249' : M.ink;
+  out += `<g class="c-capsule troop-pill intel-${v.level}" transform="translate(0 ${R0 + 17})">
+    <rect x="${-cw / 2}" y="-11" width="${cw}" height="22" rx="11" fill="${capFill}" stroke="${M.parch}" stroke-opacity="${v.level === 1 ? 0.9 : 0.5}" stroke-width="${v.level === 1 ? 1.6 : 1}"${v.level === 1 ? ' stroke-dasharray="4 3"' : ''}/>
+    <g transform="translate(${-cw / 2 + 6} -7) scale(.58)" fill="${v.level === 0 ? '#B8A994' : '#E5B84B'}"><path d="${ICON_PATHS.sword}"/></g>
+    <text class="c-troops" x="${7}" y="5">${v.troopsText}</text></g>`;
   // ชื่อเมือง + รายละเอียดเมื่อซูมใกล้
   out += `<text class="c-name" y="${R0 + 48}">${st.name}</text>`;
   const y = regionYield(rid);
-  out += `<text class="c-income city-yield" y="${R0 + 66}"><tspan fill="#7A5600">+${y.gold} ทอง</tspan><tspan fill="#2F6B2A" dx="8">+${y.food} เสบียง</tspan></text>`;
-  if (r.wall > 0) out += `<text class="c-fortd" x="${-(R0 + 12)}" y="${-R0 + 2}" text-anchor="end">กำแพง ${effectiveWall(null, r)}/${r.wall}</text>`;
-  return `<g class="city" data-r="${rid}" transform="translate(${st.x} ${st.y})" tabindex="0" role="button" aria-label="${st.name} ${factionName(owner)} ทหาร ${r.troops}"><g class="c-body">${out}</g></g>`;
+  if (v.level === 2) out += `<text class="c-income city-yield" y="${R0 + 66}"><tspan fill="#7A5600">+${y.gold} ทอง</tspan><tspan fill="#2F6B2A" dx="8">+${y.food} เสบียง</tspan></text>`;
+  if (v.wall > 0) out += `<text class="c-fortd" x="${-(R0 + 12)}" y="${-R0 + 2}" text-anchor="end">กำแพง ${v.level === 2 ? `${v.effWall}/` : ''}${v.wall}</text>`;
+  return `<g class="city" data-r="${rid}" transform="translate(${st.x} ${st.y})" tabindex="0" role="button" aria-label="${st.name} ${factionName(owner)} ทหาร ${v.troopsText}"><g class="c-body">${out}</g></g>`;
 }
 
 // บรรยากาศฤดูกาล (พิมพ์เขียวข้อ 4) — โทนสีมาจาก data-season บน <body> ใน css/theme.css ส่วนนี้คืออนุภาคและของตกแต่ง
@@ -704,6 +728,8 @@ const UI = {
     const betrayal = isAllied(p, t.owner);
     const ks = knownStance(to);
     const st = ks || 'hold';
+    const vi = view(to);
+    if (vi.level < 2 && !(ks === 'scorched')) return UI.combatEstimate(from, to, n, tactic, st, betrayal);
     const pv = battlePreview(p, to, n, tactic, st);
     const pct = v => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
     const AT = TAC.attack[tactic], mu = matchupOf(tactic, st), loss = tacticLossMults(tactic, st);
@@ -748,6 +774,32 @@ const UI = {
       </table></details>
       <p class="muted" style="font-size:12px;margin:0">ผลจริงสุ่ม ±20% ทั้งสองฝ่าย</p></div>`;
   },
+  // ข่าวไม่ชัด: แสดงช่วงพลังป้องกันแบบคาดคะเน + ปุ่มส่งสายลับก่อนบุก
+  combatEstimate(from, to, n, tactic, st, betrayal) {
+    const p = G.player, AT = TAC.attack[tactic], mu = matchupOf(tactic, st), loss = tacticLossMults(tactic, st);
+    const dv = defenseView(to, p, betrayal, st);
+    const atk = Math.round(n * tacticAttackMult(p, betrayal, tactic, st));
+    const scoutErr = Cmd.checkEspionage(p, 'scout', { region: to });
+    const scoutBtn = `<button class="btn btn-sm btn-block" type="button" data-cmd="plot" data-type="scout" data-r="${to}" ${scoutErr || G.over ? 'disabled' : ''} title="${esc(scoutErr || '')}">${icon('eye')} ส่งสายลับสอดแนมก่อนบุก (${espionageCost(p, 'scout').gold} ทอง · 1 แต้ม)</button>`;
+    let body;
+    if (dv.level === 1) {
+      const hi = dv.hi || Math.round(dv.lo * 2);
+      const scale = Math.max(atk, hi) * 1.1;
+      const pctOf = x => `${Math.min(100, (x / scale) * 100).toFixed(1)}%`;
+      body = `<div class="cbar-legend"><span>ฝ่ายเรา<br><b id="cb-a">${atk}</b></span><span>${verdictTag(verdictOf(atk / Math.max(1, dv.est)))}<br><small class="muted">ประเมิน</small></span>
+          <span style="text-align:right">ฝ่ายรับ (ทัพ${dv.info.troopsText})<br><b>~${dv.lo}${dv.hi ? `–${dv.hi}` : '+'}</b></span></div>
+        <div class="crange" data-scale="${scale}" role="img" aria-label="พลังโจมตี ${atk} ต่อพลังป้องกันประมาณ ${dv.lo} ถึง ${dv.hi || 'มากกว่า'}">
+          <div class="crange-band" style="left:${pctOf(dv.lo)};width:calc(${pctOf(hi)} - ${pctOf(dv.lo)})"></div>
+          <div class="crange-atk" id="cb-ab" style="left:${pctOf(atk)}"></div></div>
+        <div class="bonus-line">แถบแดงคือช่วงพลังป้องกันที่เป็นไปได้ · ขีดทองคือพลังของเรา · ${AT.name}${mu.atkMod ? ` (${TAG_UI[mu.tag][0]} ${mu.atkMod > 0 ? '+' : '−'}${Math.round(Math.abs(mu.atkMod) * 100)}%)` : ''}</div>`;
+    } else {
+      body = `<div class="callout">${icon('eye')} เมืองนี้อยู่ในหมอก ไม่รู้ทั้งขนาดทัพ ป้อม และแผนรับ — พลังเรา <b id="cb-a">${atk}</b> แต่ประเมินฝ่ายรับไม่ได้</div>`;
+    }
+    return `<div class="combat">${body}
+      <div class="bonus-line">ทหารเราเสีย ×${loss.atk.toFixed(2)}${loss.winter ? ` · หน้าหนาวโหมตีเสียเพิ่ม ${Math.round(AT.winterExtraLoss * 100)}%` : ''}</div>
+      ${AT.noCapture ? '<div class="bonus-line">ล้อมตัดเสบียงไม่ยึดเมือง เว้นทหารฝ่ายรับตายหมด</div>' : ''}
+      ${scoutBtn}</div>`;
+  },
   formView() {
     const f = UI.form, p = G.player;
     const from = R(f.from), to = R(f.to);
@@ -778,6 +830,14 @@ const UI = {
       UI.form.n = +s.value;
       panel.querySelector('#amt-out').textContent = s.value;
       if (UI.form.type !== 'attack') return;
+      if (view(UI.form.to).level < 2) {
+        const st2 = knownStance(UI.form.to) || 'hold';
+        const atk = Math.round(UI.form.n * tacticAttackMult(G.player, isAllied(G.player, R(UI.form.to).owner), UI.form.tactic, st2));
+        const a = panel.querySelector('#cb-a'); if (a) a.textContent = atk;
+        const bar = panel.querySelector('.crange'), mark = panel.querySelector('.crange-atk');
+        if (bar && mark) mark.style.left = `${Math.min(100, (atk / +bar.dataset.scale) * 100).toFixed(1)}%`;
+        return;
+      }
       const pv = battlePreview(G.player, UI.form.to, UI.form.n, UI.form.tactic, knownStance(UI.form.to) || 'hold');
       if (pv.empty || !panel.querySelector('#cb-a')) return;
       panel.querySelector('#cb-a').textContent = pv.atk;
@@ -961,7 +1021,7 @@ const UI = {
       const owner = R(rid).owner;
       const d = TERRITORY_PATHS[rid];
       const dashed = owner === 'neutral_lord' ? ' stroke-dasharray="7 6"' : '';
-      return `<path class="territory" data-r="${rid}" d="${d}" fill="${fcolor(owner)}" fill-opacity=".38" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
+      return `<path class="territory${view(rid).level === 0 ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fcolor(owner)}" fill-opacity=".38" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
     }).join('');
     g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
   },
@@ -1101,9 +1161,12 @@ const UI = {
     if (st.isThrone) tags.push('<span class="tag gold">นครบัลลังก์</span>');
     if (st.isCapital && !st.isThrone && st.initialOwner === r.owner) tags.push('<span class="tag">เมืองหลวงตระกูล</span>');
     if (st.seaNeighbors.length) tags.push(`<span class="tag">ท่าเรือ → ${REGION[st.seaNeighbors[0]].name}</span>`);
+    const v = view(rid);
+    if (!own) tags.push(`<span class="tag ${v.level === 2 ? 'ally' : v.level === 1 ? 'gold' : ''}">${icon('eye')} ${INTEL_LABEL[v.level]}${v.intelTurns > 0 ? ` · ${v.intelTurns} ฤดู` : ''}</span>`);
     if (r.capturedThisTurn) tags.push('<span class="tag foe">เพิ่งถูกยึด</span>');
-    if (r.wallSabotagedTurns > 0) tags.push('<span class="tag foe">กำแพงถูกบ่อนทำลาย</span>');
-    if (r.goldBlockedThisTurn) tags.push('<span class="tag foe">ปิดเมืองกักโรค</span>');
+    if (v.level === 2 && r.wallSabotagedTurns > 0) tags.push('<span class="tag foe">กำแพงถูกบ่อนทำลาย</span>');
+    if (v.level === 2 && r.goldBlockedThisTurn) tags.push('<span class="tag foe">ปิดเมืองกักโรค</span>');
+    if (v.level === 2 && r.scorchedTurns > 0) tags.push(`<span class="tag foe">ถูกเผา ${r.scorchedTurns} ฤดู</span>`);
     if (!own && !isNeutral(r.owner)) {
       tags.push(isAllied(p, r.owner) ? '<span class="tag ally">พันธมิตร</span>' : `<span class="tag ${rel(p, r.owner) < 0 ? 'foe' : ''}">ความสัมพันธ์ ${rel(p, r.owner)}</span>`);
     }
@@ -1113,12 +1176,12 @@ const UI = {
         <button class="btn icon-btn" type="button" data-cmd="deselect" aria-label="กลับไปภาพรวมอาณาจักร">${icon('close')}</button></div>
       <div class="tags">${tags.join('')}</div>
       <div class="stat-grid">
-        <div class="stat"><span>ทหาร</span><b>${r.troops}</b></div>
-        <div class="stat"><span>กำแพง</span><b><span class="dots">${[0, 1, 2].map(i => `<i class="${i < r.wall ? (i >= effectiveWall(null, r) ? 'sab' : 'on') : ''}"></i>`).join('')}</span></b></div>
-        <div class="stat"><span>ทอง/ฤดูนี้</span><b>${goldNow}</b> <small class="muted">(ฐาน ${r.baseGold})</small></div>
-        <div class="stat"><span>เสบียง/ฤดูนี้</span><b>${foodNow}</b> <small class="muted">(ฐาน ${st.baseFood})</small></div>
-        <div class="stat"><span>พลังป้องกัน</span><b>${Math.round(r.troops * defenseMult(r, null, false))}</b></div>
-        <div class="stat"><span>ความไม่สงบ</span><b>${isNeutral(r.owner) ? '—' : r.unrest + '%'}</b>${isNeutral(r.owner) ? '' : `<div class="meter"><div style="width:${r.unrest}%;background:${unrestColor}"></div></div>`}</div>
+        <div class="stat"><span>ทหาร${v.level === 1 ? ' (คร่าว ๆ)' : ''}</span><b>${v.level === 1 ? `ทัพ${v.troopsText}` : v.troopsText}</b>${v.level === 1 ? ` <small class="muted">${v.troopsMin}${v.troopsMax ? `–${v.troopsMax}` : '+'} นาย</small>` : ''}</div>
+        <div class="stat"><span>กำแพง</span><b>${v.wall == null ? '?' : `<span class="dots">${[0, 1, 2].map(i => `<i class="${i < v.wall ? (v.level === 2 && i >= v.effWall ? 'sab' : 'on') : ''}"></i>`).join('')}</span>`}</b></div>
+        <div class="stat"><span>ทอง/ฤดูนี้</span><b>${v.level === 2 ? goldNow : '?'}</b> <small class="muted">(ฐาน ${r.baseGold})</small></div>
+        <div class="stat"><span>เสบียง/ฤดูนี้</span><b>${v.level === 2 ? foodNow : '?'}</b> <small class="muted">(ฐาน ${st.baseFood})</small></div>
+        <div class="stat"><span>พลังป้องกัน</span><b>${(() => { const dv = defenseView(rid, null, false, null); return dv.level === 2 ? dv.est : dv.level === 1 ? `~${dv.lo}${dv.hi ? `–${dv.hi}` : '+'}` : '?'; })()}</b></div>
+        <div class="stat"><span>ความไม่สงบ</span><b>${isNeutral(r.owner) ? '—' : v.unrest == null ? '?' : r.unrest + '%'}</b>${isNeutral(r.owner) || v.unrest == null ? '' : `<div class="meter"><div style="width:${r.unrest}%;background:${unrestColor}"></div></div>`}</div>
       </div>`;
     if (own) html += UI.ownCommands(rid);
     else html += UI.enemyCommands(rid);
@@ -1172,19 +1235,25 @@ const UI = {
       const t = attackTargets(p, src.id).find(a => a.target === rid);
       if (!t) return null;
       const send = Math.max(1, src.troops - 1);
-      return { src, t, pv: battlePreview(p, rid, send), err: Cmd.checkAttack(p, src.id, rid) };
+      const dv = defenseView(rid, p, t.betrayal, null);
+      const atk = send * attackMult(p, t.betrayal);
+      const verdict = dv.level === 0 ? null : verdictOf(atk / Math.max(1, dv.est));
+      return { src, t, verdict, approx: dv.level === 1, err: Cmd.checkAttack(p, src.id, rid) };
     }).filter(Boolean);
     const ks = knownStance(rid);
-    html += `<div class="stance-info">${ks ? `${icon(TACTIC_ICON[ks])} <b>แผนรับ: ${TAC.defense[ks].name}</b>${r.intelRevealedTurns > 0 ? ` <span class="tag ally">สอดแนมแล้ว · ${r.intelRevealedTurns} ฤดู</span>` : ''}`
+    const vi = view(rid);
+    html += `<div class="stance-info">${ks ? `${icon(TACTIC_ICON[ks])} <b>แผนรับ: ${TAC.defense[ks].name}</b>${vi.intelTurns > 0 ? ` <span class="tag ally">สายลับส่องอีก ${vi.intelTurns} ฤดู</span>` : ''}`
       : `${icon('eye')} <b>แผนรับ: ไม่ทราบ</b><br><small class="muted">${esc(stanceHint(r.owner))}</small>`}</div>`;
     html += '<div class="h-sec">บุกจากเมืองของคุณ</div>';
     if (!sources.length) html += '<p class="muted" style="font-size:13px">ไม่มีเมืองของคุณที่ติดกับที่นี่ (หรือเดินทัพผ่านแดนพันธมิตรมาถึง)</p>';
-    else html += `<div class="src-list">${sources.map(({ src, t, pv, err }) =>
+    else html += `<div class="src-list">${sources.map(({ src, t, verdict, approx, err }) =>
       `<button class="btn" type="button" data-cmd="attack-from" data-r="${src.id}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">
-        <span>${REGION[src.id].name} <small class="muted">${src.troops} นาย${t.sea ? ' · ทางทะเล' : ''}${t.via ? ' · ผ่าน' + REGION[t.via].name : ''}</small></span>${verdictTag(pv.verdict)}</button>`).join('')}</div>`;
+        <span>${REGION[src.id].name} <small class="muted">${src.troops} นาย${t.sea ? ' · ทางทะเล' : ''}${t.via ? ' · ผ่าน' + REGION[t.via].name : ''}</small></span>${verdict ? `${approx ? '<small class="muted">~</small>' : ''}${verdictTag(verdict)}` : '<span class="verdict v-even">ไม่ทราบ</span>'}</button>`).join('')}</div>`;
+    if (vi.level < 2) {
+      html += `<button class="btn btn-sm btn-ghost btn-block" style="margin-top:8px" type="button" data-cmd="plot" data-type="scout" ${Cmd.checkEspionage(p, 'scout', { region: rid }) && !G.over ? 'disabled' : ''}>${icon('eye')} ส่งสายลับสอดแนม (${espionageCost(p, 'scout').gold} ทอง · ${Math.round(espionageChance(p, 'scout', vi.owner) * 100)}%)</button>`;
+    }
     if (!isNeutral(r.owner)) {
       html += `<div class="h-sec">แผนลับต่อเมืองนี้</div><div class="cmd-grid">
-        <button class="btn" type="button" data-cmd="plot" data-type="scout">${icon('eye')} สอดแนมแผนรับ<small>${espionageCost(p, 'scout').gold} ทอง · ${Math.round(espionageChance(p, 'scout', r.owner) * 100)}%</small></button>
         <button class="btn" type="button" data-cmd="plot" data-type="sabotageWall">${icon('hammer')} บ่อนทำลายกำแพง<small>${espionageCost(p, 'sabotageWall').gold} ทอง · ${Math.round(espionageChance(p, 'sabotageWall', r.owner) * 100)}%</small></button>
         <button class="btn" type="button" data-cmd="plot" data-type="inciteRevolt">${icon('revolt')} ปลุกปั่นกบฏ<small>${espionageCost(p, 'inciteRevolt').gold} ทอง · ${Math.round(espionageChance(p, 'inciteRevolt', r.owner) * 100)}%</small></button>
       </div>
@@ -1206,7 +1275,7 @@ const UI = {
       case 'deselect': UI.sel = null; UI.render(); break;
       case 'tax': UI.confirmTax(); break;
       case 'market': UI.blackMarket(); break;
-      case 'plot': if (ds.type) UI.openIntrigue(ds.type, { region: rid }); else UI.openIntrigue(); break;
+      case 'plot': if (ds.type) UI.openIntrigue(ds.type, { region: ds.r || rid }); else UI.openIntrigue(); break;
       case 'recruit': if (!UI.run(Cmd.recruit(G.player, rid)).error) FX.float(rid, `+${ACT.recruit.troopsGain}`, 'gain'); break;
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
@@ -1344,7 +1413,7 @@ const UI = {
             ${G.throneHolder === id ? `<span class="tag gold">ครองบัลลังก์ ${G.throneHoldSeasons}/4</span>` : ''}
           </h4>
           <div class="meta">${esc(f.leaderName)} · ${fac.ai.personality} · ${fac.traitSummary}</div>
-          <div class="meta">${regionsOf(id).length} เมือง · ทหาร ${troopsOf(id)} · พันธมิตร ${alliesOf(id).map(shortName).join(', ') || '—'}</div>
+          <div class="meta">${regionsOf(id).length} เมือง · ทหาร ${UI.troopsSeen(id)} · พันธมิตร ${alliesOf(id).map(shortName).join(', ') || '—'}</div>
           <div class="relbar" aria-label="ความสัมพันธ์ ${r}"><span class="mid"></span><span class="fill" style="${r >= 0 ? `left:50%;width:${width}%;background:var(--good)` : `right:50%;width:${width}%;background:var(--bad)`}"></span></div>
           <div class="meta">ความสัมพันธ์ <b class="${r >= 0 ? 'good' : 'bad'}">${r >= 0 ? '+' : ''}${r}</b> · โอกาสตอบรับพันธมิตร ${chance}%</div>
           <div class="act-row">
@@ -1393,9 +1462,15 @@ const UI = {
     };
     const paint = last => {
       if (!enemies.length) return { title: 'แผนลับ', html: '<p>ไม่เหลือศัตรูให้วางแผนแล้ว</p>' };
-      const needsRegion = st.type === 'sabotageWall' || st.type === 'inciteRevolt' || st.type === 'scout';
-      if (needsRegion && (!st.region || R(st.region).owner !== st.faction)) {
-        const rs = regionsOf(st.faction).sort((a, b) => (st.type === 'sabotageWall' ? b.wall - a.wall : b.unrest - a.unrest));
+      const isScout = st.type === 'scout';
+      const needsRegion = st.type === 'sabotageWall' || st.type === 'inciteRevolt' || isScout;
+      // สอดแนม: เลือกได้ทุกเมืองที่ไม่ใช่ของเราหรือพันธมิตร เรียงจากเมืองที่รู้น้อยที่สุด
+      const scoutList = REGION_IDS.filter(rid => R(rid).owner !== p && !(isAllied(p, R(rid).owner)))
+        .sort((a, b) => view(a).level - view(b).level || REGION[a].name.localeCompare(REGION[b].name, 'th'));
+      if (isScout && (!st.region || !scoutList.includes(st.region))) st.region = scoutList.find(rid => view(rid).level < 2) || scoutList[0];
+      if (!isScout && needsRegion && (!st.region || R(st.region).owner !== st.faction)) {
+        const rs = regionsOf(st.faction).map(r => ({ id: r.id, v: view(r.id) }))
+          .sort((a, b) => (st.type === 'sabotageWall' ? (b.v.wall || 0) - (a.v.wall || 0) : (b.v.unrest || 0) - (a.v.unrest || 0)));
         st.region = rs[0] && rs[0].id;
       }
       if (st.type === 'spreadRumors' && (!st.faction2 || st.faction2 === st.faction)) st.faction2 = enemies.find(e => e !== st.faction);
@@ -1413,9 +1488,14 @@ const UI = {
             const cc = espionageCost(p, t);
             return `<button class="btn op" type="button" data-op="${t}" aria-pressed="${t === st.type}">${icon(info[t][0])} <b>${ESPIONAGE_LABEL[t]}</b><small>${cc.gold} ทอง${cc.influence ? ` + ${cc.influence} อิทธิพล` : ''} · พื้นฐาน ${Math.round(ACT.espionage[t].baseChance * 100)}%</small></button>`;
           }).join('')}</div>
-          <label class="field">ตระกูลเป้าหมาย ${selF('t-f', st.faction)}</label>
+          ${isScout ? '' : `<label class="field">ตระกูลเป้าหมาย ${selF('t-f', st.faction)}</label>`}
           ${st.type === 'spreadRumors' ? `<label class="field">ให้บาดหมางกับ ${selF('t-f2', st.faction2, st.faction)}</label>` : ''}
-          ${needsRegion ? `<label class="field">เมืองเป้าหมาย <select id="t-r">${regionsOf(st.faction).map(r => `<option value="${r.id}" ${r.id === st.region ? 'selected' : ''}>${REGION[r.id].name} — กำแพง ${r.wall} · ไม่สงบ ${r.unrest}%</option>`).join('')}</select></label>` : ''}
+          ${needsRegion ? `<label class="field">เมืองเป้าหมาย <select id="t-r">${(isScout ? scoutList : regionsOf(st.faction).map(r => r.id)).map(rid => {
+            const v = view(rid);
+            const label = isScout ? `${factionName(v.owner)} · ${INTEL_LABEL[v.level]}${v.intelTurns ? ` (${v.intelTurns} ฤดู)` : ''}`
+              : `กำแพง ${v.wall == null ? '?' : v.wall} · ไม่สงบ ${v.unrest == null ? '?' : v.unrest + '%'}`;
+            return `<option value="${rid}" ${rid === st.region ? 'selected' : ''}>${REGION[rid].name} — ${label}</option>`;
+          }).join('')}</select></label>` : ''}
           <div class="result">
             <div><b>ผลเมื่อสำเร็จ:</b> ${info[st.type][1]}</div>
             <div><b>โอกาสสำเร็จ:</b> <span class="num">${ch}%</span> · <b>ค่าใช้จ่าย:</b> ${cost.gold} ทอง${cost.influence ? ` + ${cost.influence} อิทธิพล` : ''}</div>
@@ -1461,10 +1541,17 @@ const UI = {
     };
     if (UI.current) UI.repaint(opts); else UI.modal(opts);
   },
+  // ทหารรวมของตระกูลอื่นเท่าที่ข่าวกรองบอกได้ (เห็นชัดทุกเมือง = ตัวเลขจริง)
+  troopsSeen(id) {
+    if (id === G.player || G.over) return String(troopsOf(id));
+    const vs = regionsOf(id).map(r => view(r.id));
+    const sum = vs.reduce((t, v) => t + v.troopsEst, 0);
+    return vs.every(v => v.level === 2) ? String(sum) : `~${sum}`;
+  },
   rankTable() {
     return `<div class="h-sec">อันดับคะแนนตอนนี้</div><div class="scroll-x"><table class="rank"><thead><tr><th>ตระกูล</th><th>เมือง</th><th>ทหาร</th><th>ทอง</th><th>อิทธิพล</th><th>คะแนน</th></tr></thead><tbody>
-      ${ranking().map(id => `<tr class="${id === G.player ? 'me' : ''}"><td>${factionName(id)}${F(id).alive ? '' : ' (ล่มสลาย)'}</td><td>${regionsOf(id).length}</td><td>${troopsOf(id)}</td><td>${F(id).gold}</td><td>${F(id).influence}</td><td><b>${score(id)}</b></td></tr>`).join('')}
-      </tbody></table></div><p class="muted" style="font-size:12px">คะแนน = เมือง×50 + ทหาร + ทอง×0.3 + อิทธิพล + 150 ถ้าครองนครบัลลังก์</p>`;
+      ${ranking().map(id => `<tr class="${id === G.player ? 'me' : ''}"><td>${factionName(id)}${F(id).alive ? '' : ' (ล่มสลาย)'}</td><td>${regionsOf(id).length}</td><td>${UI.troopsSeen(id)}</td><td>${F(id).gold}</td><td>${F(id).influence}</td><td><b>${score(id)}</b></td></tr>`).join('')}
+      </tbody></table></div><p class="muted" style="font-size:12px">ทหารของตระกูลอื่นที่มี ~ คือค่าประเมินผ่านหมอกสงคราม · คะแนน = เมือง×50 + ทหาร + ทอง×0.3 + อิทธิพล + 150 ถ้าครองนครบัลลังก์</p>`;
   },
 
   openHelp() {
@@ -1475,6 +1562,7 @@ const UI = {
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
         <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>
         <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกได้เมืองร้าง (โหมตีติดกับดักไฟ)</li>
+        <li><b>หมอกสงคราม:</b> เห็นเจ้าของทุกเมืองเสมอ · เมืองติดชายแดน/ทะเลของเราเห็นขนาดทัพคร่าว ๆ (น้อย <80 · กลาง 80–159 · ใหญ่ 160+) และป้อม · เมืองของเรา พันธมิตร เมืองที่สายลับส่อง และเมืองที่เพิ่งปะทะ เห็นชัดทุกอย่าง · เมืองไกลเป็น ? — AI ก็มองผ่านหมอกเหมือนกัน</li>
         <li><b>แผนรับประจำเมือง:</b> ตั้งได้ฟรีในแผงเมือง ใช้แผนลับ "สอดแนมแผนรับ" ดูแผนของศัตรูก่อนบุก บ่อนทำลายกำแพงหรือปลุกปั่นกบฏจะทำให้ศัตรูปักหลักไม่ได้ 1 ฤดู</li>
         <li><b>เส้นทาง:</b> บุกเมืองที่ติดกัน, ข้ามทะเล (อ่าวสมอทมิฬ ↔ วิหารสุริยอัสดง, ${META.seaCrossingCost} ทอง) หรือเดินผ่านดินแดนพันธมิตร 1 เมือง เมืองที่เพิ่งยึดได้จะบุก/ย้ายออกในฤดูเดียวกันไม่ได้</li>
         <li><b>เศรษฐกิจ:</b> ทหารกินทอง 0.05 และเสบียง 0.1 ต่อนายต่อฤดู เหมันต์ไร่นาไม่ให้ผล และทหารกินเพิ่ม 50% — เสบียงติดลบทหารหนี 15%, ทองติดลบหนี 10%</li>
@@ -1495,7 +1583,7 @@ const UI = {
         if (isNeutral(r.owner) && !isNeutral(b.owner)) { FX.smokeBurst(id, delay); FX.float(id, 'กบฏ!', 'loss', delay + 300); }
         else { FX.clash(id, delay); FX.float(id, shortName(r.owner), r.owner === G.player ? 'gold' : 'info', delay + 400); }
         n++;
-      } else if (!isNeutral(r.owner)) {
+      } else if (!isNeutral(r.owner) && view(id).level === 2) {
         const d = r.troops - b.troops;
         if (Math.abs(d) >= 10) { FX.float(id, d > 0 ? `+${d}` : `−${-d}`, d > 0 ? 'gain' : 'loss', delay); n++; }
       }

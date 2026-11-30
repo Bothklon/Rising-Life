@@ -359,3 +359,8 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
 .matchup b { font-family: var(--serif); }
 .matchup .vs .verdict { font-size: 14px; padding: 4px 12px; }
 #map.zoom-far .c-stance { display: none; }
+
+/* แถบคาดคะเนพลังรบ (ข่าวกรองไม่ชัด) */
+.crange { position: relative; height: 16px; border-radius: 8px; background: var(--shade); border: 1px solid var(--line-strong); overflow: hidden; }
+.crange-band { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(224, 82, 82, .75) 0 6px, rgba(142, 42, 34, .75) 6px 12px); }
+.crange-atk { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--gold-bright); box-shadow: 0 0 6px rgba(229, 184, 75, .9); }

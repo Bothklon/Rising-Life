@@ -194,15 +194,6 @@ const DATA = {
     "failDetectChance": 0.75,
     "failRelationPenalty": -60,
     "failGlobalPenalty": -10
-   },
-   "scout": {
-    "ap": 1,
-    "goldCost": 30,
-    "influenceCost": 0,
-    "baseChance": 0.8,
-    "failDetectChance": 0.3,
-    "failRelationPenalty": -10,
-    "revealTurns": 2
    }
   },
   "betrayal": {
@@ -233,7 +224,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "โจมตี +15%",
    "ai": {
@@ -278,7 +270,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "ป้องกัน +25%, เสริมกำแพงถูกกว่า 25%",
    "ai": {
@@ -323,9 +316,10 @@ const DATA = {
     "plunderBonusFood": 25,
     "freeSeaCrossing": true,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 1
    },
-   "traitSummary": "ชนะศึกปล้นทอง x2 และเสบียง +25, ข้ามทะเลฟรี",
+   "traitSummary": "ชนะศึกปล้นทอง x2 และเสบียง +25, ข้ามทะเลฟรี, สอดแนมนานขึ้น 1 ฤดู",
    "ai": {
     "personality": "โจรสลัดฉวยโอกาส",
     "aggression": 0.8,
@@ -368,7 +362,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0,
-    "espionageCostMult": 1
+    "espionageCostMult": 1,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "รายได้ทอง +30% (เกณฑ์ทหารแพงขึ้น 10%)",
    "ai": {
@@ -413,7 +408,8 @@ const DATA = {
     "plunderBonusFood": 0,
     "freeSeaCrossing": false,
     "espionageChanceBonus": 0.2,
-    "espionageCostMult": 0.8
+    "espionageCostMult": 0.8,
+    "scoutExtraTurns": 0
    },
    "traitSummary": "แผนลับสำเร็จ +20% และค่าใช้จ่ายแผนลับลด 20%",
    "ai": {
@@ -1620,5 +1616,37 @@ const DATA = {
     "counterPlayerMemory": true
    }
   }
+ },
+ "fogOfWar": {
+  "enabled": true,
+  "scoutAction": {
+   "name": "ส่งสายลับสอดแนม",
+   "apCost": 1,
+   "goldCost": 30,
+   "successRate": 0.9,
+   "revealTurns": 3,
+   "revealNeighborsAsScouted": true,
+   "failDetectChance": 0.3,
+   "failRelationPenalty": -10
+  },
+  "battleRevealTurns": 2,
+  "troopBands": [
+   {
+    "max": 79,
+    "label": "น้อย",
+    "aiEstimate": 50
+   },
+   {
+    "max": 159,
+    "label": "กลาง",
+    "aiEstimate": 120
+   },
+   {
+    "max": 9999,
+    "label": "ใหญ่",
+    "aiEstimate": 210
+   }
+  ],
+  "fogTroopEstimate": 100
  }
 };
