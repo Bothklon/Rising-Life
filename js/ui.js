@@ -3,16 +3,36 @@
 
 /* global DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
-   rel, isAllied, alliesOf, isNeutral, factionName, shortName, factionColor, incomeOf, attackTargets, moveTargets,
+   rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
    battlePreview, seaCost, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
+
+// ---------------------------------------------------------------- ชุดสี Imperial War Table
+// สีตระกูลสำหรับหน้าจอ (แทนสีใน JSON) — fill = พื้นเหรียญ/ตรา, edge = ขอบและตัวอักษรเข้ม
+const THEME = {
+  fill: {
+    ploengsuriya: '#B8332A', asawar: '#2A629A', morakot: '#237A57', kalawari: '#4A3578', silathan: '#A86428',
+    neutral_royal: '#D4A017', neutral_lord: '#847B6E',
+  },
+  edge: {
+    ploengsuriya: '#6E1914', asawar: '#173A5E', morakot: '#124732', kalawari: '#281B45', silathan: '#633812',
+    neutral_royal: '#7A5600', neutral_lord: '#4A443C',
+  },
+  map: {
+    parch: '#E8D8B5', parchEdge: '#CBB489', ink: '#2E241B', inkMuted: '#5A4A38', sea: '#4A6B82',
+    gold: '#9E824C', crown: '#D4A017', danger: '#E05252', warn: '#E39A4B',
+    ringMove: '#1F7A4D', ringAttack: '#9E1F1F', ringBetray: '#C2410C', select: '#7A5600',
+  },
+};
+const fcolor = id => THEME.fill[id] || '#847B6E';
+const fedge = id => THEME.edge[id] || '#4A443C';
 
 const $ = s => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const signed = v => `<span class="delta ${v >= 0 ? 'good' : 'bad'}">${v >= 0 ? '+' : ''}${v}</span>`;
-const emblem = (id, size = 40) => `<span class="emblem" style="background:${factionColor(id)};width:${size}px;height:${size}px">${icon(FACTION_ICON[id])}</span>`;
+const emblem = (id, size = 40) => `<span class="emblem" style="background:${fcolor(id)};box-shadow:inset 0 0 0 2px ${fedge(id)};width:${size}px;height:${size}px">${icon(FACTION_ICON[id])}</span>`;
 const VERDICT = { strong: ['ได้เปรียบมาก', 'v-strong'], edge: ['ได้เปรียบเล็กน้อย', 'v-edge'], even: ['สูสี / เสี่ยงสูง', 'v-even'], weak: ['เสียเปรียบหนัก', 'v-weak'] };
 const verdictTag = v => `<span class="verdict ${VERDICT[v][1]}">${VERDICT[v][0]}</span>`;
 const isMobile = () => window.matchMedia('(max-width: 860px)').matches;
@@ -135,7 +155,7 @@ const UI = {
       chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-checked', x === c));
     });
     $('#faction-cards').innerHTML = DATA.factions.map(f => `
-      <button type="button" class="faction-card" data-id="${f.id}" style="--fc:${f.color}">
+      <button type="button" class="faction-card" data-id="${f.id}" style="--fc:${fcolor(f.id)};--fe:${fedge(f.id)}">
         <span class="emblem">${icon(FACTION_ICON[f.id])}</span>
         <h3>${f.nameTh}</h3>
         <div class="motto">“${f.motto}”</div>
@@ -185,9 +205,9 @@ const UI = {
     $('#hud').innerHTML = `
       <div class="hud-house">${emblem(G.player, 32)}<span class="name">${fac.nameTh}</span></div>
       <div class="hud-item hud-season">${s.nameTh} · ปีที่ ${year()}<span class="muted" style="font-size:12px">/${META.maxYears}</span></div>
-      <div class="hud-item" title="ทอง (สุทธิต่อฤดู)">${icon('coin')}<b>${p.gold}</b>${signed(inc.gold)}</div>
-      <div class="hud-item" title="เสบียง (สุทธิต่อฤดู)">${icon('wheat')}<b>${p.food}</b>${signed(inc.food)}</div>
-      <div class="hud-item" title="อิทธิพล">${icon('scroll')}<b>${p.influence}</b>${signed(inc.influence)}</div>
+      <div class="hud-item res-gold" title="ทอง (สุทธิต่อฤดู)">${icon('coin')}<b>${p.gold}</b>${signed(inc.gold)}</div>
+      <div class="hud-item res-food" title="เสบียง (สุทธิต่อฤดู)">${icon('wheat')}<b>${p.food}</b>${signed(inc.food)}</div>
+      <div class="hud-item res-infl" title="อิทธิพล">${icon('scroll')}<b>${p.influence}</b>${signed(inc.influence)}</div>
       <div class="hud-item" title="ทหารทั้งหมด">${icon('troops')}<b>${troopsOf(G.player)}</b></div>
       <div class="ap" title="แต้มคำสั่งที่เหลือ" aria-label="แต้มคำสั่ง ${G.ap} จาก ${META.apPerTurn}">${Array.from({ length: META.apPerTurn }, (_, i) => `<i class="${i < G.ap ? 'on' : ''}"></i>`).join('')}</div>
       <div class="hud-item hud-throne">${throne}</div>
@@ -223,32 +243,36 @@ const UI = {
       r.neighbors.forEach(n => { if (r.id < n) land.push([r, REGION[n]]); });
       r.seaNeighbors.forEach(n => { if (r.id < n) sea.push([r, REGION[n]]); });
     });
+    const M = THEME.map;
     svg.innerHTML = `
       <defs>
+        <radialGradient id="parch" cx="50%" cy="48%" r="72%">
+          <stop offset="0%" stop-color="${M.parch}"/><stop offset="70%" stop-color="#DDCBA3"/><stop offset="100%" stop-color="${M.parchEdge}"/>
+        </radialGradient>
         <filter id="paper" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .07 0"/>
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .32  0 0 0 0 .24  0 0 0 0 .14  0 0 0 .09 0"/>
           <feComposite in2="SourceGraphic" operator="in"/>
           <feBlend in="SourceGraphic" mode="multiply"/>
         </filter>
-        <radialGradient id="vignette" cx="50%" cy="50%" r="65%"><stop offset="70%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5C4B42" stop-opacity=".35"/></radialGradient>
-        <filter id="tok"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#2C221E" flood-opacity=".45"/></filter>
+        <radialGradient id="vignette" cx="50%" cy="50%" r="68%"><stop offset="62%" stop-color="${M.ink}" stop-opacity="0"/><stop offset="100%" stop-color="${M.ink}" stop-opacity=".28"/></radialGradient>
+        <filter id="tok"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="${M.ink}" flood-opacity=".5"/></filter>
       </defs>
-      <rect x="40" y="40" width="920" height="900" fill="#F2E6D0" filter="url(#paper)"/>
-      <path d="M40 300 C 95 380, 105 560, 100 740 C 100 850, 160 870, 330 872 C 560 875, 700 870, 760 850 C 860 820, 900 760, 960 700 L 960 940 L 40 940 Z" fill="#4A6B82" opacity=".18"/>
+      <rect x="40" y="40" width="920" height="900" fill="url(#parch)" filter="url(#paper)"/>
+      <path d="M40 300 C 95 380, 105 560, 100 740 C 100 850, 160 870, 330 872 C 560 875, 700 870, 760 850 C 860 820, 900 760, 960 700 L 960 940 L 40 940 Z" fill="${M.sea}" opacity=".16"/>
       <rect x="40" y="40" width="920" height="900" fill="url(#vignette)"/>
-      <rect x="48" y="48" width="904" height="884" fill="none" stroke="#D5C09C" stroke-width="3"/>
-      <rect x="56" y="56" width="888" height="868" fill="none" stroke="#2C221E" stroke-width="1" opacity=".5"/>
-      <g opacity=".55" fill="#5C4B42">
-        <g transform="translate(880 110)">${'<path d="M0-34 6-6 34 0 6 6 0 34-6 6-34 0-6-6z" opacity=".8"/>'}<circle r="4" fill="#F2E6D0"/>
+      <rect x="47" y="47" width="906" height="886" fill="none" stroke="${M.gold}" stroke-width="3"/>
+      <rect x="56" y="56" width="888" height="868" fill="none" stroke="${M.ink}" stroke-width="1" opacity=".45"/>
+      <g opacity=".6" fill="${M.inkMuted}">
+        <g transform="translate(880 110)"><path d="M0-34 6-6 34 0 6 6 0 34-6 6-34 0-6-6z" opacity=".8"/><circle r="4" fill="${M.parch}"/>
           <text y="-40" text-anchor="middle" font-size="14" font-family="Noto Serif Thai" font-weight="700">น</text></g>
-        <text x="80" y="100" font-family="Noto Serif Thai" font-size="24" font-weight="800" opacity=".75">อาณาจักรอัสดง</text>
-        <text x="560" y="930" font-family="Noto Serif Thai" font-size="15" font-style="italic" fill="#4A6B82" opacity=".95">ทะเลอัสดง</text>
+        <text x="80" y="100" font-family="Noto Serif Thai" font-size="24" font-weight="800" opacity=".8">อาณาจักรอัสดง</text>
+        <text x="560" y="930" font-family="Noto Serif Thai" font-size="15" font-style="italic" fill="${M.sea}">ทะเลอัสดง</text>
       </g>
       <g id="edges">
         ${land.map(([a, b]) => `<line class="edge-land" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`).join('')}
         ${sea.map(([a, b]) => `<path class="edge-sea" d="M${a.x} ${a.y} C ${a.x - 10} ${a.y + 120}, ${a.x - 120} 905, ${a.x - 260} 905 L 190 905 C 95 905, 72 860, 72 760 L 72 500 C 72 420, ${b.x - 40} ${b.y}, ${b.x} ${b.y}"/>`).join('')}
-        <g transform="translate(400 892) scale(1.15)" fill="#4A6B82"><path d="${ICON_PATHS.ship}"/></g>
+        <g transform="translate(400 892) scale(1.15)" fill="${M.sea}"><path d="${ICON_PATHS.ship}"/></g>
       </g>
       <g id="regions"></g>`;
   },
@@ -271,27 +295,28 @@ const UI = {
         const held = G.throneHolder ? G.throneHoldSeasons : 0;
         for (let i = 0; i < 4; i++) {
           const a0 = (-90 + i * 90 + 4) * Math.PI / 180, a1 = (-90 + (i + 1) * 90 - 4) * Math.PI / 180, R0 = rad + 9;
-          ring += `<path d="M${R0 * Math.cos(a0)} ${R0 * Math.sin(a0)} A${R0} ${R0} 0 0 1 ${R0 * Math.cos(a1)} ${R0 * Math.sin(a1)}" fill="none" stroke="${i < held ? factionColor(G.throneHolder) : '#2C221E'}" stroke-opacity="${i < held ? 1 : 0.25}" stroke-width="6" stroke-linecap="round"/>`;
+          ring += `<path d="M${R0 * Math.cos(a0)} ${R0 * Math.sin(a0)} A${R0} ${R0} 0 0 1 ${R0 * Math.cos(a1)} ${R0 * Math.sin(a1)}" fill="none" stroke="${i < held ? fcolor(G.throneHolder) : THEME.map.ink}" stroke-opacity="${i < held ? 1 : 0.25}" stroke-width="6" stroke-linecap="round"/>`;
         }
       }
       const t = targets[rid];
-      const tColor = t ? (t.kind === 'move' ? '#2E7D4F' : t.betrayal ? '#C2410C' : '#B3261E') : '';
+      const M = THEME.map;
+      const tColor = t ? (t.kind === 'move' ? M.ringMove : t.betrayal ? M.ringBetray : M.ringAttack) : '';
       const eff = effectiveWall(null, r);
       const dots = [0, 1, 2].map(i => {
         const on = i < r.wall, sab = on && i >= eff;
-        return `<circle cx="${(i - 1) * 11}" cy="${-rad - 10}" r="4" fill="${sab ? '#B3261E' : on ? '#2C221E' : '#F2E6D0'}" stroke="#2C221E" stroke-width="1.5"/>`;
+        return `<circle cx="${(i - 1) * 11}" cy="${-rad - 10}" r="4" fill="${sab ? M.danger : on ? M.ink : M.parch}" stroke="${M.ink}" stroke-width="1.5"/>`;
       }).join('');
       el.innerHTML = `
         ${ring}
         ${UI.sel === rid ? `<circle class="sel-ring" r="${rad + (st.isThrone ? 17 : 8)}"/>` : ''}
         ${t ? `<circle class="tgt-ring" r="${rad + (st.isThrone ? 17 : 8)}" stroke="${tColor}"/>` : ''}
-        <circle class="body" r="${rad}" fill="${factionColor(r.owner)}" filter="url(#tok)"/>
-        <circle r="${rad - 5}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
-        <g transform="translate(-10 ${-rad + 7}) scale(.85)" fill="#fff" opacity=".95"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[r.owner]]}"/></g>
-        ${st.isThrone ? `<g transform="translate(-12 ${-rad - 46})" fill="#A8874A"><path d="${ICON_PATHS.crown}"/></g>` : ''}
-        <text class="troops" y="${st.isThrone ? 16 : 14}">${r.troops}</text>
+        <circle class="body" r="${rad}" fill="${fcolor(r.owner)}" stroke="${fedge(r.owner)}" filter="url(#tok)"/>
+        <circle r="${rad - 5}" fill="none" stroke="${M.parch}" stroke-opacity=".45" stroke-width="1.5"/>
+        <g transform="translate(-10 ${-rad + 7}) scale(.85)" fill="${M.parch}"><path fill-rule="evenodd" d="${ICON_PATHS[FACTION_ICON[r.owner]]}"/></g>
+        ${st.isThrone ? `<g transform="translate(-12 ${-rad - 46})" fill="${M.crown}" stroke="${M.select}" stroke-width="1"><path d="${ICON_PATHS.crown}"/></g>` : ''}
+        <text class="troops" y="${st.isThrone ? 16 : 14}" style="stroke:${fedge(r.owner)}">${r.troops}</text>
         ${dots}
-        ${!isNeutral(r.owner) && r.unrest > 60 ? `<g transform="translate(${rad - 14} ${-rad - 4}) scale(.9)"><path d="${ICON_PATHS.warn}" fill="#E2A84B" stroke="#2C221E" stroke-width="1.2"/></g>` : ''}
+        ${!isNeutral(r.owner) && r.unrest > 60 ? `<g transform="translate(${rad - 14} ${-rad - 4}) scale(.9)"><path d="${ICON_PATHS.warn}" fill="${M.danger}" stroke="${M.ink}" stroke-width="1.2"/></g>` : ''}
         <text class="rname" y="${rad + 22}">${st.name}</text>`;
       el.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(rid); });
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UI.onRegion(rid); } });
@@ -357,7 +382,7 @@ const UI = {
     const unrestColor = r.unrest > 75 ? 'var(--bad)' : r.unrest > 60 ? 'var(--warn)' : 'var(--good)';
     let html = `
       <button class="btn btn-sm panel-close" type="button" id="panel-close" aria-label="ปิด">${icon('close')}</button>
-      <div class="rp-head">${emblem(r.owner)}<div><h3>${st.name}</h3><div class="rp-sub">${factionName(r.owner)}${!isNeutral(r.owner) ? ' · ' + esc(F(r.owner).leaderName) : ''}</div></div></div>
+      <div class="rp-head">${emblem(r.owner)}<div><h3 style="color:var(--text)">${st.name}</h3><div class="rp-sub">${factionName(r.owner)}${!isNeutral(r.owner) ? ' · ' + esc(F(r.owner).leaderName) : ''}</div></div></div>
       <div class="tags">${tags.join('')}</div>
       <div class="stat-grid">
         <div class="stat"><span>ทหาร</span><b>${r.troops}</b></div>
@@ -595,7 +620,7 @@ const UI = {
     const d = ACT.diplomacy;
     const rows = MAIN_IDS.filter(id => id !== p).map(id => {
       const f = F(id), fac = FACTION[id];
-      if (!f.alive) return `<div class="house-row"><span class="emblem" style="background:#3a332d">${icon(FACTION_ICON[id])}</span><div><h4>${fac.nameTh} <span class="tag">ล่มสลาย</span></h4></div></div>`;
+      if (!f.alive) return `<div class="house-row"><span class="emblem" style="background:var(--line)">${icon(FACTION_ICON[id])}</span><div><h4>${fac.nameTh} <span class="tag">ล่มสลาย</span></h4></div></div>`;
       const r = rel(p, id), ally = isAllied(p, id);
       const width = Math.abs(r) / 2;
       const btn = (act, ic, label, err) => `<button class="btn btn-sm" type="button" data-act="${act}" data-id="${id}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">${icon(ic)} ${label}</button>`;
