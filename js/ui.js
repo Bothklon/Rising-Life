@@ -4,7 +4,7 @@
 /* global ADV, REP, COUNCIL_ROLES, REP_TIER_NAME, repTier, advisorActive, freeScoutAvailable, getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
-   battlePreview, seaCost, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
+   battlePreview, seaCost, abilityOf, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
 
@@ -34,15 +34,15 @@ const fedge = id => THEME.edge[id] || '#4A443C';
 const TACTIC_ICON = { assault: 'sword', flank: 'bow', siege: 'camp', hold: 'shield', ambush: 'bolt', scorched: 'torch' };
 const TACTIC_SHORT = {
   assault: 'พลัง +15% เสียทหารมาก', flank: 'เสียทหารน้อย', siege: 'ไม่ยึดเมือง เผาเสบียง/ป้อม',
-  hold: 'ป้อม ×1.2 · ชนะทางตีโอบ', ambush: 'ชนะทางโหมตีและล้อม', scorched: 'ถอย 65% เผาเมืองทิ้ง',
+  hold: 'ป้อม ×1.5 · ได้เปรียบตีโอบ', ambush: 'ชนะทางโหมตีและล้อม', scorched: 'ถอย 65% กับดักไฟ ตีกลับ',
 };
 const TACTIC_DESC = {
-  assault: 'โหมตีแตกหัก: พลังบุก +15% แต่เสียทหารเพิ่ม 30% · แพ้ทางซุ่มตีสวน · หน้าหนาวเสียทหารเพิ่มอีก 15%',
-  flank: 'ตีโอบคุมเชิง: เสียทหารน้อย · ชนะทางซุ่มตีสวน (+25%) · แพ้ทางปักหลัก (−20%)',
-  siege: 'ล้อมตัดเสบียง: ไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) · ชนะทางปักหลัก: เผาเสบียง −45 ไม่สงบ +15 ป้อมพัง 1 ฤดู · แพ้ทางซุ่มตีสวน',
-  hold: 'ปักหลักหลังกำแพง: โบนัสป้อม ×1.2 เสียทหารน้อยลง · ชนะทางตีโอบ · แพ้ทางล้อมตัดเสบียง',
-  ambush: 'ซุ่มตีสวนกลับ: ใช้ป้อมได้แค่ 40% · ชนะทางโหมตีและล้อม · แพ้ทางตีโอบ',
-  scorched: 'ทิ้งเมืองเผาเสบียง: ถอยทหาร 65% ไปเมืองข้างเคียง (อิทธิพล −5) เมืองไม่มีผลผลิต 2 ฤดู · ทัพโหมตีติดกับดักไฟเสีย 15%',
+  assault: 'โหมตีแตกหัก: พลังบุก +15% แต่เสียทหารเพิ่ม 30% · แพ้ทางซุ่มตีสวน (−20%) · หน้าหนาวเสียทหารเพิ่มอีก 15%',
+  flank: 'ตีโอบคุมเชิง: เสียทหารน้อย · ชนะทางซุ่มตีสวน (+25%) · เสียเปรียบปักหลักเล็กน้อย (−5%)',
+  siege: 'ล้อมตัดเสบียง: ไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) · ถ้าพลังล้อมถึง 65% ของฝ่ายรับ: เผาเสบียง −45 ไม่สงบ +15 ป้อมพัง 1 ฤดู · ชนะทางปักหลัก (+25%) · แพ้ทางซุ่มตีสวน (−20%)',
+  hold: 'ปักหลักหลังกำแพง: โบนัสป้อม ×1.5 ตั้งรับ +10% เสียทหารน้อยลง · ได้เปรียบตีโอบ · แพ้ทางล้อมตัดเสบียง',
+  ambush: 'ซุ่มตีสวนกลับ: ใช้ป้อมได้ 70% ตั้งรับ +10% · ชนะทางโหมตีและล้อม · แพ้ทางตีโอบ',
+  scorched: 'ทิ้งเมืองเผาเสบียง: ถอยทหาร 65% (อิทธิพล −5) เมืองไม่มีผลผลิต 2 ฤดู · ผู้บุกติดกับดักไฟ (โหมตี 50% ตีโอบ 40% ล้อม 30%) แล้วทัพที่ถอยตีกลับทันที',
 };
 const TAG_UI = { atk_win: ['ชนะทาง', 'v-strong'], def_win: ['แพ้ทาง', 'v-weak'], neutral: ['สูสี', 'v-even'] };
 // แผนรับที่ผู้เล่นรู้: เมืองตัวเอง / ฝ่ายอิสระ (ปักหลักเสมอ) / เมืองที่สอดแนมแล้ว
@@ -59,7 +59,8 @@ function defenseView(rid, attacker, betrayal, stance) {
   if (v.level === 2) mult = defenseMult(r, attacker, betrayal, stance);
   else {
     const fm = stance && TAC.defense[stance] && TAC.defense[stance].fortMult != null ? TAC.defense[stance].fortMult : 1;
-    mult = 1.1 + 0.3 * (v.wall != null ? v.wall : 1) * fm + (REGION[rid].isThrone ? 0.15 : 0);
+    const fd = stance && TAC.defense[stance] && TAC.defense[stance].flatDef ? TAC.defense[stance].flatDef : 0;
+    mult = 1.1 + 0.3 * (v.wall != null ? v.wall : 1) * fm + (REGION[rid].isThrone ? 0.15 : 0) + fd;
     if (!isNeutral(v.owner)) { mult += FACTION[v.owner].bonuses.defenseMultBonus; if (F(v.owner).leaderDeadTurns > 0) mult -= 0.1; }
   }
   const lo = v.troopsMin != null ? v.troopsMin * mult : null;
@@ -246,6 +247,35 @@ const ROUTES = (() => {
   return out;
 })();
 
+// ขอบดินแดนแบบกระดาษฉีก: แบ่งแต่ละขอบเป็นช่วงสั้น ๆ แล้วเยื้องตั้งฉากแบบสุ่มคงที่
+// สุ่มจากพิกัดปลายขอบที่เรียงแล้ว ขอบที่สองดินแดนใช้ร่วมกันจึงหยักเหมือนกันทุกจุด (ไม่มีรูรั่วระหว่างเขต)
+function tornPath(poly) {
+  const key = p => `${Math.round(p[0])},${Math.round(p[1])}`;
+  const hash = str => { let h = 2166136261; for (let k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rng = seed => () => { seed = (Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x6D2B79F5) >>> 0; return (seed >>> 8) / 16777216; };
+  const pts = [];
+  for (let n = 0; n < poly.length; n++) {
+    let P = poly[n], Q = poly[(n + 1) % poly.length];
+    const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+    pts.push(P);
+    if (len < 6) continue;
+    // ทิศของขอบมาตรฐาน: จากจุดที่ key น้อยกว่าไปจุดที่มากกว่า แล้วกลับลำดับถ้าเดินสวนทาง
+    const flip = key(P) > key(Q);
+    const A = flip ? Q : P, B = flip ? P : Q;
+    const r = rng(hash(key(A) + '|' + key(B)));
+    const seg = Math.max(2, Math.round(len / 11));
+    const nx = -(B[1] - A[1]) / len, ny = (B[0] - A[0]) / len;
+    const mid = [];
+    for (let k = 1; k < seg; k++) {
+      const t = k / seg + (r() - 0.5) * 0.5 / seg;
+      const amp = (r() - 0.5) * 4.2 * Math.min(1, (k / seg) * 6, ((seg - k) / seg) * 6);
+      mid.push([A[0] + (B[0] - A[0]) * t + nx * amp, A[1] + (B[1] - A[1]) * t + ny * amp]);
+    }
+    pts.push(...(flip ? mid.reverse() : mid));
+  }
+  return 'M' + pts.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
+}
+
 // เขตแดนแบบ power diagram (Voronoi ถ่วงน้ำหนัก ให้นครบัลลังก์กว้างกว่าเมืองอื่น) ตัดด้วยกรอบแผนที่
 const TERRITORY_PATHS = (() => {
   const rect = [[56, 56], [944, 56], [944, 924], [56, 924]];
@@ -273,7 +303,7 @@ const TERRITORY_PATHS = (() => {
       const c = (pj.x * pj.x + pj.y * pj.y - pi.x * pi.x - pi.y * pi.y + weight(i) - weight(j)) / 2;
       poly = clipHalf(poly, pj.x - pi.x, pj.y - pi.y, c);
     });
-    paths[i] = 'M' + poly.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
+    paths[i] = tornPath(poly);
   });
   return paths;
 })();
@@ -620,30 +650,23 @@ const UI = {
       UI.difficulty = c.dataset.id;
       chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-checked', x === c));
     });
+    document.querySelectorAll('.wincons .seal[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
     $('#faction-cards').innerHTML = DATA.factions.map(f => `
-      <button type="button" class="faction-card" data-id="${f.id}" style="--fc:${fcolor(f.id)};--fe:${fedge(f.id)}">
-        <span class="emblem">${icon(FACTION_ICON[f.id])}</span>
-        <h3>${f.nameTh}</h3>
-        <div class="motto">“${f.motto}”</div>
-        <div class="leader">${esc(f.leaderName)}</div>
-        <div class="trait">${f.traitSummary}</div>
-        <div class="desc">${f.lore}</div>
+      <button type="button" class="faction-card" data-id="${f.id}" style="--fc:${fcolor(f.id)};--fe:${fedge(f.id)}" aria-label="${esc(f.nameTh)}">
+        <span class="fc-rod" aria-hidden="true"></span>
+        <span class="fc-banner"><span class="fc-cloth"><span class="fc-seal">${icon(FACTION_ICON[f.id])}</span><span class="fc-name">${f.shortName}</span></span></span>
+        <span class="fc-note">
+          <span class="fc-leader">${esc(f.leaderName)}</span>
+          <span class="fc-trait">${f.traitSummary}</span>
+          <span class="fc-lore">${f.lore}</span>
+        </span>
       </button>`).join('');
     $('#faction-cards').querySelectorAll('.faction-card').forEach(c => c.onclick = () => {
       newGame(c.dataset.id, UI.difficulty);
       UI.enterGame();
-      const f = FACTION[G.player];
-      // คัตซีนบทนำเล่นเองครั้งแรกที่เริ่มเกมใหม่ แล้วจึงเปิดหน้าต่างแนะนำตระกูล
+      // คัตซีนบทนำเล่นเองครั้งแรกที่เริ่มเกมใหม่ แล้วเปิดแผนที่โล่ง ๆ พร้อมแถบบอกสิ่งแรกที่ต้องทำ (ไม่มีหน้าต่างซ้อน)
       const intro = Cutscene.introSeen() ? Promise.resolve() : Cutscene.run([{ id: 'intro' }]).then(Cutscene.markIntroSeen);
-      intro.then(() => UI.modal({
-        iconName: FACTION_ICON[f.id], title: `${f.leaderName}`, sub: f.nameTh,
-        html: `<p>${f.lore}</p>
-          <div class="callout"><b>คุณคือสี ${emblem(f.id, 22)} ${f.shortName}</b> — เมืองของคุณมีธง <span class="me-flag">คุณ</span> อีก 4 ตระกูลคือคู่แข่งที่แย่งบัลลังก์เหมือนคุณ (ดูได้จากป้าย <b>ใครเป็นใคร</b> บนแผนที่)</div>
-          <p><b>ชนะได้ 3 ทาง:</b> ① ยึด <b>นครบัลลังก์</b> (มงกุฎกลางแผนที่) แล้วครองไว้ ${META.throneWinSeasons} ฤดูติดกัน ② กำจัดอีก 4 ตระกูล ③ จบปีที่ ${META.maxYears} โดยมีคะแนนสูงสุด — คะแนนมาจากจำนวนเมืองและทหารเป็นหลัก การกองทองไว้เฉย ๆ ไม่ช่วยให้ชนะ</p>
-          <p>แต่ละฤดูคุณมี <b>3 แต้มคำสั่ง</b> ดู <b>คำแนะนำฤดูนี้</b> ในแผงคำสั่ง หรือแตะเมืองของคุณที่ติดศัตรูเพื่อบุก เกณฑ์ทหาร หรือย้ายทัพ แล้วกด <b>จบฤดู</b></p>
-          <div class="callout">เหมันต์ไร่นาไม่ให้ผลผลิต และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</div>`,
-        buttons: [{ label: 'เริ่มการชิงบัลลังก์', kind: 'primary' }],
-      }));
+      intro.then(() => UI.startCue());
     });
     $('#btn-hall').onclick = () => UI.openHall();
     $('#btn-intro').onclick = () => Cutscene.run([{ id: 'intro', force: true }]).then(Cutscene.markIntroSeen);
@@ -656,11 +679,31 @@ const UI = {
     }
   },
 
+  // ---------- ตาแรกของเกมใหม่: แผนที่โล่ง + แถบคำชี้ 1 ประโยค จนกว่าจะแตะเมืองครั้งแรก
+  startCue() {
+    if (!G || G.tutorial || G.turn !== 1) return;
+    UI.cueActive = true;
+    if (!isMobile()) UI.toggleCollapse(true);
+    UI.render();
+  },
+  renderCue() {
+    const el = $('#turn-cue');
+    if (!el) return;
+    if (UI.sel) UI.cueActive = false; // เลือกเมืองได้ไม่ว่าทางไหน (แตะแผนที่ ปุ่มคำแนะนำ รายชื่อเมือง) = รู้วิธีแล้ว
+    const on = UI.cueActive && G && !G.over && !UI.sel && !UI.mode && !UI.form && !(isMobile() && UI.sheetState && UI.sheetState !== 'peek');
+    el.classList.toggle('hidden', !on);
+    document.body.classList.toggle('cue-on', !!on);
+    if (!on) return;
+    el.innerHTML = `<span>แตะดินแดนของคุณ <span class="me-flag">คุณ</span> เพื่อเริ่มสั่งการฤดูแรก</span>
+      <button class="btn btn-sm" type="button" id="cue-help" aria-label="วิธีชนะและกติกาย่อ">${icon('help')}</button>`;
+    $('#cue-help').onclick = () => Guide.open();
+  },
+
   enterGame() {
     Sfx.bgmStart();
     $('#start').classList.add('hidden');
     $('#game').classList.remove('hidden');
-    UI.sel = null; UI.mode = null; UI.form = null; UI.phase = 2;
+    UI.sel = null; UI.mode = null; UI.form = null; UI.phase = 2; UI.cueActive = false;
     UI.buildMap();
     UI.setSheet('peek');
     $('#sheet').classList.remove('collapsed');
@@ -747,7 +790,7 @@ const UI = {
     sh.dataset.state = state;
     if (!isMobile()) { if (state !== 'peek') sh.classList.remove('collapsed'); UI.renderSheetChrome(); return; }
     document.documentElement.style.setProperty('--sheet-h', `${UI.sheetHeight()}px`);
-    if (G) Guide.renderLegend();
+    if (G) { Guide.renderLegend(); UI.renderCue(); }
   },
   toggleCollapse(collapse) {
     $('#sheet').classList.toggle('collapsed', collapse);
@@ -815,25 +858,22 @@ const UI = {
   kingdomView() {
     const p = G.player, inc = incomeOf(p);
     const taxErr = Cmd.checkTax(p), bmErr = Cmd.checkBlackMarket(p);
-    return `<div class="rp-head">${emblem(p)}<div><h3>${FACTION[p].nameTh}</h3><div class="rp-sub">${esc(F(p).leaderName)} · ${FACTION[p].traitSummary}</div></div></div>
-      <div class="stat-grid">
-        <div class="stat"><span>ทอง/ฤดู (หลังค่าทหาร)</span><b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> <small class="muted">${inc.grossGold}−${inc.upGold}</small></div>
-        <div class="stat"><span>เสบียง/ฤดู</span><b class="${inc.food < 0 ? 'bad' : ''}">${inc.food >= 0 ? '+' : ''}${inc.food}</b> <small class="muted">${inc.grossFood}−${inc.upFood}</small></div>
-      </div>
-      ${Guide.goalCard()}
-      ${Guide.tipsBlock()}
-      <div class="h-sec">คำสั่งระดับอาณาจักร</div>
+    const incTitle = `ทอง ${inc.grossGold} − ค่าทหาร ${inc.upGold}${inc.upMerc ? ` (ค่าจ้าง ${inc.upMerc})` : ''} · เสบียง ${inc.grossFood} − ${inc.upFood}`;
+    return `<div class="rp-head">${emblem(p)}<div style="flex:1;min-width:0"><h3>${FACTION[p].shortName}</h3>
+        <div class="rp-sub" title="${esc(incTitle)}">ต่อฤดู ${icon('coin')} <b>${inc.gold >= 0 ? '+' : ''}${inc.gold}</b> · ${icon('wheat')} <b class="${inc.food < 0 ? 'bad' : ''}">${inc.food >= 0 ? '+' : ''}${inc.food}</b></div></div>
+        <button class="btn icon-btn" type="button" data-cmd="goals" title="กติกาย่อ วิธีชนะ คำแนะนำ" aria-label="กติกาย่อ วิธีชนะ และคำแนะนำ">${icon('help')}</button></div>
+      ${Guide.goalStrip()}
+      ${Guide.topTip()}
       <div class="cmd-grid">
-        <button class="btn" type="button" data-cmd="tax" ${taxErr || G.over ? 'disabled' : ''} title="${esc(taxErr || '')}">${icon('tax')} รีดภาษี<small>+${Cmd.taxAmount(p)} ทอง · ไม่สงบ +${ACT.taxLevy.unrestDeltaAll}</small></button>
-        <button class="btn" type="button" data-cmd="market" ${bmErr || G.over ? 'disabled' : ''} title="${esc(bmErr || '')}">${icon('market')} ตลาดมืด<small>${bmErr ? 'เปิดเฉพาะเหมันต์' : `${ACT.blackMarket.goldCost} ทอง → เสบียง +${ACT.blackMarket.foodGain}`}</small></button>
-        <button class="btn" type="button" data-cmd="court">${icon('court')} ราชสำนัก<small>การทูต 1 แต้ม</small></button>
-        <button class="btn" type="button" data-cmd="plot">${icon('eye')} แผนลับ<small>สายลับ 1 แต้ม</small></button>
+        <button class="btn" type="button" data-cmd="tax" ${taxErr || G.over ? 'disabled' : ''} title="${esc(taxErr || `+${Cmd.taxAmount(p)} ทอง · ไม่สงบ +${ACT.taxLevy.unrestDeltaAll} ทุกเมือง`)}">${icon('tax')} รีดภาษี<small>+${Cmd.taxAmount(p)} ทอง</small></button>
+        <button class="btn" type="button" data-cmd="market" ${bmErr || G.over ? 'disabled' : ''} title="${esc(bmErr || `${ACT.blackMarket.goldCost} ทอง → เสบียง +${ACT.blackMarket.foodGain}`)}">${icon('market')} ตลาดมืด<small>${bmErr ? 'เฉพาะเหมันต์' : `เสบียง +${ACT.blackMarket.foodGain}`}</small></button>
+        <button class="btn" type="button" data-cmd="court">${icon('court')} ราชสำนัก<small>1 แต้ม</small></button>
+        <button class="btn" type="button" data-cmd="plot">${icon('eye')} แผนลับ<small>1 แต้ม</small></button>
       </div>
       ${UI.decreeBlock()}
-      ${UI.reputationBlock()}
-      ${UI.councilBlock(p)}
       ${UI.ownSummary()}
-      <p class="muted" style="font-size:13px;margin-top:10px">แตะเมืองบนแผนที่เพื่อดูข้อมูลและสั่งการ</p>`;
+      <details class="more"><summary>${icon('laurel')} ชื่อเสียง ${REP_TIER_NAME[repTier(p)]} · ${icon('council')} สภาที่ปรึกษา</summary>
+        ${UI.reputationBlock()}${UI.councilBlock(p)}</details>`;
   },
   // ---------- เกียรติยศ vs ทรราช
   reputationBlock() {
@@ -931,8 +971,9 @@ const UI = {
     const pct = v => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
     const AT = TAC.attack[tactic], mu = matchupOf(tactic, st), loss = tacticLossMults(tactic, st);
     if (pv.empty) {
-      return `<div class="combat"><div class="callout">ฝ่ายรับตั้ง<b>ทิ้งเมืองเผาเสบียง</b>: จะถอยทหาร 65% ออกไป คุณได้เมืองร้างที่ไม่มีผลผลิต 2 ฤดู
-        ${mu.trap ? `<br><b class="bad">โหมตีจะติดกับดักไฟ เสียทหาร ${Math.round(TAC.defense.scorched.assaultTrapLoss * 100)}%</b>` : '<br>แผนนี้ไม่ติดกับดักไฟ'}</div></div>`;
+      return `<div class="combat"><div class="callout">ฝ่ายรับตั้ง<b>ทิ้งเมืองเผาเสบียง</b>: จะถอยทหาร 65% ออกไป เมืองที่ได้ไม่มีผลผลิต 2 ฤดู
+        <br><b class="bad">ติดกับดักไฟ เสียทหาร ${Math.round((mu.trapLoss || 0) * 100)}% (เหลือ ${pv.atk} นาย)</b>
+        <br>ทัพที่ถอยไปจะตีกลับทันที ถ้าเหลือทหารน้อยอาจเสียเมืองคืน</div></div>`;
     }
     const atkRows = [['ฐานกำลังโจมตี', '×1.00'], [`แผน${AT.name}`, `×${AT.atkMult.toFixed(2)}`]];
     if (mu.atkMod) atkRows.push([`${TAG_UI[mu.tag][0]}กับ${TAC.defense[st].name}`, pct(mu.atkMod)]);
@@ -961,7 +1002,7 @@ const UI = {
     const seasonNote = loss.winter ? `ฤดูหนาว: โหมตีเสียทหารเพิ่ม ${Math.round(AT.winterExtraLoss * 100)}%` : `ฤดู${season().nameTh} ±0%`;
     return `<div class="combat">
       ${ks ? '' : '<p class="muted" style="font-size:12px;margin:0">คำนวณโดยสมมติว่าฝ่ายรับปักหลักหลังกำแพง</p>'}
-      ${AT.noCapture ? `<div class="callout">ล้อมตัดเสบียงไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) ทหารที่รอดจะกลับ${REGION[from].name}${mu.raidSuccess ? ' · ถ้าฝ่ายรับปักหลัก: เผาเสบียง −45 ไม่สงบ +15 ป้อมพัง 1 ฤดู' : ''}</div>` : ''}
+      ${AT.noCapture ? `<div class="callout">ล้อมตัดเสบียงไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) ทหารที่รอดจะกลับ${REGION[from].name} · ถ้าพลังล้อมถึง ${Math.round(AT.raidThreshold * 100)}% ของฝ่ายรับ: เผาเสบียง −${AT.foodBurn} ไม่สงบ +${AT.unrestAdd} ป้อมพัง 1 ฤดู</div>` : ''}
       <div class="cbar-legend"><span>ฝ่ายเรา<br><b id="cb-a">${pv.atk}</b></span><span id="cb-v">${verdictTag(pv.verdict)}</span><span style="text-align:right">ฝ่ายรับ<br><b id="cb-d">${pv.def}</b></span></div>
       <div class="cbar" role="img" aria-label="พลังโจมตี ${pv.atk} ต่อพลังป้องกัน ${pv.def}"><div class="a" id="cb-ab" style="width:${(pv.atk / total) * 100}%"></div><div class="d" style="flex:1"></div></div>
       <div class="bonus-line">${[`${AT.name} ×${AT.atkMult}`, mu.atkMod ? `${TAG_UI[mu.tag][0]} ${pct(mu.atkMod)}` : '', eff ? `ป้อม +${Math.round(30 * eff * fm)}%` : 'ไม่มีป้อม', REGION[to].isThrone ? 'นครบัลลังก์ +15%' : '', seasonNote].filter(Boolean).join(' · ')}</div>
@@ -1238,7 +1279,10 @@ const UI = {
       const fog = view(rid).level === 0;
       const tf = TERRITORY_FILL[owner] || { color: fcolor(owner), op: 0.38 };
       return `<path class="territory${fog ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fog ? mixHex(tf.color, '#5E574C', 0.45) : tf.color}" fill-opacity="${tf.op}" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
-    }).join('');
+    }).join('') +
+      // รอยตัดกระดาษ: เส้นครีมบาง ๆ เยื้องซ้ายบน และเงาเยื้องขวาล่าง ตามขอบหยัก (ไม่รับคลิก)
+      `<g pointer-events="none">${REGION_IDS.map(rid => `<path d="${TERRITORY_PATHS[rid]}" fill="none" stroke="${PAPER.shadow}" stroke-opacity=".28" stroke-width="1.4" transform="translate(1.2 1.6)"/>`).join('')}
+      ${REGION_IDS.map(rid => `<path d="${TERRITORY_PATHS[rid]}" fill="none" stroke="${PAPER.cut}" stroke-opacity=".7" stroke-width="1.1" transform="translate(-.8 -.8)"/>`).join('')}</g>`;
     g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
   },
 
@@ -1276,6 +1320,7 @@ const UI = {
     const targets = UI.validTargets();
     if (UI.form) targets[UI.form.to] = { kind: UI.form.type, betrayal: UI.form.type === 'attack' && isAllied(G.player, R(UI.form.to).owner) };
     g.innerHTML = REGION_IDS.map(rid => cityNodeSVG(rid, targets[rid], UI.sel === rid)).join('');
+    if (UI.cueActive && !UI.sel) g.querySelectorAll('.city').forEach(el => { if (R(el.dataset.r).owner === G.player) el.classList.add('cue'); });
     // โหมดเลือกเป้าหมาย: ชี้เมาส์ที่เป้าหมายเพื่อดูลูกศรเดินทัพล่วงหน้า
     if (UI.mode) g.querySelectorAll('.city').forEach(el => {
       const rid = el.dataset.r;
@@ -1361,6 +1406,7 @@ const UI = {
     }
     UI.form = null;
     UI.sel = rid;
+    UI.cueActive = false;
     if (isMobile()) { if (UI.sheetState === 'peek') UI.setSheet('half'); } else UI.toggleCollapse(false);
     UI.render();
   },
@@ -1405,7 +1451,7 @@ const UI = {
         <div class="stat"><span>เสบียง/ฤดูนี้</span><b>${v.level === 2 ? foodNow : '?'}</b> <small class="muted">(ฐาน ${st.baseFood})</small></div>
         <div class="stat"><span>พลังป้องกัน</span><b>${(() => { const dv = defenseView(rid, null, false, null); return dv.level === 2 ? dv.est : dv.level === 1 ? `~${dv.lo}${dv.hi ? `–${dv.hi}` : '+'}` : '?'; })()}</b></div>
         <div class="stat"><span>ความไม่สงบ</span><b>${isNeutral(r.owner) ? '—' : v.unrest == null ? '?' : r.unrest + '%'}</b>${isNeutral(r.owner) || v.unrest == null ? '' : `<div class="meter"><div style="width:${r.unrest}%;background:${unrestColor}"></div></div>`}</div>
-      </div>`;
+      </div>${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารรับจ้าง ${r.mercs} นาย · สัญญาเหลือ ${r.mercTurns} ฤดู</div>` : ''}`;
     if (own) html += UI.ownCommands(rid);
     else html += UI.enemyCommands(rid);
     panel.innerHTML = html;
@@ -1414,7 +1460,7 @@ const UI = {
 
   ownSummary() {
     const mine = regionsOf(G.player);
-    return `<div class="h-sec">ดินแดนของคุณ (${mine.length})</div><div class="src-list">${mine.map(r =>
+    return `<div class="h-sec">เมืองของคุณ (${mine.length})</div><div class="src-list">${mine.map(r =>
       `<button class="btn btn-sm" type="button" data-cmd="select" data-r="${r.id}"><span>${REGION[r.id].name}</span><span class="num">${icon('troops')} ${r.troops}${r.unrest > 60 ? ` ${icon('warn', 'warn')}` : ''}</span></button>`).join('')}</div>`;
   },
 
@@ -1447,8 +1493,17 @@ const UI = {
         ${b('recruit', 'troops', `เกณฑ์ +${ACT.recruit.troopsGain}`, `${recruitGoldCost(p)} ทอง · ${ACT.recruit.foodCost} เสบียง`)}
         ${b('wall', 'wall', 'เสริมกำแพง', wc == null ? 'ระดับสูงสุดแล้ว' : `${wc} ทอง → ระดับ ${r.wall + 1}`)}
         ${b('feast', 'feast', 'จัดงานเลี้ยง', `${ACT.feast.goldCost} ทอง · ไม่สงบ ${ACT.feast.unrestDelta}`)}
+        ${UI.mercButton(rid)}
       </div>
       <div class="reason">${G.over ? '' : reasons.slice(0, 2).join(' · ')}</div>`;
+  },
+
+  // มรกต: จ้างทหารรับจ้าง (ไม่ใช้แต้ม ฤดูละครั้ง)
+  mercButton(rid) {
+    const a = abilityOf(G.player, 'mercenaries');
+    if (!a) return '';
+    const err = Cmd.checkMercs(G.player, rid);
+    return `<button class="btn" type="button" data-cmd="mercs" ${err || G.over ? 'disabled' : ''} title="${esc(err || `ค่าจ้าง ${a.upkeepGold} ทอง/ฤดู · อยู่ ${a.contractSeasons} ฤดูแล้วออก`)}">${icon('coin')} ทหารรับจ้าง +${a.troops}<small>${a.goldCost} ทอง · ไม่ใช้แต้ม</small></button>`;
   },
 
   enemyCommands(rid) {
@@ -1478,7 +1533,7 @@ const UI = {
     if (!isNeutral(r.owner)) {
       html += `<div class="h-sec">แผนลับต่อเมืองนี้</div><div class="cmd-grid">
         <button class="btn" type="button" data-cmd="plot" data-type="sabotageWall">${icon('hammer')} บ่อนทำลายกำแพง<small>${espionageCost(p, 'sabotageWall').gold} ทอง · ${Math.round(espionageChance(p, 'sabotageWall', r.owner) * 100)}%</small></button>
-        <button class="btn" type="button" data-cmd="plot" data-type="inciteRevolt">${icon('revolt')} ปลุกปั่นกบฏ<small>${espionageCost(p, 'inciteRevolt').gold} ทอง · ${Math.round(espionageChance(p, 'inciteRevolt', r.owner) * 100)}%</small></button>
+        <button class="btn" type="button" data-cmd="plot" data-type="inciteRevolt">${icon('revolt')} ปลุกปั่นกบฏ<small>${espionageCost(p, 'inciteRevolt').gold} ทอง · ${Math.round(espionageChance(p, 'inciteRevolt', r.owner) * 100)}%${abilityOf(p, 'flaglessRevolt') ? ' · กบฏไร้ธง' : ''}</small></button>
       </div>
       <button class="btn btn-sm btn-ghost btn-block" style="margin-top:8px" type="button" data-cmd="court">${icon('court')} เจรจากับ${factionName(r.owner)}</button>`;
     }
@@ -1504,6 +1559,7 @@ const UI = {
       case 'tax': UI.confirmTax(); break;
       case 'market': UI.blackMarket(); break;
       case 'plot': if (ds.type) UI.openIntrigue(ds.type, { region: ds.r || rid }); else UI.openIntrigue(); break;
+      case 'mercs': if (!UI.run(Cmd.hireMercs(G.player, rid)).error) FX.float(rid, `+${abilityOf(G.player, 'mercenaries').troops}`, 'gain'); break;
       case 'recruit': if (!UI.run(Cmd.recruit(G.player, rid)).error) FX.float(rid, `+${ACT.recruit.troopsGain}`, 'gain'); break;
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
@@ -1525,7 +1581,7 @@ const UI = {
     if (!G) return;
     Achievements.watch();
     Sfx.mood({ winter: season().id === 'winter', tension: !!G.throneHolder && !G.over });
-    UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend();
+    UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend(); UI.renderCue();
   },
 
   // =========================================================== Modal
@@ -1579,13 +1635,15 @@ const UI = {
   battleReport(rep) {
     const ok = rep.win;
     const tName = TAC.attack[rep.tactic].name, sName = TAC.defense[rep.stance].name;
-    const title = rep.captured ? `ยึด ${REGION[rep.targetId].name} ได้!` : rep.raid ? `ล้อม ${REGION[rep.targetId].name} สำเร็จ` : `บุก ${REGION[rep.targetId].name} ไม่สำเร็จ`;
+    const title = rep.counterWon ? `เสีย ${REGION[rep.targetId].name} คืนให้ฝ่ายรับ` : rep.captured ? `ยึด ${REGION[rep.targetId].name} ได้!` : rep.raid ? `ล้อม ${REGION[rep.targetId].name} สำเร็จ` : `บุก ${REGION[rep.targetId].name} ไม่สำเร็จ`;
     const tag = TAG_UI[rep.tag];
     const items = [];
     if (rep.stance === 'scorched') {
       items.push(`<li class="warn">ฝ่ายรับทิ้งเมือง ถอยทหาร ${rep.retreated} นายไป ${REGION[rep.retreatTo].name} · เมืองไม่มีผลผลิต 2 ฤดู</li>`);
       if (rep.trapLoss) items.push(`<li class="bad">ติดกับดักไฟ! เสียทหาร ${rep.trapLoss} นาย</li>`);
-      else items.push('<li class="good">ไม่ติดกับดักไฟ ได้เมืองโดยไม่เสียทหาร</li>');
+      if (rep.counterSent) items.push(rep.counterWon
+        ? `<li class="bad">ฝ่ายรับตีกลับ ${rep.counterSent} นาย ยึดเมืองคืน ทัพที่เข้ายึดแตกทั้งกอง</li>`
+        : `<li class="good">ต้านการตีกลับ ${rep.counterSent} นายได้ (รวมเสียทหาร ${rep.atkLoss} นาย)</li>`);
     } else {
       items.push(`<li class="${ok ? 'good' : 'bad'}">คุณเสียทหาร ${rep.atkLoss} นาย${rep.captured ? ` · เหลือเข้ายึดเมือง ${rep.sent - rep.atkLoss} นาย` : ` · กลับ${REGION[rep.fromId].name} ${rep.returned} นาย`}</li>`);
       items.push(`<li>ฝ่ายตั้งรับเสียทหาร ${rep.defLoss} นาย</li>`);
@@ -1692,7 +1750,7 @@ const UI = {
       scout: ['eye', `เปิดดูแผนรับของเมืองเป้าหมาย ${ACT.espionage.scout.revealTurns} ฤดู`],
       burnGranary: ['torch', 'เสบียงเป้าหมายหาย 50%'],
       sabotageWall: ['hammer', 'กำแพงเมืองเป้าหมาย −1 จนถึงสิ้นฤดูหน้า และปักหลักหลังกำแพงไม่ได้ฤดูนี้'],
-      inciteRevolt: ['revolt', `ความไม่สงบเมืองเป้าหมาย +${ACT.espionage.inciteRevolt.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้`],
+      inciteRevolt: ['revolt', `ความไม่สงบเมืองเป้าหมาย +${ACT.espionage.inciteRevolt.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้${abilityOf(G.player, 'flaglessRevolt') ? ` · <b>กบฏไร้ธง</b>: ทหาร ${Math.round(abilityOf(G.player, 'flaglessRevolt').defectRate * 100)}% แปรพักตร์ ม็อบลุกฮือตีเมืองทันที ถ้าชนะ เมืองตกเป็นของฝ่ายอิสระ` : ''}`],
       spreadRumors: ['rumor', `ความสัมพันธ์ระหว่างสองตระกูลเป้าหมาย ${ACT.espionage.spreadRumors.relationDamage}`],
       assassinateAdvisor: ['council', 'ที่ปรึกษาเป้าหมายตาย ตำแหน่งว่างจนกว่าจะแต่งตั้งใหม่ (แม่ทัพตาย = พลังรบ −10%)'],
       assassinate: ['dagger', `ประมุขตาย: เป้าหมายอ่อนแอ ${META.leaderDeadDuration} ฤดู และทุกเมืองไม่สงบ +${ACT.espionage.assassinate.targetUnrestGainAll}`],
@@ -1810,7 +1868,7 @@ const UI = {
         <li><b>คะแนน:</b> ${Guide.formula()}</li>
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
         <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>
-        <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกได้เมืองร้าง (โหมตีติดกับดักไฟ)</li>
+        <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกติดกับดักไฟและเจอการตีกลับทันที</li>
         <li><b>สายเสบียง:</b> เมืองที่ลากเส้นผ่านเมืองเราหรือพันธมิตร (ถนนหรือทะเล) กลับเมืองหลวงไม่ได้จะถูกตัดขาด ⛓ ผลผลิตครึ่งเดียว เกณฑ์ทหารไม่ได้ ความไม่สงบ +10/ฤดู และหน้าหนาวทหารอดตาย 15% · เมืองหลวงแตกจะย้ายไปเมืองที่ทหารมากที่สุด</li>
         <li><b>ชื่อเสียง:</b> ช่วยประชาชน รักษาพันธมิตรครบปี อภิเษก = ดีขึ้น · แผนลับสายทำลาย ลอบสังหาร ทิ้งเมือง ทรยศ = แย่ลง · ผู้ทรงธรรม (+40) เจรจาง่าย เมืองสงบเร็ว · ทรราช (−40) ศัตรูเสียทหารเพิ่ม รีดภาษีได้มาก แต่เจรจายากและเสี่ยงกบฏ</li>
         <li><b>พระราชโองการ:</b> ผู้ครองนครบัลลังก์ออกได้ปีละครั้ง: เก็บส่วย / ระดมพลหลวง / ตราหน้ากบฏ — และทุกตระกูลจะรวมหัวรุมผู้ครองบัลลังก์ (โหมดง่ายรุมเบาลง)</li>

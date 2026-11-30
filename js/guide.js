@@ -60,6 +60,30 @@ const Guide = {
       <button class="btn btn-sm" type="button" data-cmd="goals">${icon('help')} ใครเป็นใคร · คะแนนมาจากไหน</button></div>`;
   },
 
+  // แถบเป้าหมายย่อ: ไอคอน + ตัวเลข (คำอธิบายเต็มอยู่ใน title และหน้าต่าง ?)
+  goalStrip() {
+    if (G.tutorial) return '';
+    const p = G.player, S = META.throneWinSeasons, g = Guide.goals();
+    const owner = R(THRONE_ID).owner, held = G.throneHolder ? G.throneHoldSeasons : 0;
+    const rivals = aliveMain().filter(id => id !== p).length;
+    const plain = h => h.replace(/<[^>]+>/g, '');
+    const chip = (ic, val, cls, title) => `<span class="gs ${cls}" title="${esc(plain(title))}">${icon(ic)}<b>${val}</b></span>`;
+    const throne = owner === p ? chip('crown', `${held}/${S}`, 'good', `คุณครองนครบัลลังก์ ${held}/${S} ฤดู`)
+      : !isNeutral(owner) ? chip('crown', `${shortName(owner)} ${held}/${S}`, held >= 2 ? 'bad' : 'warn', g.throne.text)
+      : chip('crown', `0/${S}`, '', `ครองนครบัลลังก์ ${S} ฤดูติดกัน · ${g.throne.text}`);
+    return `<div class="goal-strip" aria-label="เป้าหมาย">${throne}
+      ${chip('sword', `${4 - rivals}/4`, '', `กำจัดอีก 4 ตระกูล · ${g.conquest.text}`)}
+      ${chip('chart', `#${g.rank}`, g.rank === 1 ? 'good' : '', g.score.text)}
+      ${chip('hourglass', `ปี ${year()}/${META.maxYears}`, '', `เหลือ ${Guide.seasonsLeft()} ฤดู`)}</div>`;
+  },
+  // คำแนะนำข้อเดียวที่สำคัญที่สุด (ที่เหลืออยู่ในหน้าต่าง ?)
+  topTip() {
+    if (G.tutorial) return '';
+    const t = Guide.tips()[0];
+    if (!t) return '';
+    return `<ul class="tips"><li class="tip ${t.cls}">${icon(t.ic)}<div><div>${t.text}</div>${t.act ? `<div class="tip-act">${t.act}</div>` : ''}</div></li></ul>`;
+  },
+
   // ---------------------------------------------------------------- คำแนะนำประจำฤดู (สูงสุด 3 ข้อ เรียงตามความสำคัญ)
   bestAttacks() {
     const p = G.player, out = [];
@@ -139,7 +163,7 @@ const Guide = {
   renderLegend() {
     const box = document.getElementById('legend');
     if (!box) return;
-    if (UI.legendOpen == null) UI.legendOpen = !isMobile();
+    if (UI.legendOpen == null) UI.legendOpen = false; // เริ่มแบบพับ: ตาแรกต้องเห็นแผนที่โล่ง
     // มือถือ: แสดงเฉพาะตอนแผงคำสั่งพับอยู่ ไม่ให้ลอยทับแผง
     box.classList.toggle('hidden', !!UI.mode || (isMobile() && UI.sheetState && UI.sheetState !== 'peek'));
     box.dataset.open = UI.legendOpen;
@@ -201,7 +225,9 @@ const Guide = {
     }).join('');
     UI.modal({
       iconName: 'help', title: 'ภาพรวมสงคราม', sub: `ปีที่ ${year()}/${META.maxYears} · เหลือ ${Guide.seasonsLeft()} ฤดู`, wide: true,
-      html: `<p><b>แผนที่</b> คืออาณาจักรอัสดง ${REGION_IDS.length} เมือง สีของเขตแดนบอกว่าใครเป็นเจ้าของ เมืองของคุณมีธง <span class="me-flag">คุณ</span>
+      html: `<div class="callout"><b>คุณคือ ${emblem(G.player, 22)} ${shortName(G.player)}</b> — ${FACTION[G.player].traitSummary}</div>
+        ${G.over || G.tutorial ? '' : Guide.tipsBlock()}
+        <p><b>แผนที่</b> คืออาณาจักรอัสดง ${REGION_IDS.length} เมือง สีของเขตแดนบอกว่าใครเป็นเจ้าของ เมืองของคุณมีธง <span class="me-flag">คุณ</span>
         ยึดเมืองแล้วเมืองจะเปลี่ยนเป็นสีคุณ ได้ทอง เสบียง และคะแนนเพิ่ม <b>ไม่จำเป็นต้องยึดทั้งแผนที่</b> — ทางที่เร็วที่สุดคือยึดนครบัลลังก์ (มงกุฎตรงกลาง) แล้วรักษาไว้ ${META.throneWinSeasons} ฤดู</p>
         <div class="h-sec">ชนะได้ 3 ทาง (ทางไหนก่อนก็ได้)</div>
         <ul class="news">
@@ -209,6 +235,7 @@ const Guide = {
           <li>${icon('sword')} <b>กำจัดอีก 4 ตระกูล</b> — ${g.conquest.text}</li>
           <li>${icon('chart')} <b>คะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears}</b> — ${g.score.text}</li>
           <li class="warn">คุณ<b>แพ้</b>ถ้าเสียเมืองสุดท้าย หรือตระกูลอื่นทำเงื่อนไขชนะได้ก่อน</li>
+          <li>${icon('winter')} เหมันต์ไร่นาไม่ให้ผล และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</li>
         </ul>
         <div class="h-sec">ใครเป็นใคร</div>
         <p class="muted" style="font-size:13px">ทุกตระกูลแย่งบัลลังก์เหมือนคุณ — คู่แข่งที่ต้องระวังที่สุดคือตระกูลที่ติดชายแดนคุณ</p>
@@ -221,6 +248,8 @@ const Guide = {
           <li>ใช้ <b>3 แต้มคำสั่ง</b>: บุกเมืองข้าง ๆ ที่ได้เปรียบ · เกณฑ์ทหาร · ย้ายทัพไปชายแดน · เสริมกำแพง</li>
           <li>กด <b>จบฤดู</b> — ตระกูลอื่นเดินทัพ แล้วรายได้เข้า</li>
         </ol>`,
+      // ปุ่มในคำแนะนำ (ไปที่เมือง / เตรียมบุก ...) ปิดหน้าต่างแล้วสั่งงานเหมือนกดจากแผงคำสั่ง
+      onOpen: box => box.querySelectorAll('.tips [data-cmd]').forEach(b => { b.onclick = () => { UI.closeModal(); UI.panelCommand(b.dataset.cmd, b.dataset); }; }),
       buttons: [{ label: 'เข้าใจแล้ว', kind: 'primary' }],
     });
   },
