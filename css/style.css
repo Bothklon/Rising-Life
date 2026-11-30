@@ -404,6 +404,9 @@ details.bd summary { cursor: pointer; font-size: 13px; color: var(--muted); min-
 .ach small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .ach em { display: block; font-style: normal; font-size: 11.5px; color: var(--gold-bright); margin-top: 2px; }
 .hall-table td { white-space: nowrap; vertical-align: middle; }
+.hall-table th, .hall-table td { text-align: left; }
+.hall-table td.num, .hall-table th:last-child { text-align: right; }
+.hall-table td small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
 .hall-table .emblem { vertical-align: middle; }
 .hall-stats { margin-top: 10px; font-size: 13px; }
 .ach-new { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -423,6 +426,8 @@ body.bot-fast .fx-smoke.once { animation-duration: 1.35s; }
 body.bot-fast .city-shake { animation-duration: .18s; }
 @media (max-width: 899px) {
   .ach-grid { grid-template-columns: 1fr; }
+  .hall-table th, .hall-table td { padding-left: 4px; padding-right: 4px; font-size: 13px; }
+  .hall-table .emblem { width: 18px !important; height: 18px !important; }
   .speed-pill { top: 58px; font-size: 12.5px; }
 }
 .tut { position: absolute; z-index: 30; left: max(72px, calc(env(safe-area-inset-left, 0px) + 72px)); bottom: 16px; width: 360px; max-width: calc(100% - 420px);

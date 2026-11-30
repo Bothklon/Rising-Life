@@ -1994,10 +1994,10 @@ const UI = {
   openHall() {
     const s = Achievements.load(), L = Achievements.LIST, won = L.filter(a => s.unlocked[a.id]).length;
     const date = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-    const hall = s.hall.length ? `<div class="scroll-x"><table class="rank hall-table"><thead><tr><th>#</th><th>ตระกูล</th><th>วิธีชนะ</th><th>ระดับ</th><th>คะแนน</th><th>ปี</th></tr></thead><tbody>
+    const hall = s.hall.length ? `<div class="scroll-x"><table class="rank hall-table"><thead><tr><th>#</th><th>ตระกูล</th><th>วิธีชนะ</th><th>ระดับ</th><th>คะแนน</th></tr></thead><tbody>
         ${s.hall.map((h, i) => `<tr><td>${i + 1}</td><td>${emblem(h.house, 22)} ${FACTION[h.house] ? FACTION[h.house].shortName : h.house}</td>
           <td>${icon(Achievements.REASON[h.reason].icon)} ${Achievements.REASON[h.reason].name.replace('ชนะด้วย', '')}</td><td>${Achievements.diffShort(h.difficulty)}</td>
-          <td class="num"><b>${h.score.toLocaleString('en-US')}</b></td><td>${h.year}</td></tr>`).join('')}</tbody></table></div>`
+          <td class="num"><b>${h.score.toLocaleString('en-US')}</b><small>ปีที่ ${h.year}</small></td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted">ยังไม่มีชัยชนะที่ถูกจารึก — ชนะเกมแรกเพื่อขึ้นหอเกียรติยศ</p>';
     const st = s.stats;
     UI.modal({
