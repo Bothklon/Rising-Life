@@ -52,8 +52,10 @@ body[data-season="winter"] {
 .route.hl-move { stroke: #B8860B; stroke-width: 5.5; stroke-dasharray: none; opacity: 1; filter: drop-shadow(0 0 3px rgba(229, 184, 75, .9)); }
 .route.hl-attack { stroke: #9E1F1F; stroke-width: 5.5; stroke-dasharray: 12 6; opacity: 1; animation: dash-march 1.2s linear infinite; filter: drop-shadow(0 0 2px rgba(224, 82, 82, .7)); }
 .city { cursor: pointer; outline: none; }
-.city:focus-visible .c-crest { stroke: #E5B84B; stroke-width: 4; }
-.city:hover .c-crest { filter: brightness(1.12) drop-shadow(0 3px 3px rgba(46, 36, 27, .5)); }
+/* ปราสาทกระดาษ: ชี้/โฟกัสแล้ว "ยกตัว" ขึ้นจากโต๊ะเล็กน้อย (ใช้ transform ไม่ใช้ filter) */
+.city .c-crest { transition: transform .18s ease; }
+.city:hover .c-crest, .city:focus-visible .c-crest { transform: translateY(-2px); }
+.city:focus-visible .c-crest path { stroke: #E5B84B; stroke-width: 3; }
 .city text { pointer-events: none; text-anchor: middle; }
 .city .c-troops { font: 700 15px var(--sans); fill: #FFF8EA; font-variant-numeric: tabular-nums; }
 .city .c-name { font: 700 16px var(--serif); fill: #2E241B; paint-order: stroke; stroke: #E8D8B5; stroke-width: 5px; stroke-linejoin: round; transition: transform .2s; }
@@ -71,17 +73,14 @@ body[data-season="winter"] {
 
 /* ---------- แอนิเมชันบนแผนที่ ---------- */
 /* ลูกศรเดินทัพ */
-.march-arrow {
-  fill: none;
-  stroke: #e5b84b;
-  stroke-width: 4;
-  stroke-dasharray: 10 6;
-  stroke-linecap: round;
-  animation: dash-march 0.8s linear infinite;
-  filter: drop-shadow(0 1px 1px rgba(28, 24, 20, .6));
-}
-.march-arrow.attack { stroke: #e05252; }
-.march-arrow.preview { opacity: .75; }
+/* แถบกระดาษตัด: เงา (ชิ้นสีเข้มเยื้อง) → ขอบครีม → แถบสี → รอยปรุเดินทัพ — ปลายตัดเหลี่ยม ไม่มี filter */
+.march path { fill: none; stroke-linecap: butt; stroke-linejoin: miter; }
+.march .ma-shadow { stroke: #1B1410; stroke-width: 6; opacity: .22; }
+.march .ma-edge { stroke: #F6ECD3; stroke-width: 8; }
+.march .march-arrow { stroke: #C9961E; stroke-width: 5; }
+.march .march-arrow.attack { stroke: #B3322A; }
+.march .ma-stitch { stroke: #FFF4D6; stroke-width: 1.4; stroke-dasharray: 6 6; opacity: .85; animation: dash-march 0.8s linear infinite; }
+.march.preview { opacity: .75; }
 @keyframes dash-march { to { stroke-dashoffset: -32; } }
 
 /* เมืองสั่นตอนปะทะ */
@@ -138,17 +137,20 @@ body[data-season="winter"] {
 /* ผู้เล่นที่ตั้งค่าลดการเคลื่อนไหว (หรือปิดในเมนูตั้งค่า) */
 @media (prefers-reduced-motion: reduce) {
   #layer-season .fx-particle { display: none; }
-  .fx-smoke, .route.hl-attack, .city .c-tgt, .march-arrow, .city-shake { animation: none; }
+  .fx-smoke, .route.hl-attack, .city .c-tgt, .march .ma-stitch, .city-shake { animation: none; }
+  .city .c-crest { transition: none; }
   .fx-smoke { opacity: .4; }
   .float-num, .fx-clash { animation-duration: .01s; animation-delay: 0s !important; }
 }
 body.calm #layer-season .fx-particle { display: none; }
-body.calm .fx-smoke, body.calm .route.hl-attack, body.calm .city .c-tgt, body.calm .march-arrow, body.calm .city-shake { animation: none; }
+body.calm .fx-smoke, body.calm .route.hl-attack, body.calm .city .c-tgt, body.calm .march .ma-stitch, body.calm .city-shake { animation: none; }
+body.calm .city .c-crest { transition: none; }
 body.calm .fx-smoke { opacity: .4; }
 body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-delay: 0s !important; }
 
 /* ---------- หมอกสงคราม 3 ระดับ ---------- */
-.territory.fog { filter: brightness(0.75) saturate(0.6); }
+/* เขตในหมอก: สีหม่นคำนวณใน JS (ไม่ใช้ CSS filter ทีละชิ้น) + เมฆกระดาษตัดคลุมที่ตัวเมือง */
+.territory.fog { stroke-dasharray: 3 5; }
 .city .c-eye-t { font: 700 11px var(--sans); fill: #FFF8EA; text-anchor: start; }
 .city .intel-0 .c-troops { fill: #E6DCC8; }
 #map.zoom-far .c-eye { display: none; }
