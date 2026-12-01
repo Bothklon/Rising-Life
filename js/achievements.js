@@ -19,7 +19,7 @@ const Achievements = (() => {
 
   const LIST = [
     { id: 'first_win', icon: 'laurel', name: 'ชัยชนะแรก', desc: 'ชนะเกมครั้งแรก' },
-    { id: 'win_throne', icon: 'crown', name: 'ผู้ครองราชบัลลังก์', desc: 'ชนะด้วยการครองนครบัลลังก์' },
+    { id: 'win_throne', icon: 'crown', name: 'ผู้ครองราชบัลลังก์', desc: 'ชนะด้วยการครองนครหลวงอัสดง' },
     { id: 'win_conquest', icon: 'sword', name: 'ผู้พิชิตแผ่นดิน', desc: 'ชนะด้วยการกำจัดทุกตระกูล' },
     { id: 'win_score', icon: 'chart', name: 'เจ้าแห่งอำนาจ', desc: 'ชนะด้วยคะแนนอำนาจเมื่อครบ 12 ปี' },
     { id: 'all_ways', icon: 'scroll', name: 'สามมรรคาแห่งราชัน', desc: 'ชนะครบทั้ง 3 วิธี: บัลลังก์ · พิชิต · อำนาจ' },

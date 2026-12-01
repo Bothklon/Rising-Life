@@ -61,9 +61,14 @@ const ICON_PATHS = {
   laurel: 'M12 21c-4.5-1.5-8-5.6-8-11 0-2 .4-3.8 1-5.5l1.8.8C6.3 6.8 6 8.4 6 10c0 4.4 2.7 7.8 6 9.1 3.3-1.3 6-4.7 6-9.1 0-1.6-.3-3.2-.8-4.7l1.8-.8c.6 1.7 1 3.5 1 5.5 0 5.4-3.5 9.5-8 11zM5 8c1.8 0 3 1.2 3 3-1.8 0-3-1.2-3-3zm14 0c0 1.8-1.2 3-3 3 0-1.8 1.2-3 3-3zM6.5 13c1.8 0 3 1.2 3 3-1.8 0-3-1.2-3-3zm11 0c0 1.8-1.2 3-3 3 0-1.8 1.2-3 3-3z',
   council: 'M12 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 6a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm14 0a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM12 10.5c3 0 5 2 5 5V20H7v-4.5c0-3 2-5 5-5zM5 12c.9 0 1.6.2 2.3.6A6.5 6.5 0 0 0 5.6 17v1H1v-2.5C1 13.5 2.7 12 5 12zm14 0c2.3 0 4 1.5 4 3.5V18h-4.6v-1a6.5 6.5 0 0 0-1.7-4.4c.7-.4 1.4-.6 2.3-.6z',
   chart: 'M3 3h2v16h16v2H3z M7 15l4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.3z',
+  // ตราเผ่า v2
+  star: 'M12 1.5l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 8.7l7.1-.6z',
+  fang: 'M3 3h18v3.5c0 1.6-1.3 2.9-2.9 2.9h-.4L15 21l-3-8.6L9 21 6.3 9.4h-.4A2.9 2.9 0 0 1 3 6.5z M8.2 9.4l.8 3.6 1-2.9zm6.6 0-1.8.7 1 2.9z',
+  anvil: 'M2 5h14c0 2.2 1.8 4 4 4h2v2.5h-3.2c-1.5 0-2.8 1.2-2.8 2.7V16h2v2.5h3V21H3v-2.5h3V16h2v-1.8C8 11.9 6.1 10 3.8 10H2z',
+  leaf_star: 'M12 2c4.6 2.4 7 6.2 7 10.3 0 3.6-2.2 6.6-5.6 7.6L12 23l-1.4-3.1C7.2 18.9 5 15.9 5 12.3 5 8.2 7.4 4.4 12 2zm0 5.2-1.1 2.6-2.8.2 2.1 1.8-.7 2.7 2.5-1.5 2.5 1.5-.7-2.7 2.1-1.8-2.8-.2z',
 };
 
-const FACTION_ICON = { asawar: 'hawk', silathan: 'mountain', kalawari: 'anchor', morakot: 'serpent', ploengsuriya: 'flame', neutral_royal: 'tower', neutral_lord: 'banner' };
+const FACTION_ICON = { human: 'star', orc: 'fang', undead: 'skull', dwarf: 'anvil', elf: 'leaf_star', neutral_royal: 'tower', neutral_lord: 'banner' };
 
 function icon(name, cls = '') {
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICON_PATHS[name]}"/></svg>`;

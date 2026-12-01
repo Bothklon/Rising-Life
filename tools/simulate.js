@@ -31,11 +31,17 @@ for (let i = 0; i < N; i++) {
     A.aiTakeTurn(pid);
     A.endSeason();
     // ตรวจค่าคงที่
-    for (const r of Object.values(A.G.regions)) if (!(r.troops >= 1) || !Number.isInteger(r.troops) || r.unrest < 0 || r.unrest > 100 || r.wall < 0 || r.wall > 3) throw new Error('bad region ' + JSON.stringify(r) + ' turn ' + A.G.turn);
+    // ค่ายและหอคอยฝ่ายอิสระเริ่มว่างเปล่าได้ (ทหาร 0) · เมืองที่มีเจ้าของต้องมีทหารอย่างน้อย 1
+    for (const r of Object.values(A.G.regions)) {
+      const bad = !(r.troops >= 0) || !Number.isInteger(r.troops) || Object.values(r.units).some(v => !Number.isInteger(v) || v <= 0)
+        || (A.MAIN_IDS.includes(r.owner) && r.troops < 1) || r.unrest < 0 || r.unrest > 100 || r.wall < 0 || r.wall > 3;
+      if (bad) throw new Error('bad region ' + JSON.stringify(r) + ' turn ' + A.G.turn);
+    }
+    for (const h of Object.values(A.G.heroes)) if (h.status !== 'slain' && !A.G.regions[h.location]) throw new Error('bad hero ' + JSON.stringify(h));
     for (const f of Object.values(A.G.factions)) if ([f.gold, f.food, f.influence].some(v => !Number.isFinite(v) || v < 0)) throw new Error('bad faction ' + JSON.stringify(f));
     for (const v of Object.values(A.G.relations)) if (v < -100 || v > 100) throw new Error('bad relation');
   }
-  for (const l of A.G.log) { const m = l.text.match(/ความอดอยากใน(\S+?)!/); if (m) famineBy[m[1]] = (famineBy[m[1]] || 0) + 1; const t = l.text.match(/ครองนครบัลลังก์ (\d)\//); if (t) { const who = l.text.split(' ')[1]; maxHold[t[1]] = (maxHold[t[1]] || 0) + 1; } if (/ยึด <b>นครบัลลังก์/.test(l.text)) { const who = l.text.split(' ')[1]; throneTakes[who] = (throneTakes[who] || 0) + 1; } }
+  for (const l of A.G.log) { const m = l.text.match(/ความอดอยากใน(\S+?)!/); if (m) famineBy[m[1]] = (famineBy[m[1]] || 0) + 1; const t = l.text.match(/ครองนครหลวงอัสดง (\d)\//); if (t) { const who = l.text.split(' ')[1]; maxHold[t[1]] = (maxHold[t[1]] || 0) + 1; } if (/ยึด <b>นครหลวงอัสดง/.test(l.text)) { const who = l.text.split(' ')[1]; throneTakes[who] = (throneTakes[who] || 0) + 1; } }
   for (const id of A.MAIN_IDS) finalScore[id] = (finalScore[id] || 0) + (A.G.factions[id].alive ? 1 : 0);
   Object.entries(A.G.tacticStats).forEach(([k, v]) => { tacTot[k] = tacTot[k] || { used: 0, won: 0 }; tacTot[k].used += v.used; tacTot[k].won += v.won; });
   Object.entries(A.G.stanceStats).forEach(([k, v]) => { stanceTot[k] = stanceTot[k] || { used: 0, held: 0 }; stanceTot[k].used += v.used; stanceTot[k].held += v.held; });
@@ -70,6 +76,7 @@ console.log('แผนบุก (ใช้ / สำเร็จ):', Object.entri
 console.log('แผนรับ (เจอศึก / ต้านได้):', Object.entries(stanceTot).map(([k, v]) => `${k} ${pct(v.used, stUsed)} / ${pct(v.held, v.used)}`).join(' · '));
 
 // ศึกทดลองแบบสูสี: ทุกคู่แผนบุก × แผนรับ ด้วยกำลังใกล้เคียงกัน (ตัดผลจากการเลือกเป้าหมายของ AI ออก)
+// ทัพบุก 300 (ราบ 180 / จู่โจม 60 / ยิง 60) จาก N01 ใส่ D_SUB ที่มี 220 (ราบ 130 / จู่โจม 40 / ยิง 50) กำแพง 1
 {
   const ctx = { console, Math, JSON, Object, Array, Set, localStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } };
   vm.createContext(ctx);
@@ -83,13 +90,13 @@ console.log('แผนรับ (เจอศึก / ต้านได้):', 
       let wins = 0, loss = 0;
       const N2 = 600;
       for (let i = 0; i < N2; i++) {
-        A.newGame('morakot', difficulty);
+        A.newGame('human', difficulty);
         const G = A.G;
-        G.regions.R03.owner = 'morakot'; G.regions.R03.troops = 400;
-        G.regions.R12.owner = 'ploengsuriya'; G.regions.R12.troops = 220; G.regions.R12.wall = 1;
-        G.regions.R05.owner = 'ploengsuriya';
-        G.regions.R12.defenseStance = st;
-        const rep = A.resolveAttack('morakot', 'R03', 'R12', 300, t);
+        G.regions.N01.owner = 'human'; G.regions.N01.units = { vanguard: 220, raider: 70, ranged: 70 };
+        G.regions.D_SUB.owner = 'orc'; G.regions.D_SUB.units = { vanguard: 130, raider: 40, ranged: 50 }; G.regions.D_SUB.wall = 1;
+        G.regions.OUT_02.owner = 'orc';
+        G.regions.D_SUB.defenseStance = st;
+        const rep = A.resolveAttack('human', 'N01', 'D_SUB', { vanguard: 180, raider: 60, ranged: 60 }, t);
         if (rep.win) wins++;
         loss += rep.atkLoss / rep.sent;
       }
@@ -101,4 +108,3 @@ console.log('แผนรับ (เจอศึก / ต้านได้):', 
   console.log(['', ...stances].join(' | '));
   rows.forEach(r => console.log(r.join(' | ')));
 }
-

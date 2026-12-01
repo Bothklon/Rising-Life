@@ -49,11 +49,17 @@ function aiDistanceToBorder(id) {
 }
 
 // ผลผลิตเฉลี่ยทั้งปี (ฤดูละ x0.9) ต้องพอเลี้ยงทหาร (ค่าบำรุงเฉลี่ย x1.125) และเสบียงต้องพอผ่านเหมันต์ถัดไป
+const UNIT_GOLD_UPKEEP_EST = 0.06; // ค่าบำรุงทองเฉลี่ยต่อทหาร 1 นาย (ราบ 0.05 · จู่โจม 0.07 · ยิง 0.06)
 function aiCanFeed(id, extra) {
   const rs = regionsOf(id);
   const mult = FACTION[id].ai ? diff().aiIncomeMult : 1;
   const prod = rs.reduce((t, r) => t + REGION[r.id].baseFood * (1 - r.unrest * 0.005), 0) * 0.9 * mult;
   const troops = troopsOf(id) + extra;
+  // คนตายไม่กินเสบียง — เพดานกองทัพจึงเป็นค่าบำรุงทอง: เกณฑ์เพิ่มเมื่อรายได้สุทธิหลังจ่ายค่าบำรุงทหารใหม่ยังเหลือพอ
+  // เพดานเทียบเท่าเผ่าอื่น (ที่ถูกผลผลิตเสบียงจำกัด): ค่าบำรุงทองของทั้งกองต้องไม่เกินครึ่งหนึ่งของรายได้ทองรวม
+  if (FACTION[id].traits.foodUpkeepMult === 0) {
+    return troops * UNIT_GOLD_UPKEEP_EST * (FACTION[id].traits.goldUpkeepMult || 1) <= incomeOf(id).grossGold * 0.4;
+  }
   if (prod < troops * 0.1 * 1.125) return false;
   if (season().id === 'winter') return F(id).food - ACT.recruit.foodCost > troops * 0.15;
   return true;
@@ -82,8 +88,8 @@ function chooseAttackTactic(id, fromId, toId) {
   }
   const w = { ...FACTION[id].ai.tactics.attack };
   if ((info.wall || 0) >= 2) w.siege += 0.25;                               // ป้อมสูง → ล้อมตัดเสบียง
-  if (id === 'kalawari' && season().id === 'autumn') w.siege *= 2.5;         // ก่อนเข้าหน้าหนาว ล้อมหนักมาก
-  if (id === 'asawar') {                                                     // อ่านจำนวนทหารก่อนเลือก
+  if (id === 'undead' && season().id === 'autumn') w.siege *= 2.5;           // ก่อนเข้าหน้าหนาว ล้อมหนักมาก (คนตายไม่หิว)
+  if (id === 'human') {                                                      // อ่านจำนวนทหารก่อนเลือก
     if (aiRatio(id, toId, Math.floor(R(fromId).troops * 0.8), false) > 1.6) w.assault += 0.25; else w.flank += 0.2;
   }
   if (season().id === 'winter') w.assault *= 0.6;                           // หน้าหนาวโหมตีเสียทหารเพิ่ม
@@ -99,8 +105,8 @@ function aiUpdateStances(id) {
     if (!aiIsBorder(id, r)) return;
     const w = { ...base };
     if (!td.allowScorched) w.scorched = 0;
-    if (id === 'silathan' && (r.wall === 0 || r.fortBrokenTurns > 0)) { w.ambush += w.hold; w.hold = 0; }
-    if (id === 'morakot' && aiThreat(id, r) > r.troops * 2) w.scorched += 0.5;
+    if (id === 'dwarf' && (r.wall === 0 || r.fortBrokenTurns > 0)) { w.ambush += w.hold; w.hold = 0; }
+    if (id === 'elf' && aiThreat(id, r) > r.troops * 2) w.scorched += 0.5;
     if (td.counterPlayerMemory && G.playerTactics.length && REGION[r.id].neighbors.some(n => R(n).owner === G.player)) {
       G.playerTactics.forEach((t, i) => { w[counterOf[t]] += i === G.playerTactics.length - 1 ? 1.5 : 0.75; });
     }
@@ -115,8 +121,9 @@ function aiUpdateStances(id) {
 function aiHireMercs(id) {
   const a = abilityOf(id, 'mercenaries');
   if (!a || F(id).gold < a.goldCost + a.upkeepGold * 2) return false;
+  if (!aiCanFeed(id, a.troops)) return false; // v2: ทุกเผ่าจ้างได้ — จ้างเฉพาะเมื่อเลี้ยงไหวและถูกคุกคามจริง
   const r = regionsOf(id).filter(x => aiIsBorder(id, x)).map(x => ({ x, gap: aiThreat(id, x) - x.troops }))
-    .filter(o => o.gap > -40).sort((p, q) => q.gap - p.gap)[0];
+    .filter(o => o.gap > 0).sort((p, q) => q.gap - p.gap)[0];
   return !!r && !Cmd.hireMercs(id, r.x.id).error;
 }
 
@@ -145,7 +152,7 @@ function aiAct(id, memo, d) {
   if (!mine.length) return false;
   const aggr = clamp(p.aggression * d.aiAggressionMult, 0, 1.5);
 
-  // 0.5) พระราชโองการ (เมื่อครองนครบัลลังก์)
+  // 0.5) พระราชโองการ (เมื่อครองนครหลวงอัสดง)
   if (R(THRONE_ID).owner === id && f.decreeCooldown === 0) {
     const throne = R(THRONE_ID);
     const D = ADV.royalDecrees.list;
@@ -246,7 +253,7 @@ function aiAct(id, memo, d) {
     if (step && !Cmd.move(id, r.id, step, r.troops - 20).error) return true;
   }
 
-  // 7b) รวมทัพไปยังเมืองที่จ่อนครบัลลังก์ (หรือเสริมนครบัลลังก์ถ้าครองอยู่)
+  // 7b) รวมทัพไปยังเมืองที่จ่อนครหลวงอัสดง (หรือเสริมนครหลวงอัสดงถ้าครองอยู่)
   const stage = R(THRONE_ID).owner === id ? R(THRONE_ID)
     : mine.filter(r => REGION[THRONE_ID].neighbors.includes(r.id)).sort((a, b) => b.troops - a.troops)[0];
   if (stage) {
@@ -259,9 +266,10 @@ function aiAct(id, memo, d) {
   // 8) เกณฑ์ทหารที่ชายแดนที่ถูกคุกคามที่สุด (เฉพาะเมื่อเลี้ยงทหารเพิ่มไหว)
   const foodOk = (season().id !== 'autumn' || f.food > troopsOf(id) * 0.15 + 30) && aiCanFeed(id, ACT.recruit.troopsGain);
   if (foodOk && f.food >= ACT.recruit.foodCost + 10 && f.gold >= recruitGoldCost(id)) {
-    const border = mine.filter(r => aiIsBorder(id, r));
-    const r = (border.length ? border : mine).slice().sort((a, b) => (aiThreat(id, b) - b.troops) - (aiThreat(id, a) - a.troops))[0];
-    if (!Cmd.recruit(id, r.id).error) return true;
+    const cities = mine.filter(r => REGION[r.id].type === 'city' && !r.isolated); // เกณฑ์ได้เฉพาะในเมือง
+    const border = cities.filter(r => aiIsBorder(id, r));
+    const r = (border.length ? border : cities).slice().sort((a, b) => (aiThreat(id, b) - b.troops) - (aiThreat(id, a) - a.troops))[0];
+    if (r && !Cmd.recruit(id, r.id).error) return true;
   }
 
   // 9) รีดภาษี
@@ -284,7 +292,7 @@ function aiIntrigue(id, rushTarget) {
   const s = season().id;
   const tRegions = regionsOf(target).map(r => ({ r, info: seen(id, r.id) }));
   const tries = [];
-  // สายลับสอดแนม: ราคาเบา ส่องเมืองที่ติดกันซึ่งยังเห็นไม่ชัด (เน้นนครบัลลังก์และเมืองรวย)
+  // สายลับสอดแนม: ราคาเบา ส่องเมืองที่ติดกันซึ่งยังเห็นไม่ชัด (เน้นนครหลวงอัสดงและเมืองรวย)
   const scoutable = regionsOf(id).flatMap(own => attackTargets(id, own.id).map(t => t.target))
     .filter((rid, i, arr) => arr.indexOf(rid) === i && seen(id, rid).level < 2 && !isAllied(id, R(rid).owner))
     .sort((a, b) => (b === THRONE_ID) - (a === THRONE_ID) || R(b).baseGold - R(a).baseGold);

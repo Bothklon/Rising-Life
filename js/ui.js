@@ -4,19 +4,21 @@
 /* global ADV, REP, COUNCIL_ROLES, REP_TIER_NAME, repTier, advisorActive, freeScoutAvailable, getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
-   battlePreview, seaCost, abilityOf, recruitGoldCost, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
+   battlePreview, seaCost, abilityOf, recruitGoldCost, recruitCost, maxAlliancesOf, consumeLegacySaveNotice, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
 
 // ---------------------------------------------------------------- ชุดสี Imperial War Table
 // สีตระกูลสำหรับหน้าจอ (แทนสีใน JSON) — fill = พื้นเหรียญ/ตรา, edge = ขอบและตัวอักษรเข้ม
+// v2: สีพื้นตรา = palette.primary ของเผ่า · ขอบ = เฉดเข้มของสีเดียวกัน (secondary/trim ใช้กับหุ่น Hero ในเฟส 2)
+const darkenHex = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 const THEME = {
   fill: {
-    ploengsuriya: '#B8332A', asawar: '#2A629A', morakot: '#237A57', kalawari: '#4A3578', silathan: '#A86428',
+    ...Object.fromEntries(DATA.factions.map(f => [f.id, f.palette.primary])),
     neutral_royal: '#D4A017', neutral_lord: '#847B6E',
   },
   edge: {
-    ploengsuriya: '#6E1914', asawar: '#173A5E', morakot: '#124732', kalawari: '#281B45', silathan: '#633812',
+    ...Object.fromEntries(DATA.factions.map(f => [f.id, darkenHex(f.palette.primary, 0.42)])),
     neutral_royal: '#7A5600', neutral_lord: '#4A443C',
   },
   map: {
@@ -27,7 +29,7 @@ const THEME = {
 };
 const fcolor = id => THEME.fill[id] || '#847B6E';
 // สีพื้นเขตแดนที่ต่างจากสีตรา: ศิลาธารส้มอิฐเข้มขึ้น ส่วนลอร์ดอิสระหม่นลง ให้แยกกันออกตอนดูภาพรวม
-const TERRITORY_FILL = { silathan: { color: '#C8631A', op: 0.5 }, neutral_lord: { color: '#8C877D', op: 0.3 } };
+const TERRITORY_FILL = { dwarf: { color: '#C8631A', op: 0.5 }, neutral_lord: { color: '#8C877D', op: 0.3 } };
 const fedge = id => THEME.edge[id] || '#4A443C';
 
 // ---------------------------------------------------------------- แผนรบ: ไอคอน คำอธิบาย และสิ่งที่ผู้เล่นรู้
@@ -172,7 +174,7 @@ const MapView = {
     const s = Math.max(MapView.fitScale(), (r.height - i.top - i.bottom) / MapView.full.h);
     MapView.centerOn(REGION[rid].x, REGION[rid].y, s);
   },
-  // มุมเริ่มเกมบนมือถือแนวตั้ง: ใกล้กว่า focus() ราว 18% และจัดกึ่งกลางระหว่างเมืองหลวงกับนครบัลลังก์
+  // มุมเริ่มเกมบนมือถือแนวตั้ง: ใกล้กว่า focus() ราว 18% และจัดกึ่งกลางระหว่างเมืองหลวงกับนครหลวงอัสดง
   focusStart(rid) {
     const r = MapView.rect(), i = MapView.insets();
     if (!r.width) return;
@@ -277,7 +279,7 @@ function tornPath(poly) {
   return 'M' + pts.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
 }
 
-// เขตแดนแบบ power diagram (Voronoi ถ่วงน้ำหนัก ให้นครบัลลังก์กว้างกว่าเมืองอื่น) ตัดด้วยกรอบแผนที่
+// เขตแดนแบบ power diagram (Voronoi ถ่วงน้ำหนัก ให้นครหลวงอัสดงกว้างกว่าเมืองอื่น) ตัดด้วยกรอบแผนที่
 const TERRITORY_PATHS = (() => {
   const rect = [[56, 56], [944, 56], [944, 924], [56, 924]];
   const weight = id => (REGION[id].isThrone ? 5200 : 0);
@@ -414,7 +416,7 @@ function castleSVG(rid, v, fill, edge) {
   if (fog && !throne) P.icon = [0, -3, 17]; // ยกตราขึ้นให้พ้นเมฆ
   const base = fog ? mixHex(fill, '#8A8275', 0.55) : fill;
   const backFill = mixHex(base, edge, 0.38), midFill = mixHex(base, edge, 0.18);
-  // นครบัลลังก์: ขอบทองอ่อน + เส้นหมึกบางรอบนอก ให้ยังเห็นขอบแม้เจ้าของเป็นสีทอง
+  // นครหลวงอัสดง: ขอบทองอ่อน + เส้นหมึกบางรอบนอก ให้ยังเห็นขอบแม้เจ้าของเป็นสีทอง
   const cut = throne ? '#F7DE8A' : PAPER.cut;
   const cutW = throne ? 2.2 : 1.5;
   const sabotaged = v.level === 2 && v.effWall < v.wall;
@@ -465,7 +467,7 @@ function cityNodeSVG(rid, target, selected) {
   const k = st.isThrone ? 1.35 : 1;
   const R0 = 26 * k;
   let out = '';
-  // นครบัลลังก์: วงแหวนทองสองชั้น + ความคืบหน้าการครอง 4 ช่อง
+  // นครหลวงอัสดง: วงแหวนทองสองชั้น + ความคืบหน้าการครอง 4 ช่อง
   if (st.isThrone) {
     out += `<circle r="${R0 + 12}" fill="none" stroke="${M.crown}" stroke-width="3"/><circle r="${R0 + 17}" fill="none" stroke="${M.select}" stroke-width="1.6"/>`;
     const held = G.throneHolder ? G.throneHoldSeasons : 0;
@@ -672,6 +674,8 @@ const UI = {
     $('#btn-hall').onclick = () => UI.openHall();
     $('#btn-intro').onclick = () => Cutscene.run([{ id: 'intro', force: true }]).then(Cutscene.markIntroSeen);
     const save = readSave();
+    // เซฟจาก v1.x ใช้แผนที่/เผ่าคนละชุดกับ v2 — engine ลบทิ้งแล้ว แจ้งผู้เล่นครั้งเดียว
+    if (consumeLegacySaveNotice()) setTimeout(() => UI.toast('อัปเดตเป็นเวอร์ชัน 2.0: เกมที่บันทึกจากเวอร์ชันเก่าเล่นต่อไม่ได้ จึงถูกรีเซ็ตแล้ว เริ่มสงครามครั้งใหม่ได้เลย'), 400);
     if (save) {
       const b = $('#btn-continue');
       b.classList.remove('hidden');
@@ -724,7 +728,7 @@ const UI = {
     const p = F(G.player), fac = FACTION[G.player], inc = incomeOf(G.player), s = season();
     const goal = Guide.goals();
     const throne = G.throneHolder
-      ? `<span class="hud-throne hide-m" title="ผู้ครองนครบัลลังก์">${icon('crown')} ${shortName(G.throneHolder)} ${G.throneHoldSeasons}/${META.throneWinSeasons}</span>` : '';
+      ? `<span class="hud-throne hide-m" title="ผู้ครองนครหลวงอัสดง">${icon('crown')} ${shortName(G.throneHolder)} ${G.throneHoldSeasons}/${META.throneWinSeasons}</span>` : '';
     const tool = (id, ic, label) => `<button class="btn icon-btn" type="button" id="${id}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
     $('#hud').innerHTML = `
       <div class="hud-group">
@@ -773,7 +777,7 @@ const UI = {
       <div class="stat"><span>อิทธิพล</span><b>${p.influence}</b> ${signed(inc.influence)}</div>
       <div class="stat"><span>ทหารทั้งหมด</span><b>${troopsOf(G.player)}</b></div>
       <div class="stat"><span>ชื่อเสียง · ${REP_TIER_NAME[repTier(G.player)]}</span><b>${p.reputation > 0 ? '+' : ''}${p.reputation}</b></div>
-      <div class="stat" style="grid-column:1/-1"><span>นครบัลลังก์</span><b style="font-size:14px">${th}</b></div>`;
+      <div class="stat" style="grid-column:1/-1"><span>นครหลวงอัสดง</span><b style="font-size:14px">${th}</b></div>`;
   },
 
   // =========================================================== แผงคำสั่ง: การ์ดลอย (คอม) / bottom sheet 3 ระดับ (มือถือ)
@@ -903,7 +907,7 @@ const UI = {
     }).join('');
     return `${own ? `<div class="h-sec">${icon('council')} สภาที่ปรึกษา</div>` : ''}<div class="council">${rows}</div>`;
   },
-  // ---------- พระราชโองการ (ผู้ครองนครบัลลังก์)
+  // ---------- พระราชโองการ (ผู้ครองนครหลวงอัสดง)
   decreeBlock() {
     const p = G.player;
     if (R(THRONE_ID).owner !== p) return '';
@@ -917,7 +921,7 @@ const UI = {
     return `<div class="h-sec">${icon('crown')} พระราชโองการ <small class="muted" style="font-family:var(--sans)">${cd ? `ออกได้อีกใน ${cd} ฤดู` : 'ปีละครั้ง · 1 แต้ม'}</small></div>
       <div class="cmd-grid">
         ${b('imperialTax', 'coin', `ทอง +${D.imperialTax.goldGain} · ทุกตระกูล ${D.imperialTax.relationAll}`)}
-        ${b('royalLevy', 'troops', `ทหาร +${D.royalLevy.troopsGain} ที่นครบัลลังก์ · เสบียง ${D.royalLevy.foodCost}`)}
+        ${b('royalLevy', 'troops', `ทหาร +${D.royalLevy.troopsGain} ที่นครหลวงอัสดง · เสบียง ${D.royalLevy.foodCost}`)}
         ${b('brandTraitor', 'flame', `ตราหน้ากบฏ ${D.brandTraitor.duration} ฤดู · ทุกคนตีได้ +${Math.round(D.brandTraitor.atkBonusAgainst * 100)}%`)}
       </div>`;
   },
@@ -991,7 +995,7 @@ const UI = {
     const defRows = [['ฐานตั้งรับ', '×1.10']];
     if (t.wall > 0 || eff > 0) defRows.push([`โบนัสป้อม กำแพง ${eff}${eff !== t.wall ? `/${t.wall}` : ''} × ${TAC.defense[st].name} ${fm}`, pct(0.3 * eff * fm)]);
     if (t.fortBrokenTurns > 0) defRows.push(['ป้อมพังจากการล้อม', '0']);
-    if (REGION[to].isThrone) defRows.push(['นครบัลลังก์', pct(0.15)]);
+    if (REGION[to].isThrone) defRows.push(['นครหลวงอัสดง', pct(0.15)]);
     if (!isNeutral(t.owner)) {
       const fb = FACTION[t.owner].bonuses.defenseMultBonus;
       if (fb) defRows.push([`${FACTION[t.owner].shortName}: ป้อมแห่งขุนเขา`, pct(fb)]);
@@ -1006,7 +1010,7 @@ const UI = {
       ${AT.noCapture ? `<div class="callout">ล้อมตัดเสบียงไม่ยึดเมือง (เว้นทหารฝ่ายรับตายหมด) ทหารที่รอดจะกลับ${REGION[from].name} · ถ้าพลังล้อมถึง ${Math.round(AT.raidThreshold * 100)}% ของฝ่ายรับ: เผาเสบียง −${AT.foodBurn} ไม่สงบ +${AT.unrestAdd} ป้อมพัง 1 ฤดู</div>` : ''}
       <div class="cbar-legend"><span>ฝ่ายเรา<br><b id="cb-a">${pv.atk}</b></span><span id="cb-v">${verdictTag(pv.verdict)}</span><span style="text-align:right">ฝ่ายรับ<br><b id="cb-d">${pv.def}</b></span></div>
       <div class="cbar" role="img" aria-label="พลังโจมตี ${pv.atk} ต่อพลังป้องกัน ${pv.def}"><div class="a" id="cb-ab" style="width:${(pv.atk / total) * 100}%"></div><div class="d" style="flex:1"></div></div>
-      <div class="bonus-line">${[`${AT.name} ×${AT.atkMult}`, mu.atkMod ? `${TAG_UI[mu.tag][0]} ${pct(mu.atkMod)}` : '', eff ? `ป้อม +${Math.round(30 * eff * fm)}%` : 'ไม่มีป้อม', REGION[to].isThrone ? 'นครบัลลังก์ +15%' : '', seasonNote].filter(Boolean).join(' · ')}</div>
+      <div class="bonus-line">${[`${AT.name} ×${AT.atkMult}`, mu.atkMod ? `${TAG_UI[mu.tag][0]} ${pct(mu.atkMod)}` : '', eff ? `ป้อม +${Math.round(30 * eff * fm)}%` : 'ไม่มีป้อม', REGION[to].isThrone ? 'นครหลวงอัสดง +15%' : '', seasonNote].filter(Boolean).join(' · ')}</div>
       <div class="bonus-line">ทหารเราเสีย ×${loss.atk.toFixed(2)} · ฝ่ายรับเสีย ×${loss.def.toFixed(2)}</div>
       <details class="bd" ${isMobile() ? '' : 'open'}><summary>ดูที่มาของตัวคูณ</summary>
       <table class="breakdown">
@@ -1059,7 +1063,7 @@ const UI = {
       ${isAtk && route.betrayal ? `<div class="callout danger"><b>นี่คือดินแดนของพันธมิตร!</b> การบุกคือการทรยศ: ความสัมพันธ์ −60 อิทธิพล −30 และทุกตระกูลเกลียดคุณ −15</div>` : ''}
       ${route.via ? `<div class="callout">เดินทัพผ่านแดนพันธมิตร ${REGION[route.via].name} — ถ้าแพ้ ผู้รอดกลับมาที่ ${REGION[f.from].name}</div>` : ''}
       ${sc ? `<div class="callout">ข้ามทะเลต้องจ่าย ${sc} ทอง</div>` : ''}
-      ${tunnel ? '<div class="callout">แผนผังท่อระบายน้ำ: กำแพงนครบัลลังก์ไม่มีผลในการบุกครั้งนี้</div>' : ''}
+      ${tunnel ? '<div class="callout">แผนผังท่อระบายน้ำ: กำแพงนครหลวงอัสดงไม่มีผลในการบุกครั้งนี้</div>' : ''}
       <div class="slider-row"><label for="amt">จำนวนทหาร</label><input type="range" id="amt" min="1" max="${max}" value="${f.n}"><output id="amt-out">${f.n}</output></div>
       ${isAtk ? UI.tacticPicker(f.to, f.tactic) + UI.combatBreakdown(f.from, f.to, f.n, f.tactic) : ''}
       <div class="form-actions">
@@ -1447,7 +1451,7 @@ const UI = {
     const goldNow = r.goldBlockedThisTurn ? 0 : Math.round(r.baseGold * s.goldMult * uf * (own ? FACTION[p].bonuses.goldIncomeMult : 1));
     const foodNow = Math.round(st.baseFood * s.foodMult * uf);
     const tags = [];
-    if (st.isThrone) tags.push('<span class="tag gold">นครบัลลังก์</span>');
+    if (st.isThrone) tags.push('<span class="tag gold">นครหลวงอัสดง</span>');
     if (!isNeutral(r.owner) && F(r.owner).capitalId === rid) tags.push('<span class="tag gold">เมืองหลวง</span>');
     if (r.isolated) tags.push(`<span class="tag foe">${icon('chainBroken')} ถูกตัดขาด: ผลผลิตครึ่งเดียว${r.owner === G.player ? ' เกณฑ์ทหารไม่ได้' : ''}</span>`);
     if (!isNeutral(r.owner) && F(r.owner).brandedTurns > 0) tags.push(`<span class="tag foe">กบฏแผ่นดิน ${F(r.owner).brandedTurns} ฤดู</span>`);
@@ -1508,7 +1512,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       <div class="cmd-grid c3">
         ${b('attack', 'sword', 'บุก', '')}
         ${b('move', 'march', 'ย้ายทัพ', '')}
-        ${b('recruit', 'troops', `เกณฑ์ +${ACT.recruit.troopsGain}`, `${recruitGoldCost(p)} ทอง`)}
+        ${b('recruit', 'troops', `เกณฑ์ +${recruitCost(p).count}`, `${recruitGoldCost(p)} ทอง`)}
         ${b('wall', 'wall', 'กำแพง', wc == null ? 'เต็มแล้ว' : `${wc} ทอง`)}
         ${b('feast', 'feast', 'งานเลี้ยง', `${ACT.feast.goldCost} ทอง`)}
         ${UI.mercButton(rid)}
@@ -1578,7 +1582,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       case 'market': UI.blackMarket(); break;
       case 'plot': if (ds.type) UI.openIntrigue(ds.type, { region: ds.r || rid }); else UI.openIntrigue(); break;
       case 'mercs': if (!UI.run(Cmd.hireMercs(G.player, rid)).error) FX.float(rid, `+${abilityOf(G.player, 'mercenaries').troops}`, 'gain'); break;
-      case 'recruit': if (!UI.run(Cmd.recruit(G.player, rid)).error) FX.float(rid, `+${ACT.recruit.troopsGain}`, 'gain'); break;
+      case 'recruit': { const res = UI.run(Cmd.recruit(G.player, rid)); if (!res.error) FX.float(rid, `+${res.count}`, 'gain'); break; }
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
       case 'court': UI.openCourt(); break;
@@ -1736,7 +1740,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
         </div></div>`;
     }).join('');
     const opts = {
-      iconName: 'court', title: 'ราชสำนัก', sub: `การทูตใช้ 1 แต้มคำสั่ง (เหลือ ${G.ap}) · อิทธิพล ${F(p).influence} · ทอง ${F(p).gold} · พันธมิตร ${alliesOf(p).length}/${META.maxAlliancesPerFaction}`,
+      iconName: 'court', title: 'ราชสำนัก', sub: `การทูตใช้ 1 แต้มคำสั่ง (เหลือ ${G.ap}) · อิทธิพล ${F(p).influence} · ทอง ${F(p).gold} · พันธมิตร ${alliesOf(p).length}/${maxAlliancesOf(p)}`,
       wide: true,
       html: `${lastResult ? `<div class="result">${lastResult}</div>` : ''}${rows}`,
       buttons: [{ label: 'ปิด' }],
@@ -1882,14 +1886,14 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       iconName: 'help', title: 'วิธีเล่น', wide: true,
       html: `<ul class="news">
         <li><b>มือใหม่:</b> กด <b>โรงเรียนนายทัพ</b> ที่หน้าแรก มีบทเรียนสั้น ๆ ทีละเรื่อง</li>
-        <li><b>เป้าหมาย:</b> ครองนครบัลลังก์ 4 ฤดูติดกัน, กำจัดทุกตระกูล หรือมีคะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears} — กดปุ่ม <b>อันดับ</b> บนแถบบนเพื่อดูความคืบหน้า</li>
+        <li><b>เป้าหมาย:</b> ครองนครหลวงอัสดง 4 ฤดูติดกัน, กำจัดทุกตระกูล หรือมีคะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears} — กดปุ่ม <b>อันดับ</b> บนแถบบนเพื่อดูความคืบหน้า</li>
         <li><b>คะแนน:</b> ${Guide.formula()}</li>
         <li><b>แต้มคำสั่ง:</b> ฤดูละ 3 แต้ม — บุก, ย้ายทัพ, เกณฑ์ทหาร, กำแพง, งานเลี้ยง, รีดภาษี, การทูต และแผนลับ ใช้อย่างละ 1 (ตลาดมืดไม่ใช้แต้ม)</li>
-        <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครบัลลังก์ + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>
+        <li><b>การรบ:</b> พลังโจมตี = ทหาร × ตัวคูณโจมตี · พลังป้องกัน = ทหาร × (1.1 + 0.3×กำแพง + 0.15 ถ้าเป็นนครหลวงอัสดง + โบนัสตระกูล) ทั้งสองฝ่ายสุ่ม ±20%</li>
         <li><b>แผนบุก × แผนรับ:</b> ตีโอบชนะทางซุ่มตีสวน · ซุ่มตีสวนชนะทางโหมตีและล้อม · ล้อมตัดเสบียงชนะทางปักหลัก · ปักหลักชนะทางตีโอบ — ทิ้งเมืองเผาเสบียงทำให้ฝ่ายบุกติดกับดักไฟและเจอการตีกลับทันที</li>
         <li><b>สายเสบียง:</b> เมืองที่ลากเส้นผ่านเมืองเราหรือพันธมิตร (ถนนหรือทะเล) กลับเมืองหลวงไม่ได้จะถูกตัดขาด ⛓ ผลผลิตครึ่งเดียว เกณฑ์ทหารไม่ได้ ความไม่สงบ +10/ฤดู และหน้าหนาวทหารอดตาย 15% · เมืองหลวงแตกจะย้ายไปเมืองที่ทหารมากที่สุด</li>
         <li><b>ชื่อเสียง:</b> ช่วยประชาชน รักษาพันธมิตรครบปี อภิเษก = ดีขึ้น · แผนลับสายทำลาย ลอบสังหาร ทิ้งเมือง ทรยศ = แย่ลง · ผู้ทรงธรรม (+40) เจรจาง่าย เมืองสงบเร็ว · ทรราช (−40) ศัตรูเสียทหารเพิ่ม รีดภาษีได้มาก แต่เจรจายากและเสี่ยงกบฏ</li>
-        <li><b>พระราชโองการ:</b> ผู้ครองนครบัลลังก์ออกได้ปีละครั้ง: เก็บส่วย / ระดมพลหลวง / ตราหน้ากบฏ — และทุกตระกูลจะรวมหัวรุมผู้ครองบัลลังก์ (โหมดง่ายรุมเบาลง)</li>
+        <li><b>พระราชโองการ:</b> ผู้ครองนครหลวงอัสดงออกได้ปีละครั้ง: เก็บส่วย / ระดมพลหลวง / ตราหน้ากบฏ — และทุกตระกูลจะรวมหัวรุมผู้ครองบัลลังก์ (โหมดง่ายรุมเบาลง)</li>
         <li><b>สภาที่ปรึกษา:</b> แม่ทัพใหญ่ ผู้ดูแลพระคลัง หัวหน้าสายลับ ให้โบนัสเมื่อมีชีวิต ถูกลอบสังหารได้ แต่งตั้งใหม่ 80 ทอง 1 แต้ม เริ่มงานฤดูหน้า</li>
         <li><b>หมอกสงคราม:</b> เห็นเจ้าของทุกเมืองเสมอ · เมืองติดชายแดน/ทะเลของเราเห็นขนาดทัพคร่าว ๆ (น้อย <80 · กลาง 80–159 · ใหญ่ 160–299 · มหึมา 300+) และป้อม · เมืองของเรา พันธมิตร เมืองที่สายลับส่อง และเมืองที่เพิ่งปะทะ เห็นชัดทุกอย่าง · เมืองไกลเป็น ? — AI ก็มองผ่านหมอกเหมือนกัน</li>
         <li><b>แผนรับประจำเมือง:</b> ตั้งได้ฟรีในแผงเมือง ใช้แผนลับ "สอดแนมแผนรับ" ดูแผนของศัตรูก่อนบุก บ่อนทำลายกำแพงหรือปลุกปั่นกบฏจะทำให้ศัตรูปักหลักไม่ได้ 1 ฤดู</li>
@@ -1974,7 +1978,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       UI.modal({
         emblemId: o.from, title: `ทูตจาก${factionName(o.from)}`, sub: esc(F(o.from).leaderName),
         html: `<p>${factionName(o.from)}เสนอเป็น <b>พันธมิตร</b> กับคุณ</p>
-          <ul class="news"><li>พันธมิตรได้ทอง +5/ฤดู และเดินทัพผ่านแดนกันได้</li><li>ความสัมพันธ์ตอนนี้ ${rel(p, o.from)} · คุณมีพันธมิตร ${alliesOf(p).length}/${META.maxAlliancesPerFaction}</li>
+          <ul class="news"><li>พันธมิตรได้ทอง +5/ฤดู และเดินทัพผ่านแดนกันได้</li><li>ความสัมพันธ์ตอนนี้ ${rel(p, o.from)} · คุณมีพันธมิตร ${alliesOf(p).length}/${maxAlliancesOf(p)}</li>
           <li class="warn">ถ้าปฏิเสธ: ความสัมพันธ์ ${ACT.diplomacy.proposeAlliance.rejectRelationPenalty} และจะไม่ขอซ้ำอีก ${ACT.diplomacy.proposeAlliance.rejectCooldownTurns} ฤดู</li></ul>`,
         buttons: [
           { label: 'ปฏิเสธ', onClick: () => { Cmd.answerOffer(o.from, false); } },

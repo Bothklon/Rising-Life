@@ -142,7 +142,7 @@ const Cutscene = (() => {
         title: 'กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์', sub: 'บัลลังก์ว่างลง · ห้าตระกูลชักธงรบ',
       };
     },
-    // 2) ยึดนครบัลลังก์: ปราสาทพับตั้งขึ้น 3 ชั้น → ธงผู้ยึดปักลงกลาง → เริ่มนับ 4 ฤดู
+    // 2) ยึดนครหลวงอัสดง: ปราสาทพับตั้งขึ้น 3 ชั้น → ธงผู้ยึดปักลงกลาง → เริ่มนับ 4 ฤดู
     throne({ owner }) {
       const wall = typeof R === 'function' ? Math.max(1, R(THRONE_ID).wall) : 2;
       const parts = castleParts(wall, true);
@@ -158,7 +158,7 @@ const Cutscene = (() => {
             <g class="cs-fade-in"${at(1.35)}>${glyph(owner, parts.icon[0], parts.icon[1], parts.icon[2] + 2)}</g>
           </g>
           <g transform="translate(200 ${218 - 46 * 1.8})"><g class="cs-plant"${at(1.6)}>${banner(owner, 70)}</g></g>${pips}`),
-        title: mine ? 'คุณยึดนครบัลลังก์ได้!' : `${nameOf(owner)} ยึดนครบัลลังก์`,
+        title: mine ? 'คุณยึดนครหลวงอัสดงได้!' : `${nameOf(owner)} ยึดนครหลวงอัสดง`,
         sub: `นับถอยหลัง ${META.throneWinSeasons} ฤดู — ครองไว้ครบเพื่อขึ้นครองราชย์`, tone: mine ? 'good' : 'bad',
       };
     },

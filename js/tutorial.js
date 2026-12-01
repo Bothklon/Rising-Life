@@ -559,6 +559,12 @@ const Tutorial = {
 document.addEventListener('DOMContentLoaded', () => {
   const b = $('#btn-tutorial');
   if (!b) return;
+  // v2.0: บทเรียนชุดเดิมผูกกับแผนที่ 14 เมืองของ v1 — ปิดไว้จนกว่าบทเรียน 5 บทของแผนที่ใหม่จะพร้อม (เฟส 4)
+  if (!REGION.R03) {
+    b.innerHTML = `${icon('help')} โรงเรียนนายทัพ <small>กำลังปรับบทเรียนให้เข้ากับแผนที่ 2.0</small>`;
+    b.onclick = () => UI.toast('โรงเรียนนายทัพกำลังเขียนบทเรียนใหม่สำหรับ 5 เผ่าและแผนที่ 21 โหนด');
+    return;
+  }
   const done = Tutorial.doneSet().size, open = LESSONS.filter(l => !l.soon).length;
   b.innerHTML = `${icon('help')} โรงเรียนนายทัพ <small>บทเรียนสั้น ๆ ทีละเรื่อง${done ? ` · ผ่านแล้ว ${Math.min(done, open)}/${open} บท` : ' · เหมาะกับครั้งแรก'}</small>`;
   b.onclick = () => Tutorial.openList();

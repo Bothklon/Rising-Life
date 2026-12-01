@@ -4,11 +4,11 @@ const DATA = {
  "meta": {
   "titleTh": "ศึกชิงบัลลังก์อัสดง",
   "titleEn": "Dusk of Crowns",
-  "saveVersion": 1,
+  "saveVersion": 2,
   "maxYears": 12,
   "maxTurns": 48,
   "apPerTurn": 3,
-  "throneWinSeasons": 4,
+  "throneWinSeasons": 6,
   "scoring": {
    "perRegion": 80,
    "perTroop": 1,
@@ -29,7 +29,9 @@ const DATA = {
    "food": 120,
    "influence": 15
   },
-  "introLore": "กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์กลางเหมันต์อย่างเป็นปริศนาโดยไร้รัชทายาท ข่าวลือแพร่สะพัดว่าในจอกสุราหลวงมียาพิษ บัดนี้ห้าตระกูลใหญ่ต่างชักธงรบเพื่ออ้างสิทธิ์เหนือนครบัลลังก์ ก่อนที่เหมันต์ครั้งใหม่จะกลืนกินอาณาจักรอัสดง"
+  "introLore": "กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์กลางฤดูหนาวโดยไร้รัชทายาท นครหลวงอัสดงว่างลง ห้าเผ่าพันธุ์ — มนุษย์ ออร์ค คนตาย คนแคระแห่งขุนเขา และเอลฟ์ — ต่างยกทัพมาชิงบัลลังก์ก่อนที่ฤดูหนาวครั้งใหม่จะมาเยือน",
+  "gameVersion": "2.0.0",
+  "conquestCityGoal": 11
  },
  "palette": {
   "parchmentBg": "#F2E6D0",
@@ -53,7 +55,7 @@ const DATA = {
   },
   {
    "id": "summer",
-   "nameTh": "คิมหันต์",
+   "nameTh": "ร้อน",
    "foodMult": 1.2,
    "goldMult": 1,
    "foodUpkeepMult": 1
@@ -67,7 +69,7 @@ const DATA = {
   },
   {
    "id": "winter",
-   "nameTh": "เหมันต์",
+   "nameTh": "หนาว",
    "foodMult": 0,
    "goldMult": 0.7,
    "foodUpkeepMult": 1.5
@@ -99,10 +101,12 @@ const DATA = {
  "actionsConfig": {
   "recruit": {
    "ap": 1,
+   "defaultUnit": "vanguard",
    "goldCost": 40,
    "foodCost": 15,
    "troopsGain": 80,
-   "unrestDelta": 10
+   "unrestDelta": 10,
+   "note": "goldCost/foodCost/troopsGain = ค่าของ vanguard (ไว้ให้หน้าจอเดิมอ่าน) ค่าจริงคิดจาก DATA.units × traits"
   },
   "upgradeWall": {
    "ap": 1,
@@ -210,582 +214,2075 @@ const DATA = {
    "influencePenalty": -30,
    "victimRelationPenalty": -60,
    "globalRelationPenalty": -15
+  },
+  "mercenaries": {
+   "id": "mercenaries",
+   "apCost": 0,
+   "goldCost": 90,
+   "units": {
+    "vanguard": 40,
+    "raider": 30,
+    "ranged": 30
+   },
+   "troops": 100,
+   "contractSeasons": 3,
+   "upkeepGold": 15
+  },
+  "doctrine": {
+   "ap": 0,
+   "influenceCost": 25,
+   "maxPerGame": 1
+  },
+  "ritual": {
+   "ap": 1
   }
  },
  "factions": [
   {
-   "id": "asawar",
-   "nameTh": "ตระกูลอัศวาร",
-   "nameEn": "House Aswar",
-   "shortName": "อัศวาร",
-   "emblemKey": "hawk",
-   "motto": "ปีกของเราคือกำแพง",
-   "leaderName": "ลอร์ดเวหา อัศวาร",
-   "lore": "อดีตแม่ทัพหลวงที่เชื่อว่าบัลลังก์ควรเป็นของผู้พิทักษ์อาณาจักร ไม่ใช่พวกพ่อค้า",
-   "color": "#B83B2A",
-   "isPlayable": true,
-   "bonuses": {
-    "attackMultBonus": 0.15,
-    "defenseMultBonus": 0,
-    "wallCostMult": 1,
-    "goldIncomeMult": 1,
-    "recruitGoldMult": 1,
-    "plunderGoldMult": 1.5,
-    "plunderBonusFood": 0,
-    "freeSeaCrossing": false,
-    "espionageChanceBonus": 0,
-    "espionageCostMult": 1,
-    "scoutExtraTurns": 0
+   "id": "human",
+   "nameTh": "ภาคีมนุษย์",
+   "nameEn": "Realm of Men",
+   "bodyType": "standard",
+   "emblemKey": "star",
+   "palette": {
+    "primary": "#2B5B84",
+    "secondary": "#A63429",
+    "trim": "#D4AF37"
    },
-   "traitSummary": "โจมตี +15%",
-   "ai": {
-    "personality": "นักรบตรงไปตรงมา",
-    "aggression": 0.85,
-    "defense": 0.3,
-    "diplomacy": 0.4,
-    "intrigue": 0.15,
-    "betrayal": 0.15,
-    "tactics": {
-     "attack": {
-      "assault": 0.35,
-      "flank": 0.5,
-      "siege": 0.15
+   "traits": {
+    "maxAlliances": 3,
+    "decreeCooldown": 3,
+    "heroCrossBranchPenalty": false,
+    "recruitGoldMult": 1,
+    "recruitCountMult": 1,
+    "foodUpkeepMult": 1,
+    "unrestDecayPerTurn": 5
+   },
+   "starterHero": {
+    "id": "human_starter_heir",
+    "nameTh": "ลอร์ดผู้สืบทอดแห่งภาคี",
+    "unique": true,
+    "baseSkills": [
+     {
+      "stat": "hero.moraleAnchor",
+      "value": 0.5
      },
-     "defense": {
-      "hold": 0.5,
-      "ambush": 0.4,
-      "scorched": 0.1
-     },
-     "note": "สมดุล ชอบอ่านจำนวนทหารก่อนเลือก"
+     {
+      "stat": "hero.armyAtkMult",
+      "value": 0.08
+     }
+    ],
+    "defaultGear": {
+     "helm": "helm_steel_circlet",
+     "armor": "armor_royal_tunic",
+     "weapon": "wpn_longsword",
+     "offhand": "shield_heater",
+     "back": "banner_standard_cape"
     }
-   }
-  },
-  {
-   "id": "silathan",
-   "nameTh": "ตระกูลศิลาธาร",
-   "nameEn": "House Stoneveil",
-   "shortName": "ศิลาธาร",
-   "emblemKey": "mountain",
-   "motto": "ศิลาไม่เคยคุกเข่า",
-   "leaderName": "เลดี้เซลีน ศิลาธาร",
-   "lore": "ผู้คุมเหมืองเหล็กและด่านตะวันออก เกลียดความวุ่นวายและพร้อมปิดประตูรบยาว",
-   "color": "#5C646B",
-   "isPlayable": true,
-   "bonuses": {
-    "attackMultBonus": 0,
-    "defenseMultBonus": 0.25,
-    "wallCostMult": 0.75,
-    "goldIncomeMult": 1,
-    "recruitGoldMult": 1,
-    "plunderGoldMult": 1.5,
-    "plunderBonusFood": 0,
-    "freeSeaCrossing": false,
-    "espionageChanceBonus": 0,
-    "espionageCostMult": 1,
-    "scoutExtraTurns": 0
    },
-   "traitSummary": "ป้องกัน +25%, เสริมกำแพงถูกกว่า 25%",
-   "ai": {
-    "personality": "ป้อมปราการเหล็ก",
-    "aggression": 0.35,
-    "defense": 0.9,
-    "diplomacy": 0.55,
-    "intrigue": 0.2,
+   "doctrineUnlockCost": {
+    "influence": 25,
+    "ap": 0
+   },
+   "doctrines": [
+    {
+     "id": "human_iron",
+     "tier": 1,
+     "nameTh": "สายเหล็กกล้า",
+     "modifiers": [
+      {
+       "stat": "tactic.assault",
+       "op": "add",
+       "value": 0.1
+      },
+      {
+       "stat": "tactic.hold",
+       "op": "add",
+       "value": 0.15
+      },
+      {
+       "stat": "capture.unrest",
+       "op": "set",
+       "value": 25
+      }
+     ],
+     "unlockUnit": "human_iron_knight",
+     "unlockHero": {
+      "id": "human_hero_iron",
+      "nameTh": "ผู้บัญชาการเกราะเหล็ก",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.armyDefMult",
+        "value": 0.12
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_great",
+      "armor_full_plate",
+      "shield_kite",
+      "wpn_greatsword"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "human_blackpowder",
+     "tier": 1,
+     "nameTh": "สายดินปืน",
+     "modifiers": [
+      {
+       "stat": "tactic.siege",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "siege.wallBreakChance",
+       "op": "add",
+       "value": 0.35
+      },
+      {
+       "stat": "economy.goldIncomeMult",
+       "op": "add",
+       "value": 0.1
+      }
+     ],
+     "unlockUnit": "human_musketeer",
+     "unlockHero": {
+      "id": "human_hero_gunner",
+      "nameTh": "นายพลปืนใหญ่",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.siegeBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_plumed_hat",
+      "armor_cuirass",
+      "wpn_flintlock",
+      "banner_cog"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "human_faith_arcana",
+     "tier": 1,
+     "nameTh": "สายศรัทธาและอาคม",
+     "modifiers": [
+      {
+       "stat": "espionage.defense",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "region.unrestDecay",
+       "op": "add",
+       "value": 3
+      },
+      {
+       "stat": "combat.vsUndead",
+       "op": "add",
+       "value": 0.15
+      }
+     ],
+     "ritual": {
+      "id": "ritual_purify",
+      "nameTh": "เปลวเพลิงชำระล้าง",
+      "costInfluence": 20,
+      "cooldown": 3,
+      "targetType": "own_region",
+      "effects": [
+       {
+        "type": "regionUnrest",
+        "amount": -25
+       },
+       {
+        "type": "regionDefBuff",
+        "amount": 0.2,
+        "duration": 2
+       }
+      ]
+     },
+     "unlockUnit": "human_battle_mage",
+     "unlockHero": {
+      "id": "human_hero_inquisitor",
+      "nameTh": "ผู้พิพากษาอาคม",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.espionageDef",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_inquisitor",
+      "armor_vestment",
+      "wpn_war_staff",
+      "banner_censer"
+     ],
+     "nextTierIds": []
+    }
+   ],
+   "aiProfile": {
+    "aggression": 0.55,
+    "defense": 0.6,
+    "diplomacy": 0.75,
+    "intrigue": 0.35,
+    "doctrineWeights": {
+     "human_iron": 0.4,
+     "human_blackpowder": 0.35,
+     "human_faith_arcana": 0.25
+    },
+    "personality": "นักการทูตผู้ยึดหลัก",
     "betrayal": 0.1,
     "tactics": {
      "attack": {
-      "assault": 0.25,
-      "flank": 0.3,
-      "siege": 0.45
-     },
-     "defense": {
-      "hold": 0.75,
-      "ambush": 0.25,
-      "scorched": 0
-     },
-     "note": "เน้นป้อมหนา ถ้าป้อมพังค่อยสลับซุ่มสวน"
-    }
-   }
-  },
-  {
-   "id": "kalawari",
-   "nameTh": "ตระกูลวารีทมิฬ",
-   "nameEn": "House Blackwater",
-   "shortName": "วารีทมิฬ",
-   "emblemKey": "anchor",
-   "motto": "ทะเลรับทุกสิ่ง",
-   "leaderName": "กัปตันมอร์แกน วารีทมิฬ",
-   "lore": "จ้าวสมุทรที่ถูกดูแคลนว่าเป็นโจรสลัด ต้องการยึดบัลลังก์เพื่อลบล้างคำสบประมาท",
-   "color": "#1F4E78",
-   "isPlayable": true,
-   "bonuses": {
-    "attackMultBonus": 0,
-    "defenseMultBonus": 0,
-    "wallCostMult": 1,
-    "goldIncomeMult": 1,
-    "recruitGoldMult": 1,
-    "plunderGoldMult": 3,
-    "plunderBonusFood": 25,
-    "freeSeaCrossing": true,
-    "espionageChanceBonus": 0,
-    "espionageCostMult": 1,
-    "scoutExtraTurns": 1
-   },
-   "traitSummary": "ชนะศึกปล้นทอง x2 และเสบียง +25, ข้ามทะเลฟรี, สอดแนมนานขึ้น 1 ฤดู",
-   "ai": {
-    "personality": "โจรสลัดฉวยโอกาส",
-    "aggression": 0.8,
-    "defense": 0.25,
-    "diplomacy": 0.3,
-    "intrigue": 0.45,
-    "betrayal": 0.65,
-    "tactics": {
-     "attack": {
-      "assault": 0.25,
-      "flank": 0.25,
-      "siege": 0.5
-     },
-     "defense": {
-      "hold": 0.15,
-      "ambush": 0.6,
-      "scorched": 0.25
-     },
-     "note": "ก่อนเข้าหน้าหนาวจะเน้นล้อมตัดเสบียงหนักมาก"
-    }
-   }
-  },
-  {
-   "id": "morakot",
-   "nameTh": "ตระกูลมรกต",
-   "nameEn": "House Emerald",
-   "shortName": "มรกต",
-   "emblemKey": "serpent",
-   "motto": "ทองคำพูดดังกว่าดาบ",
-   "leaderName": "มาสเตอร์ออเรล มรกต",
-   "lore": "เจ้าหนี้ของอดีตกษัตริย์ มองว่าอาณาจักรนี้ตกเป็นของตนโดยสัญญาหนี้แล้ว",
-   "color": "#2E7D4F",
-   "isPlayable": true,
-   "bonuses": {
-    "attackMultBonus": 0,
-    "defenseMultBonus": 0,
-    "wallCostMult": 1,
-    "goldIncomeMult": 1.3,
-    "recruitGoldMult": 1.1,
-    "plunderGoldMult": 1.5,
-    "plunderBonusFood": 0,
-    "freeSeaCrossing": false,
-    "espionageChanceBonus": 0,
-    "espionageCostMult": 1,
-    "scoutExtraTurns": 0
-   },
-   "traitSummary": "ทอง +30% เกณฑ์ทหารแพงขึ้น 10% · จ้างทหารรับจ้างได้ทันที",
-   "ai": {
-    "personality": "นายทุนเจ้าเล่ห์",
-    "aggression": 0.3,
-    "defense": 0.55,
-    "diplomacy": 0.85,
-    "intrigue": 0.7,
-    "betrayal": 0.6,
-    "tactics": {
-     "attack": {
-      "assault": 0.15,
-      "flank": 0.5,
-      "siege": 0.35
-     },
-     "defense": {
-      "hold": 0.55,
-      "ambush": 0.15,
-      "scorched": 0.3
-     },
-     "note": "หวงทหาร ถ้าทหารน้อยกว่าครึ่งของศัตรูมักชิงเผาเมืองถอย"
-    }
-   },
-   "ability": {
-    "id": "mercenaries",
-    "name": "จ้างทหารรับจ้าง",
-    "troops": 100,
-    "goldCost": 70,
-    "upkeepGold": 20,
-    "contractSeasons": 3,
-    "apCost": 0,
-    "perSeason": 1
-   }
-  },
-  {
-   "id": "ploengsuriya",
-   "nameTh": "ตระกูลเพลิงสุริยา",
-   "nameEn": "House Sunflame",
-   "shortName": "เพลิงสุริยา",
-   "emblemKey": "flame",
-   "motto": "เราเผาไหม้แต่ไม่มอดดับ",
-   "leaderName": "ไฮพรีสต์อิกนิส",
-   "lore": "ผู้นำลัทธิเพลิงนิรันดร์ เชื่อว่ากษัตริย์องค์ก่อนลบหลู่ศรัทธาจึงต้องล้างราชสำนักใหม่",
-   "color": "#D97706",
-   "isPlayable": true,
-   "bonuses": {
-    "attackMultBonus": 0,
-    "defenseMultBonus": 0.1,
-    "wallCostMult": 1,
-    "goldIncomeMult": 1,
-    "recruitGoldMult": 1,
-    "plunderGoldMult": 1.5,
-    "plunderBonusFood": 0,
-    "freeSeaCrossing": false,
-    "espionageChanceBonus": 0.2,
-    "espionageCostMult": 0.8,
-    "scoutExtraTurns": 0
-   },
-   "traitSummary": "แผนลับ +20% ถูกลง 20% ป้องกัน +10% · ปลุกปั่นแล้วศัตรูแปรพักตร์",
-   "ai": {
-    "personality": "เงาแห่งแผนลับ",
-    "aggression": 0.5,
-    "defense": 0.7,
-    "diplomacy": 0.35,
-    "intrigue": 0.95,
-    "betrayal": 0.75,
-    "tactics": {
-     "attack": {
-      "assault": 0.6,
-      "flank": 0.2,
+      "assault": 0.35,
+      "flank": 0.45,
       "siege": 0.2
      },
      "defense": {
-      "hold": 0.5,
-      "ambush": 0.5,
-      "scorched": 0
+      "hold": 0.55,
+      "ambush": 0.35,
+      "scorched": 0.1
      },
-     "note": "ไม่ชอบเผาเมืองถอย ยอมสู้ตาย"
+     "note": "สมดุล ชอบปักหลักป้องกันเมืองหลวง"
     }
    },
-   "ability": {
-    "id": "flaglessRevolt",
-    "name": "กบฏไร้ธง",
-    "defectRate": 0.15,
-    "mobBase": 25,
-    "mobPerUnrest": 0.5
-   }
+   "shortName": "มนุษย์",
+   "color": "#2B5B84",
+   "leaderName": "ลอร์ดผู้สืบทอดแห่งภาคี",
+   "motto": "โล่เดียวกัน ธงเดียวกัน",
+   "lore": "ทายาทราชวงศ์เก่าที่รวมแคว้นมนุษย์ไว้ใต้ธงดาวทอง เชื่อว่าบัลลังก์อัสดงคือมรดกที่ต้องทวงคืน",
+   "traitSummary": "พันธมิตรได้ 3 · โองการคูลดาวน์ 3 ฤดู",
+   "isPlayable": true
+  },
+  {
+   "id": "orc",
+   "nameTh": "ชนเผ่าเขี้ยวอสูร",
+   "nameEn": "Ironfang Horde",
+   "bodyType": "bulky",
+   "emblemKey": "fang",
+   "palette": {
+    "primary": "#8C2318",
+    "secondary": "#262322",
+    "trim": "#D9CDB8"
+   },
+   "traits": {
+    "maxAlliances": 2,
+    "decreeCooldown": 4,
+    "plunderGoldMultBonus": 0.5,
+    "plunderFoodBonus": 25,
+    "winAttackBuffNextTurn": 0.1,
+    "unrestDecayPerTurn": 3,
+    "idleDesertRate": 0.05,
+    "recruitGoldMult": 1,
+    "recruitCountMult": 1,
+    "foodUpkeepMult": 1
+   },
+   "starterHero": {
+    "id": "orc_starter_warlord",
+    "nameTh": "ขุนศึกใหญ่แห่งเขี้ยวอสูร",
+    "unique": true,
+    "baseSkills": [
+     {
+      "stat": "hero.armyAtkMult",
+      "value": 0.1
+     }
+    ],
+    "defaultGear": {
+     "helm": "helm_raw_hide",
+     "armor": "armor_studded_hide",
+     "weapon": "wpn_crude_axe",
+     "offhand": "shield_wood_spike",
+     "back": "banner_bone_cape"
+    }
+   },
+   "doctrineUnlockCost": {
+    "influence": 25,
+    "ap": 0
+   },
+   "doctrines": [
+    {
+     "id": "orc_ironjaw",
+     "tier": 1,
+     "nameTh": "สายเขี้ยวเหล็ก",
+     "modifiers": [
+      {
+       "stat": "tactic.assault",
+       "op": "add",
+       "value": 0.15
+      },
+      {
+       "stat": "siege.wallDamage",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "capture.wallLossChance",
+       "op": "set",
+       "value": 0.75
+      }
+     ],
+     "unlockUnit": "orc_ironjaw_brute",
+     "unlockHero": {
+      "id": "orc_hero_ironjaw",
+      "nameTh": "จอมทัพเขี้ยวเหล็ก",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.armyAtkMult",
+        "value": 0.12
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_iron_jaw",
+      "armor_spiked_pauldron",
+      "shield_iron_spike",
+      "wpn_great_cleaver"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "orc_raiders",
+     "tier": 1,
+     "nameTh": "สายกองโจร",
+     "modifiers": [
+      {
+       "stat": "tactic.flank",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "plunder.goldMult",
+       "op": "add",
+       "value": 0.25
+      },
+      {
+       "stat": "plunder.foodBonus",
+       "op": "add",
+       "value": 20
+      }
+     ],
+     "unlockUnit": "orc_wolf_raider",
+     "unlockHero": {
+      "id": "orc_hero_raider",
+      "nameTh": "หัวหน้าฝูงหมาป่าล่าเหยื่อ",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.flankBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_horned_pelt",
+      "armor_wolf_hide",
+      "wpn_twin_choppas",
+      "banner_wolf_totem"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "orc_blood_shaman",
+     "tier": 1,
+     "nameTh": "สายหมอผีชาแมน",
+     "modifiers": [
+      {
+       "stat": "combat.magicPenetration",
+       "op": "add",
+       "value": 0.25
+      },
+      {
+       "stat": "capture.unrestBonus",
+       "op": "add",
+       "value": 10
+      }
+     ],
+     "ritual": {
+      "id": "ritual_blood_frenzy",
+      "nameTh": "ปลุกเลือดคลั่ง",
+      "costInfluence": 20,
+      "cooldown": 3,
+      "targetType": "own_region",
+      "effects": [
+       {
+        "type": "regionAtkBuff",
+        "amount": 0.25,
+        "duration": 1
+       },
+       {
+        "type": "regionUnrest",
+        "amount": 15
+       }
+      ]
+     },
+     "unlockUnit": "orc_blood_shaman",
+     "unlockHero": {
+      "id": "orc_hero_shaman",
+      "nameTh": "มหาชาแมนโลหิต",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.magicBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_skull_mask",
+      "armor_shaman_mantle",
+      "wpn_totem_staff",
+      "banner_spirit_torch"
+     ],
+     "nextTierIds": []
+    }
+   ],
+   "aiProfile": {
+    "aggression": 0.9,
+    "defense": 0.25,
+    "diplomacy": 0.25,
+    "intrigue": 0.2,
+    "doctrineWeights": {
+     "orc_ironjaw": 0.4,
+     "orc_raiders": 0.35,
+     "orc_blood_shaman": 0.25
+    },
+    "personality": "นักล่าเลือดร้อน",
+    "betrayal": 0.25,
+    "tactics": {
+     "attack": {
+      "assault": 0.6,
+      "flank": 0.3,
+      "siege": 0.1
+     },
+     "defense": {
+      "hold": 0.3,
+      "ambush": 0.6,
+      "scorched": 0.1
+     },
+     "note": "ชอบโหมตีและซุ่มตีสวน"
+    }
+   },
+   "shortName": "ออร์ค",
+   "color": "#8C2318",
+   "leaderName": "ขุนศึกใหญ่แห่งเขี้ยวอสูร",
+   "motto": "เลือดคือภาษี เขี้ยวคือกฎหมาย",
+   "lore": "ฝูงชนเผ่าที่รวมกันได้เพราะขุนศึกผู้แข็งแกร่งที่สุด จะแตกฉานทันทีที่หยุดรบ",
+   "traitSummary": "ปล้นทอง ×1.5 เสบียง +25 · ชนะแล้วบุก +10% ฤดูถัดไป · ไม่บุกเลย ทหารหนีทัพ 5%",
+   "isPlayable": true
+  },
+  {
+   "id": "undead",
+   "nameTh": "อาณาจักรคนตาย",
+   "nameEn": "Undead Legions",
+   "bodyType": "gaunt",
+   "emblemKey": "skull",
+   "palette": {
+    "primary": "#4A3259",
+    "secondary": "#36393F",
+    "trim": "#9BD4E4"
+   },
+   "traits": {
+    "maxAlliances": 1,
+    "decreeCooldown": 4,
+    "foodUpkeepMult": 0,
+    "immuneToStarvation": true,
+    "immuneToDesertion": true,
+    "raiseDeadBaseRate": 0.15,
+    "recruitGoldMult": 1.25,
+    "recruitCountMult": 1,
+    "unrestDecayPerTurn": 5,
+    "goldUpkeepMult": 1.5
+   },
+   "starterHero": {
+    "id": "undead_starter_fallen_lord",
+    "nameTh": "ขุนพลผู้ล่วงลับแห่งอาณาจักรคนตาย",
+    "unique": true,
+    "baseSkills": [
+     {
+      "stat": "undead.raiseRateBonus",
+      "value": 0.1
+     }
+    ],
+    "defaultGear": {
+     "helm": "helm_rusted_crest",
+     "armor": "armor_tattered_plate",
+     "weapon": "wpn_rusted_blade",
+     "offhand": "shield_broken_kite",
+     "back": "banner_tattered_cape"
+    }
+   },
+   "doctrineUnlockCost": {
+    "influence": 25,
+    "ap": 0
+   },
+   "doctrines": [
+    {
+     "id": "undead_bone_legion",
+     "tier": 1,
+     "nameTh": "สายกองทัพโครงกระดูก",
+     "modifiers": [
+      {
+       "stat": "tactic.hold",
+       "op": "add",
+       "value": 0.15
+      },
+      {
+       "stat": "combat.damageTakenMult",
+       "op": "add",
+       "value": -0.1
+      },
+      {
+       "stat": "undead.raiseRateBonus",
+       "op": "add",
+       "value": 0.1
+      }
+     ],
+     "unlockUnit": "undead_bone_guard",
+     "unlockHero": {
+      "id": "undead_hero_bone_lord",
+      "nameTh": "ลอร์ดกระดูกนิรันดร์",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.armyDefMult",
+        "value": 0.12
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_bone_crown",
+      "armor_rib_plate",
+      "shield_crypt",
+      "wpn_grave_greatsword"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "undead_necromancy",
+     "tier": 1,
+     "nameTh": "สายเนโครแมนซี",
+     "modifiers": [
+      {
+       "stat": "combat.magicPenetration",
+       "op": "add",
+       "value": 0.25
+      },
+      {
+       "stat": "espionage.chanceBonus",
+       "op": "add",
+       "value": 0.15
+      }
+     ],
+     "ritual": {
+      "id": "ritual_plague_curse",
+      "nameTh": "คำสาปโรคร้าย",
+      "costInfluence": 20,
+      "cooldown": 3,
+      "targetType": "enemy_region",
+      "effects": [
+       {
+        "type": "regionFoodLoss",
+        "amount": 35
+       },
+       {
+        "type": "regionUnrest",
+        "amount": 20
+       }
+      ]
+     },
+     "unlockUnit": "undead_necromancer",
+     "unlockHero": {
+      "id": "undead_hero_necromancer",
+      "nameTh": "จอมเวทเนโครอาวุโส",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.magicBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_lich_hood",
+      "armor_necromancer_robe",
+      "wpn_soul_staff",
+      "banner_soul_lantern"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "undead_wraith",
+     "tier": 1,
+     "nameTh": "สายวิญญาณอาฆาต",
+     "modifiers": [
+      {
+       "stat": "tactic.flank",
+       "op": "add",
+       "value": 0.15
+      },
+      {
+       "stat": "tactic.ambush",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "movement.terrainPenaltyIgnore",
+       "op": "set",
+       "value": true
+      }
+     ],
+     "unlockUnit": "undead_wraith_blade",
+     "unlockHero": {
+      "id": "undead_hero_wraith",
+      "nameTh": "แม่ทัพวิญญาณอาฆาต",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.ambushBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_wraith_mask",
+      "armor_spectral_shroud",
+      "wpn_wraith_scythe",
+      "banner_tattered_wraith"
+     ],
+     "nextTierIds": []
+    }
+   ],
+   "aiProfile": {
+    "aggression": 0.65,
+    "defense": 0.7,
+    "diplomacy": 0.15,
+    "intrigue": 0.45,
+    "doctrineWeights": {
+     "undead_bone_legion": 0.4,
+     "undead_necromancy": 0.3,
+     "undead_wraith": 0.3
+    },
+    "personality": "เงาเย็นชาที่ไม่เจรจา",
+    "betrayal": 0.3,
+    "tactics": {
+     "attack": {
+      "assault": 0.4,
+      "flank": 0.2,
+      "siege": 0.4
+     },
+     "defense": {
+      "hold": 0.6,
+      "ambush": 0.3,
+      "scorched": 0.1
+     },
+     "note": "ล้อมช้า ๆ ให้ศพสะสม"
+    }
+   },
+   "shortName": "คนตาย",
+   "color": "#4A3259",
+   "leaderName": "ขุนพลผู้ล่วงลับแห่งอาณาจักรคนตาย",
+   "motto": "ความตายคือการเกณฑ์ทหารครั้งสุดท้าย",
+   "lore": "กองทัพไร้วิญญาณจากสุสานทมิฬ ไม่กิน ไม่หนี และลุกขึ้นใหม่จากซากของทุกสนามรบ",
+   "traitSummary": "ไม่กินเสบียง ไม่หนีทัพ · ปลุกศพ 15% ของผู้ตายในศึก · เกณฑ์แพงขึ้น 25% · ค่าบำรุงทอง ×1.5",
+   "isPlayable": true
+  },
+  {
+   "id": "dwarf",
+   "nameTh": "กลุ่มอาณาจักรขุนเขา",
+   "nameEn": "Ironhold Clans",
+   "bodyType": "stout",
+   "emblemKey": "anvil",
+   "palette": {
+    "primary": "#B85A2A",
+    "secondary": "#4A3525",
+    "trim": "#E5B84B"
+   },
+   "traits": {
+    "maxAlliances": 2,
+    "decreeCooldown": 4,
+    "wallUpgradeCostMult": 0.75,
+    "gearCraftCostMult": 0.7,
+    "magicDamageTakenMult": 0.8,
+    "recruitGoldMult": 1,
+    "recruitCountMult": 0.8,
+    "foodUpkeepMult": 1,
+    "unrestDecayPerTurn": 5
+   },
+   "starterHero": {
+    "id": "dwarf_starter_high_king",
+    "nameTh": "กษัตริย์ขุนเขาแห่งกลุ่มอาณาจักร",
+    "unique": true,
+    "baseSkills": [
+     {
+      "stat": "hero.armyDefMult",
+      "value": 0.1
+     }
+    ],
+    "defaultGear": {
+     "helm": "helm_iron_cap",
+     "armor": "armor_chain_tunic",
+     "weapon": "wpn_smith_hammer",
+     "offhand": "shield_round_iron",
+     "back": "banner_clan_cloak"
+    }
+   },
+   "doctrineUnlockCost": {
+    "influence": 25,
+    "ap": 0
+   },
+   "doctrines": [
+    {
+     "id": "dwarf_iron_bastion",
+     "tier": 1,
+     "nameTh": "สายป้อมปราการเหล็กกล้า",
+     "modifiers": [
+      {
+       "stat": "tactic.hold",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "wall.defenseBonus",
+       "op": "add",
+       "value": 0.25
+      },
+      {
+       "stat": "combat.defenseDamageTakenMult",
+       "op": "add",
+       "value": -0.15
+      }
+     ],
+     "unlockUnit": "dwarf_ironbreaker",
+     "unlockHero": {
+      "id": "dwarf_hero_bastion",
+      "nameTh": "ผู้พิทักษ์ป้อมขุนเขา",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.armyDefMult",
+        "value": 0.14
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_bastion_crown",
+      "armor_bastion_plate",
+      "shield_tower_dwarf",
+      "wpn_war_maul"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "dwarf_runesmith",
+     "tier": 1,
+     "nameTh": "สายช่างกลและปืนใหญ่ขุนเขา",
+     "modifiers": [
+      {
+       "stat": "tactic.siege",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "combat.armorPierceBonus",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "economy.goldIncomeMult",
+       "op": "add",
+       "value": 0.1
+      }
+     ],
+     "ritual": {
+      "id": "ritual_rune_ward",
+      "nameTh": "ตีตรารูนพิทักษ์",
+      "costInfluence": 20,
+      "cooldown": 3,
+      "targetType": "own_region",
+      "effects": [
+       {
+        "type": "regionDefBuff",
+        "amount": 0.2,
+        "duration": 2
+       },
+       {
+        "type": "regionAtkBuff",
+        "amount": 0.2,
+        "duration": 1
+       }
+      ]
+     },
+     "unlockUnit": "dwarf_thunderer",
+     "unlockHero": {
+      "id": "dwarf_hero_runesmith",
+      "nameTh": "ปรมาจารย์ช่างกลรูน",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.siegeBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_engineer_goggles",
+      "armor_tinker_rig",
+      "wpn_heavy_cannon",
+      "banner_rune_gear"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "dwarf_slayer",
+     "tier": 1,
+     "nameTh": "สายนักรบสาบานเลือด",
+     "modifiers": [
+      {
+       "stat": "tactic.assault",
+       "op": "add",
+       "value": 0.15
+      },
+      {
+       "stat": "combat.vsHeavyAndHero",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "unit.immuneToDesertion",
+       "op": "set",
+       "value": true
+      }
+     ],
+     "unlockUnit": "dwarf_slayer",
+     "unlockHero": {
+      "id": "dwarf_hero_slayer",
+      "nameTh": "จอมนักล่าสาบานเลือด",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.armyAtkMult",
+        "value": 0.14
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_slayer_crest",
+      "armor_slayer_harness",
+      "wpn_twin_runeblade",
+      "banner_slayer_oath"
+     ],
+     "nextTierIds": []
+    }
+   ],
+   "aiProfile": {
+    "aggression": 0.45,
+    "defense": 0.85,
+    "diplomacy": 0.55,
+    "intrigue": 0.2,
+    "doctrineWeights": {
+     "dwarf_iron_bastion": 0.4,
+     "dwarf_runesmith": 0.35,
+     "dwarf_slayer": 0.25
+    },
+    "personality": "ผู้พิทักษ์หัวแข็ง",
+    "betrayal": 0.08,
+    "tactics": {
+     "attack": {
+      "assault": 0.3,
+      "flank": 0.2,
+      "siege": 0.5
+     },
+     "defense": {
+      "hold": 0.75,
+      "ambush": 0.2,
+      "scorched": 0.05
+     },
+     "note": "ปักหลักหลังกำแพงเกือบตลอด"
+    }
+   },
+   "shortName": "ขุนเขา",
+   "color": "#B85A2A",
+   "leaderName": "กษัตริย์ขุนเขาแห่งกลุ่มอาณาจักร",
+   "motto": "หินไม่เคยลืม",
+   "lore": "ตระกูลช่างตีเหล็กใต้ภูผา ป้อมของพวกเขาไม่เคยแตก และไม่เคยลืมหนี้แค้น",
+   "traitSummary": "กำแพงถูกลง 25% · เวทมนตร์ทำร้ายลดลง 20% · เกณฑ์ได้ทีละ 80%",
+   "isPlayable": true
+  },
+  {
+   "id": "elf",
+   "nameTh": "ภาคีพงไพรและมหาเวท",
+   "nameEn": "Highborn & Sylvan Elves",
+   "bodyType": "sleek",
+   "emblemKey": "leaf_star",
+   "palette": {
+    "primary": "#236B4E",
+    "secondary": "#F2EAD3",
+    "trim": "#D9B85C"
+   },
+   "traits": {
+    "maxAlliances": 2,
+    "decreeCooldown": 4,
+    "visionTierBonus": 1,
+    "scoutDurationBonus": 1,
+    "tacticAmbushBonus": 0.15,
+    "recruitGoldMult": 1.15,
+    "recruitCountMult": 0.75,
+    "foodUpkeepMult": 1,
+    "unrestDecayPerTurn": 5
+   },
+   "starterHero": {
+    "id": "elf_starter_warden",
+    "nameTh": "ผู้พิทักษ์แห่งพงไพรโบราณ",
+    "unique": true,
+    "baseSkills": [
+     {
+      "stat": "hero.ambushBonus",
+      "value": 0.1
+     }
+    ],
+    "defaultGear": {
+     "helm": "helm_sylvan_hood",
+     "armor": "armor_leaf_cloak",
+     "weapon": "wpn_elven_bow",
+     "offhand": "shield_sylvan_buckler",
+     "back": "banner_leaf_mantle"
+    }
+   },
+   "doctrineUnlockCost": {
+    "influence": 25,
+    "ap": 0
+   },
+   "doctrines": [
+    {
+     "id": "elf_waywatcher",
+     "tier": 1,
+     "nameTh": "สายพลธนูพงไพร",
+     "modifiers": [
+      {
+       "stat": "tactic.ambush",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "unit.rangedAtkBonus",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "defense.rangedVolley",
+       "op": "set",
+       "value": true
+      }
+     ],
+     "unlockUnit": "elf_waywatcher",
+     "unlockHero": {
+      "id": "elf_hero_waywatcher",
+      "nameTh": "จอมธนูเนตรเหยี่ยว",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.rangedBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_waywatcher_hood",
+      "armor_ranger_leathers",
+      "wpn_star_longbow",
+      "banner_star_quiver"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "elf_high_arcana",
+     "tier": 1,
+     "nameTh": "สายมหาเวทชั้นสูง",
+     "modifiers": [
+      {
+       "stat": "unit.magicAtkBonus",
+       "op": "add",
+       "value": 0.25
+      },
+      {
+       "stat": "espionage.chanceBonus",
+       "op": "add",
+       "value": 0.15
+      }
+     ],
+     "ritual": {
+      "id": "ritual_sylvan_tempest",
+      "nameTh": "พายุพฤกษาและอาคม",
+      "costInfluence": 20,
+      "cooldown": 3,
+      "targetType": "enemy_region",
+      "effects": [
+       {
+        "type": "regionTroopsPercent",
+        "amount": -0.15
+       },
+       {
+        "type": "regionDefBuff",
+        "amount": -0.2,
+        "duration": 1
+       }
+      ]
+     },
+     "unlockUnit": "elf_arcanist",
+     "unlockHero": {
+      "id": "elf_hero_arcanist",
+      "nameTh": "มหาจอมเวทพงไพร",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.magicBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_archmage_circlet",
+      "armor_arcane_robes",
+      "wpn_crystal_staff",
+      "banner_arcane_sigil"
+     ],
+     "nextTierIds": []
+    },
+    {
+     "id": "elf_wardancer",
+     "tier": 1,
+     "nameTh": "สายนักดาบระบำคมมีด",
+     "modifiers": [
+      {
+       "stat": "tactic.flank",
+       "op": "add",
+       "value": 0.2
+      },
+      {
+       "stat": "tactic.assault",
+       "op": "add",
+       "value": 0.15
+      },
+      {
+       "stat": "combat.evasionChance",
+       "op": "add",
+       "value": 0.1
+      }
+     ],
+     "unlockUnit": "elf_wardancer",
+     "unlockHero": {
+      "id": "elf_hero_wardancer",
+      "nameTh": "ปรมาจารย์ระบำคมมีด",
+      "unique": true,
+      "baseSkills": [
+       {
+        "stat": "hero.flankBonus",
+        "value": 0.15
+       }
+      ]
+     },
+     "unlockGear": [
+      "helm_dancer_crest",
+      "armor_wardancer_mail",
+      "wpn_twin_blades",
+      "banner_dance_ribbon"
+     ],
+     "nextTierIds": []
+    }
+   ],
+   "aiProfile": {
+    "aggression": 0.5,
+    "defense": 0.55,
+    "diplomacy": 0.6,
+    "intrigue": 0.65,
+    "doctrineWeights": {
+     "elf_waywatcher": 0.4,
+     "elf_high_arcana": 0.35,
+     "elf_wardancer": 0.25
+    },
+    "personality": "นักวางกลจากเงาไม้",
+    "betrayal": 0.18,
+    "tactics": {
+     "attack": {
+      "assault": 0.2,
+      "flank": 0.55,
+      "siege": 0.25
+     },
+     "defense": {
+      "hold": 0.25,
+      "ambush": 0.6,
+      "scorched": 0.15
+     },
+     "note": "ชอบซุ่มตีสวนและตีโอบ"
+    }
+   },
+   "shortName": "เอลฟ์",
+   "color": "#236B4E",
+   "leaderName": "ผู้พิทักษ์แห่งพงไพรโบราณ",
+   "motto": "ป่ามองเห็นทุกสิ่ง",
+   "lore": "ภาคีเอลฟ์ชั้นสูงและพงไพรที่ซ่อนตัวในป่าหมอก มองเห็นศัตรูก่อนที่ศัตรูจะรู้ตัว",
+   "traitSummary": "มองไกลขึ้น 1 ขั้น · สอดแนมนานขึ้น 1 ฤดู · ซุ่มตีสวน +15% · เกณฑ์ได้ทีละ 75%",
+   "isPlayable": true
   }
  ],
  "neutralFactions": {
   "neutral_royal": {
    "id": "neutral_royal",
    "nameTh": "องครักษ์หลวง",
-   "color": "#6B3FA0"
+   "color": "#D4A017"
   },
   "neutral_lord": {
    "id": "neutral_lord",
    "nameTh": "ลอร์ดอิสระ",
-   "color": "#A69683"
+   "color": "#847B6E"
   }
  },
- "initialRelations": [
-  {
-   "a": "asawar",
-   "b": "silathan",
-   "value": -35,
-   "reason": "เคยปะทะกันเพื่อแย่งสิทธิ์เก็บภาษีในทุ่งรวงทอง"
-  },
-  {
-   "a": "kalawari",
-   "b": "morakot",
-   "value": -30,
-   "reason": "กองเรือวารีทมิฬเคยดักปล้นเรือขนทองคำของมรกต"
-  },
-  {
-   "a": "ploengsuriya",
-   "b": "asawar",
-   "value": -25,
-   "reason": "อัศวารเคยส่งทัพกวาดล้างนักบวชหัวรุนแรงที่ชายแดน"
-  },
-  {
-   "a": "silathan",
-   "b": "morakot",
-   "value": 20,
-   "reason": "คู่ค้าแร่เหล็กและทองคำยาวนาน"
-  },
-  {
-   "a": "kalawari",
-   "b": "ploengsuriya",
-   "value": 15,
-   "reason": "ลักลอบค้าข่าวกรองและสินค้าต้องห้ามทางทะเล"
+ "neutralOwnerAlias": {
+  "neutral": {
+   "throne": "neutral_royal",
+   "default": "neutral_lord"
   }
- ],
- "regions": [
+ },
+ "units": {
+  "vanguard": {
+   "nameTh": "ทหารราบแนวหน้า",
+   "isBase": true,
+   "recruitCount": 80,
+   "goldCost": 40,
+   "foodCost": 15,
+   "goldUpkeep": 0.05,
+   "foodUpkeep": 0.1,
+   "atk": 1,
+   "def": 1.15,
+   "tags": [
+    "infantry"
+   ],
+   "frontlineWeight": 1.5
+  },
+  "raider": {
+   "nameTh": "หน่วยจู่โจมเร็ว",
+   "isBase": true,
+   "recruitCount": 60,
+   "goldCost": 45,
+   "foodCost": 20,
+   "goldUpkeep": 0.07,
+   "foodUpkeep": 0.12,
+   "atk": 1.25,
+   "def": 0.85,
+   "tags": [
+    "raider"
+   ],
+   "frontlineWeight": 1.1
+  },
+  "ranged": {
+   "nameTh": "พลยิงระยะไกล",
+   "isBase": true,
+   "recruitCount": 60,
+   "goldCost": 45,
+   "foodCost": 15,
+   "goldUpkeep": 0.06,
+   "foodUpkeep": 0.1,
+   "atk": 1.15,
+   "def": 0.9,
+   "tags": [
+    "ranged"
+   ],
+   "frontlineWeight": 0.5
+  },
+  "human_iron_knight": {
+   "nameTh": "อัศวินเกราะเหล็ก",
+   "faction": "human",
+   "doctrine": "human_iron",
+   "recruitCount": 40,
+   "goldCost": 70,
+   "foodCost": 25,
+   "goldUpkeep": 0.12,
+   "foodUpkeep": 0.15,
+   "atk": 1.6,
+   "def": 1.85,
+   "tags": [
+    "heavy",
+    "infantry"
+   ],
+   "frontlineWeight": 1.2
+  },
+  "human_musketeer": {
+   "nameTh": "พลปืนคาบศิลา",
+   "faction": "human",
+   "doctrine": "human_blackpowder",
+   "recruitCount": 40,
+   "goldCost": 80,
+   "foodCost": 15,
+   "goldUpkeep": 0.15,
+   "foodUpkeep": 0.1,
+   "atk": 1.85,
+   "def": 0.8,
+   "tags": [
+    "gunpowder",
+    "armor_pierce"
+   ],
+   "frontlineWeight": 0.5
+  },
+  "human_battle_mage": {
+   "nameTh": "นักรบศรัทธาและอาคม",
+   "faction": "human",
+   "doctrine": "human_faith_arcana",
+   "recruitCount": 40,
+   "goldCost": 75,
+   "foodCost": 20,
+   "goldUpkeep": 0.1,
+   "foodUpkeep": 0.12,
+   "atk": 1.55,
+   "def": 1.45,
+   "tags": [
+    "magic",
+    "fearless"
+   ],
+   "frontlineWeight": 0.8
+  },
+  "orc_ironjaw_brute": {
+   "nameTh": "ออร์คเกราะเหล็กหนัก",
+   "faction": "orc",
+   "doctrine": "orc_ironjaw",
+   "recruitCount": 35,
+   "goldCost": 75,
+   "foodCost": 25,
+   "goldUpkeep": 0.13,
+   "foodUpkeep": 0.15,
+   "atk": 1.85,
+   "def": 1.5,
+   "tags": [
+    "heavy",
+    "infantry"
+   ],
+   "frontlineWeight": 1.3
+  },
+  "orc_wolf_raider": {
+   "nameTh": "พลขี่หมาป่าจู่โจม",
+   "faction": "orc",
+   "doctrine": "orc_raiders",
+   "recruitCount": 45,
+   "goldCost": 70,
+   "foodCost": 25,
+   "goldUpkeep": 0.11,
+   "foodUpkeep": 0.14,
+   "atk": 1.75,
+   "def": 1.05,
+   "tags": [
+    "raider",
+    "fast"
+   ],
+   "frontlineWeight": 1.1
+  },
+  "orc_blood_shaman": {
+   "nameTh": "นักรบหมอผีคลั่งอาคม",
+   "faction": "orc",
+   "doctrine": "orc_blood_shaman",
+   "recruitCount": 35,
+   "goldCost": 75,
+   "foodCost": 20,
+   "goldUpkeep": 0.11,
+   "foodUpkeep": 0.12,
+   "atk": 1.7,
+   "def": 1.1,
+   "tags": [
+    "magic",
+    "frenzy"
+   ],
+   "frontlineWeight": 0.6
+  },
+  "undead_bone_guard": {
+   "nameTh": "องครักษ์โครงกระดูก",
+   "faction": "undead",
+   "doctrine": "undead_bone_legion",
+   "recruitCount": 40,
+   "goldCost": 85,
+   "foodCost": 0,
+   "goldUpkeep": 0.13,
+   "foodUpkeep": 0,
+   "atk": 1.45,
+   "def": 1.9,
+   "tags": [
+    "undead",
+    "heavy",
+    "infantry"
+   ],
+   "frontlineWeight": 1.3
+  },
+  "undead_necromancer": {
+   "nameTh": "จอมขมังเวทปลุกศพ",
+   "faction": "undead",
+   "doctrine": "undead_necromancy",
+   "recruitCount": 35,
+   "goldCost": 90,
+   "foodCost": 0,
+   "goldUpkeep": 0.14,
+   "foodUpkeep": 0,
+   "atk": 1.65,
+   "def": 1.05,
+   "tags": [
+    "undead",
+    "magic"
+   ],
+   "frontlineWeight": 0.5
+  },
+  "undead_wraith_blade": {
+   "nameTh": "ภูตวิญญาณนักล่า",
+   "faction": "undead",
+   "doctrine": "undead_wraith",
+   "recruitCount": 40,
+   "goldCost": 85,
+   "foodCost": 0,
+   "goldUpkeep": 0.12,
+   "foodUpkeep": 0,
+   "atk": 1.7,
+   "def": 1.15,
+   "tags": [
+    "undead",
+    "spectral",
+    "raider"
+   ],
+   "frontlineWeight": 1
+  },
+  "dwarf_ironbreaker": {
+   "nameTh": "พลเกราะเหล็กทลายทัพ",
+   "faction": "dwarf",
+   "doctrine": "dwarf_iron_bastion",
+   "recruitCount": 35,
+   "goldCost": 75,
+   "foodCost": 20,
+   "goldUpkeep": 0.12,
+   "foodUpkeep": 0.12,
+   "atk": 1.5,
+   "def": 1.95,
+   "tags": [
+    "dwarf",
+    "heavy",
+    "infantry"
+   ],
+   "frontlineWeight": 1.3
+  },
+  "dwarf_thunderer": {
+   "nameTh": "พลปืนหนักขุนเขา",
+   "faction": "dwarf",
+   "doctrine": "dwarf_runesmith",
+   "recruitCount": 35,
+   "goldCost": 85,
+   "foodCost": 15,
+   "goldUpkeep": 0.14,
+   "foodUpkeep": 0.1,
+   "atk": 1.85,
+   "def": 0.95,
+   "tags": [
+    "dwarf",
+    "gunpowder",
+    "armor_pierce"
+   ],
+   "frontlineWeight": 0.5
+  },
+  "dwarf_slayer": {
+   "nameTh": "นักรบสาบานเลือด",
+   "faction": "dwarf",
+   "doctrine": "dwarf_slayer",
+   "recruitCount": 35,
+   "goldCost": 75,
+   "foodCost": 15,
+   "goldUpkeep": 0.11,
+   "foodUpkeep": 0.1,
+   "atk": 1.9,
+   "def": 1,
+   "tags": [
+    "dwarf",
+    "frenzy",
+    "anti_heavy",
+    "fearless"
+   ],
+   "frontlineWeight": 1.2
+  },
+  "elf_waywatcher": {
+   "nameTh": "พลธนูซุ่มยิงพงไพร",
+   "faction": "elf",
+   "doctrine": "elf_waywatcher",
+   "recruitCount": 35,
+   "goldCost": 80,
+   "foodCost": 15,
+   "goldUpkeep": 0.12,
+   "foodUpkeep": 0.1,
+   "atk": 1.85,
+   "def": 0.9,
+   "tags": [
+    "elf",
+    "ranged",
+    "ambush"
+   ],
+   "frontlineWeight": 0.5
+  },
+  "elf_arcanist": {
+   "nameTh": "จอมเวทชั้นสูงแห่งเอลฟ์",
+   "faction": "elf",
+   "doctrine": "elf_high_arcana",
+   "recruitCount": 35,
+   "goldCost": 85,
+   "foodCost": 15,
+   "goldUpkeep": 0.13,
+   "foodUpkeep": 0.1,
+   "atk": 1.8,
+   "def": 0.95,
+   "tags": [
+    "elf",
+    "magic"
+   ],
+   "frontlineWeight": 0.5
+  },
+  "elf_wardancer": {
+   "nameTh": "นักดาบระบำคมมีด",
+   "faction": "elf",
+   "doctrine": "elf_wardancer",
+   "recruitCount": 35,
+   "goldCost": 80,
+   "foodCost": 15,
+   "goldUpkeep": 0.12,
+   "foodUpkeep": 0.1,
+   "atk": 1.85,
+   "def": 1.05,
+   "tags": [
+    "elf",
+    "flank",
+    "fast"
+   ],
+   "frontlineWeight": 1
+  }
+ },
+ "unitRules": {
+  "counters": [
+   {
+    "attackerTag": "infantry",
+    "defenderTag": "raider",
+    "bonus": 0.45
+   },
+   {
+    "attackerTag": "raider",
+    "defenderTag": "ranged",
+    "bonus": 0.45
+   },
+   {
+    "attackerTag": "raider",
+    "defenderTag": "magic",
+    "bonus": 0.45
+   },
+   {
+    "attackerTag": "ranged",
+    "defenderTag": "infantry",
+    "bonus": 0.45
+   },
+   {
+    "attackerTag": "armor_pierce",
+    "defenderTag": "heavy",
+    "bonus": 0.45
+   },
+   {
+    "attackerTag": "magic",
+    "defenderTag": "heavy",
+    "bonus": 0.45
+   }
+  ],
+  "counterClamp": {
+   "min": -0.2,
+   "max": 0.25
+  },
+  "tacticSynergyBonus": 0.15,
+  "wallPierceByTag": {
+   "magic": 0.5,
+   "gunpowder": 0.5
+  },
+  "combatRandomRange": [
+   0.8,
+   1.2
+  ],
+  "tacticSynergy": {
+   "assault": [
+    "infantry",
+    "heavy"
+   ],
+   "hold": [
+    "infantry",
+    "heavy"
+   ],
+   "flank": [
+    "raider",
+    "fast"
+   ],
+   "ambush": [
+    "raider",
+    "fast"
+   ],
+   "siege": [
+    "ranged",
+    "gunpowder",
+    "magic"
+   ]
+  },
+  "rebelMix": {
+   "vanguard": 0.6,
+   "raider": 0.25,
+   "ranged": 0.15
+  },
+  "rangedVolleyLossPerShare": 0.3,
+  "vsHeavyAndHeroHeroShare": 0.5
+ },
+ "mapNodes": [
   {
-   "id": "R01",
-   "name": "นครบัลลังก์",
-   "initialOwner": "neutral_royal",
+   "id": "C00",
+   "type": "city",
    "isThrone": true,
-   "isCapital": true,
-   "baseGold": 55,
-   "baseFood": 50,
-   "initialTroops": 380,
-   "wallLevel": 2,
+   "nameTh": "นครหลวงอัสดง",
+   "owner": "neutral",
    "x": 500,
-   "y": 500,
+   "y": 350,
    "neighbors": [
-    "R03",
-    "R05",
-    "R07",
-    "R09",
-    "R11"
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "LM_01"
    ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R02",
-   "name": "ปราการรังเหยี่ยว",
-   "initialOwner": "asawar",
-   "isThrone": false,
-   "isCapital": true,
-   "baseGold": 30,
-   "baseFood": 30,
-   "initialTroops": 250,
-   "wallLevel": 1,
-   "x": 350,
-   "y": 120,
-   "neighbors": [
-    "R03",
-    "R14"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R03",
-   "name": "ที่ราบสายลม",
-   "initialOwner": "asawar",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 25,
-   "baseFood": 35,
-   "initialTroops": 200,
-   "wallLevel": 0,
-   "x": 420,
-   "y": 280,
-   "neighbors": [
-    "R01",
-    "R02",
-    "R12",
-    "R14"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R04",
-   "name": "ขุนเขาศิลาธาร",
-   "initialOwner": "silathan",
-   "isThrone": false,
-   "isCapital": true,
-   "baseGold": 35,
-   "baseFood": 25,
-   "initialTroops": 220,
-   "wallLevel": 2,
-   "x": 860,
-   "y": 260,
-   "neighbors": [
-    "R05",
-    "R12"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R05",
-   "name": "ช่องเขาเหล็ก",
-   "initialOwner": "silathan",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 25,
-   "baseFood": 35,
-   "initialTroops": 180,
-   "wallLevel": 1,
-   "x": 700,
-   "y": 420,
-   "neighbors": [
-    "R01",
-    "R04",
-    "R07",
-    "R12"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R06",
-   "name": "อ่าวสมอทมิฬ",
-   "initialOwner": "kalawari",
-   "isThrone": false,
-   "isCapital": true,
-   "baseGold": 30,
-   "baseFood": 40,
-   "initialTroops": 240,
-   "wallLevel": 1,
-   "x": 820,
-   "y": 760,
-   "neighbors": [
-    "R07",
-    "R13"
-   ],
-   "seaNeighbors": [
-    "R10"
-   ]
-  },
-  {
-   "id": "R07",
-   "name": "แหลมคลื่นคลั่ง",
-   "initialOwner": "kalawari",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 25,
-   "baseFood": 30,
-   "initialTroops": 180,
-   "wallLevel": 0,
-   "x": 660,
-   "y": 640,
-   "neighbors": [
-    "R01",
-    "R05",
-    "R06",
-    "R13"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R08",
-   "name": "นครมรกต",
-   "initialOwner": "morakot",
-   "isThrone": false,
-   "isCapital": true,
-   "baseGold": 45,
-   "baseFood": 20,
-   "initialTroops": 200,
-   "wallLevel": 1,
-   "x": 220,
-   "y": 800,
-   "neighbors": [
-    "R09",
-    "R13"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R09",
-   "name": "ลุ่มน้ำหยก",
-   "initialOwner": "morakot",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 25,
-   "baseFood": 35,
-   "initialTroops": 160,
-   "wallLevel": 0,
-   "x": 340,
-   "y": 640,
-   "neighbors": [
-    "R01",
-    "R08",
-    "R11",
-    "R13"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R10",
-   "name": "วิหารสุริยอัสดง",
-   "initialOwner": "ploengsuriya",
-   "isThrone": false,
-   "isCapital": true,
-   "baseGold": 35,
-   "baseFood": 25,
-   "initialTroops": 210,
-   "wallLevel": 2,
-   "x": 140,
-   "y": 380,
-   "neighbors": [
-    "R11",
-    "R14"
-   ],
-   "seaNeighbors": [
-    "R06"
-   ]
-  },
-  {
-   "id": "R11",
-   "name": "ทุ่งเถ้าถ่าน",
-   "initialOwner": "ploengsuriya",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 25,
-   "baseFood": 35,
-   "initialTroops": 170,
-   "wallLevel": 1,
-   "x": 300,
-   "y": 460,
-   "neighbors": [
-    "R01",
-    "R09",
-    "R10",
-    "R14"
-   ],
-   "seaNeighbors": []
-  },
-  {
-   "id": "R12",
-   "name": "ทุ่งรวงทอง",
-   "initialOwner": "neutral_lord",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 20,
+   "baseGold": 70,
    "baseFood": 50,
-   "initialTroops": 220,
-   "wallLevel": 0,
-   "x": 620,
-   "y": 220,
-   "neighbors": [
-    "R03",
-    "R04",
-    "R05"
-   ],
-   "seaNeighbors": []
+   "wall": 3,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 220,
+    "ranged": 120,
+    "human_iron_knight": 60
+   }
   },
   {
-   "id": "R13",
-   "name": "ท่าเรือเสรีวายุ",
-   "initialOwner": "neutral_lord",
-   "isThrone": false,
-   "isCapital": false,
+   "id": "H_CAP",
+   "type": "city",
+   "isCapital": "human",
+   "nameTh": "นครอัศวาร",
+   "owner": "human",
+   "x": 120,
+   "y": 330,
+   "neighbors": [
+    "H_SUB",
+    "N01",
+    "OUT_01"
+   ],
    "baseGold": 45,
-   "baseFood": 25,
-   "initialTroops": 260,
-   "wallLevel": 1,
-   "x": 520,
-   "y": 820,
-   "neighbors": [
-    "R06",
-    "R07",
-    "R08",
-    "R09"
-   ],
-   "seaNeighbors": []
+   "baseFood": 35,
+   "wall": 2,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 160,
+    "raider": 60,
+    "ranged": 60
+   }
   },
   {
-   "id": "R14",
-   "name": "ป้อมอัสดงเก่า",
-   "initialOwner": "neutral_lord",
-   "isThrone": false,
-   "isCapital": false,
-   "baseGold": 30,
+   "id": "H_SUB",
+   "type": "city",
+   "nameTh": "เมืองท่าชายฝั่ง",
+   "owner": "human",
+   "x": 150,
+   "y": 450,
+   "neighbors": [
+    "H_CAP",
+    "OUT_01",
+    "LM_02"
+   ],
+   "baseGold": 35,
    "baseFood": 30,
-   "initialTroops": 280,
-   "wallLevel": 1,
-   "x": 200,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 100,
+    "raider": 40,
+    "ranged": 40
+   }
+  },
+  {
+   "id": "D_CAP",
+   "type": "city",
+   "isCapital": "dwarf",
+   "nameTh": "ป้อมขุนเขาเหล็ก",
+   "owner": "dwarf",
+   "x": 480,
+   "y": 75,
+   "neighbors": [
+    "D_SUB",
+    "N02",
+    "OUT_02"
+   ],
+   "baseGold": 45,
+   "baseFood": 30,
+   "wall": 2,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 160,
+    "raider": 40,
+    "ranged": 60
+   }
+  },
+  {
+   "id": "D_SUB",
+   "type": "city",
+   "nameTh": "เหมืองศิลาแดง",
+   "owner": "dwarf",
+   "x": 330,
+   "y": 110,
+   "neighbors": [
+    "D_CAP",
+    "N01",
+    "OUT_02"
+   ],
+   "baseGold": 40,
+   "baseFood": 25,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 100,
+    "raider": 30,
+    "ranged": 40
+   }
+  },
+  {
+   "id": "U_CAP",
+   "type": "city",
+   "isCapital": "undead",
+   "nameTh": "มหาสุสานทมิฬ",
+   "owner": "undead",
+   "x": 850,
+   "y": 150,
+   "neighbors": [
+    "U_SUB",
+    "N03",
+    "OUT_03"
+   ],
+   "baseGold": 50,
+   "baseFood": 20,
+   "wall": 2,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 180,
+    "raider": 50,
+    "ranged": 50
+   }
+  },
+  {
+   "id": "U_SUB",
+   "type": "city",
+   "nameTh": "ทุ่งเถ้ากระดูก",
+   "owner": "undead",
+   "x": 730,
+   "y": 110,
+   "neighbors": [
+    "U_CAP",
+    "N02",
+    "OUT_03"
+   ],
+   "baseGold": 40,
+   "baseFood": 20,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 110,
+    "raider": 40,
+    "ranged": 30
+   }
+  },
+  {
+   "id": "O_CAP",
+   "type": "city",
+   "isCapital": "orc",
+   "nameTh": "ค่ายเขี้ยวอสูร",
+   "owner": "orc",
+   "x": 860,
+   "y": 520,
+   "neighbors": [
+    "O_SUB",
+    "N03",
+    "OUT_04"
+   ],
+   "baseGold": 45,
+   "baseFood": 35,
+   "wall": 2,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 170,
+    "raider": 70,
+    "ranged": 40
+   }
+  },
+  {
+   "id": "O_SUB",
+   "type": "city",
+   "nameTh": "หุบเขาหินแดง",
+   "owner": "orc",
+   "x": 720,
+   "y": 590,
+   "neighbors": [
+    "O_CAP",
+    "N04",
+    "OUT_04"
+   ],
+   "baseGold": 35,
+   "baseFood": 30,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 110,
+    "raider": 40,
+    "ranged": 30
+   }
+  },
+  {
+   "id": "E_CAP",
+   "type": "city",
+   "isCapital": "elf",
+   "nameTh": "พฤกษานคร",
+   "owner": "elf",
+   "x": 160,
+   "y": 580,
+   "neighbors": [
+    "E_SUB",
+    "LM_02"
+   ],
+   "baseGold": 45,
+   "baseFood": 35,
+   "wall": 2,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 130,
+    "raider": 60,
+    "ranged": 80
+   }
+  },
+  {
+   "id": "E_SUB",
+   "type": "city",
+   "nameTh": "ป่าหมอกเงิน",
+   "owner": "elf",
+   "x": 300,
+   "y": 610,
+   "neighbors": [
+    "E_CAP",
+    "N04",
+    "LM_02"
+   ],
+   "baseGold": 35,
+   "baseFood": 30,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 90,
+    "raider": 40,
+    "ranged": 50
+   }
+  },
+  {
+   "id": "N01",
+   "type": "city",
+   "nameTh": "เมืองหน้าด่านตะวันตก",
+   "owner": "neutral",
+   "x": 330,
+   "y": 310,
+   "neighbors": [
+    "C00",
+    "H_CAP",
+    "D_SUB",
+    "OUT_01",
+    "OUT_02"
+   ],
+   "baseGold": 35,
+   "baseFood": 30,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 110,
+    "raider": 40,
+    "ranged": 50
+   }
+  },
+  {
+   "id": "N02",
+   "type": "city",
+   "nameTh": "นครหุบเขาเหนือ",
+   "owner": "neutral",
+   "x": 530,
    "y": 200,
    "neighbors": [
-    "R02",
-    "R03",
-    "R10",
-    "R11"
+    "C00",
+    "D_CAP",
+    "U_SUB",
+    "OUT_02",
+    "OUT_03",
+    "LM_01"
    ],
-   "seaNeighbors": []
+   "baseGold": 35,
+   "baseFood": 30,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 110,
+    "raider": 40,
+    "ranged": 50
+   }
+  },
+  {
+   "id": "N03",
+   "type": "city",
+   "nameTh": "เมืองปราการตะวันออก",
+   "owner": "neutral",
+   "x": 690,
+   "y": 340,
+   "neighbors": [
+    "C00",
+    "U_CAP",
+    "O_CAP",
+    "OUT_03",
+    "OUT_04",
+    "LM_01"
+   ],
+   "baseGold": 35,
+   "baseFood": 30,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 110,
+    "raider": 40,
+    "ranged": 50
+   }
+  },
+  {
+   "id": "N04",
+   "type": "city",
+   "nameTh": "เมืองลุ่มน้ำใต้",
+   "owner": "neutral",
+   "x": 480,
+   "y": 510,
+   "neighbors": [
+    "C00",
+    "O_SUB",
+    "E_SUB",
+    "OUT_04",
+    "LM_02"
+   ],
+   "baseGold": 35,
+   "baseFood": 30,
+   "wall": 1,
+   "maxWall": 3,
+   "maxHeroes": 2,
+   "initialUnits": {
+    "vanguard": 110,
+    "raider": 40,
+    "ranged": 50
+   }
+  },
+  {
+   "id": "OUT_01",
+   "type": "outpost",
+   "nameTh": "ค่ายช่องเขามังกร",
+   "owner": "neutral",
+   "x": 230,
+   "y": 390,
+   "neighbors": [
+    "H_CAP",
+    "H_SUB",
+    "N01",
+    "LM_02"
+   ],
+   "baseGold": 0,
+   "baseFood": 0,
+   "wall": 0,
+   "maxWall": 1,
+   "maxHeroes": 2,
+   "chokepoint": true,
+   "ambushBonus": 0.1,
+   "initialUnits": {}
+  },
+  {
+   "id": "OUT_02",
+   "type": "outpost",
+   "nameTh": "ค่ายสะพานศิลา",
+   "owner": "neutral",
+   "x": 410,
+   "y": 190,
+   "neighbors": [
+    "D_CAP",
+    "D_SUB",
+    "N01",
+    "N02"
+   ],
+   "baseGold": 0,
+   "baseFood": 0,
+   "wall": 0,
+   "maxWall": 1,
+   "maxHeroes": 2,
+   "chokepoint": true,
+   "ambushBonus": 0.1,
+   "initialUnits": {}
+  },
+  {
+   "id": "OUT_03",
+   "type": "outpost",
+   "nameTh": "ค่ายช่องแคบเถ้าถ่าน",
+   "owner": "neutral",
+   "x": 760,
+   "y": 240,
+   "neighbors": [
+    "U_CAP",
+    "U_SUB",
+    "N02",
+    "N03"
+   ],
+   "baseGold": 0,
+   "baseFood": 0,
+   "wall": 0,
+   "maxWall": 1,
+   "maxHeroes": 2,
+   "chokepoint": true,
+   "ambushBonus": 0.1,
+   "initialUnits": {}
+  },
+  {
+   "id": "OUT_04",
+   "type": "outpost",
+   "nameTh": "ค่ายด่านหินผา",
+   "owner": "neutral",
+   "x": 610,
+   "y": 540,
+   "neighbors": [
+    "O_CAP",
+    "O_SUB",
+    "N03",
+    "N04"
+   ],
+   "baseGold": 0,
+   "baseFood": 0,
+   "wall": 0,
+   "maxWall": 1,
+   "maxHeroes": 2,
+   "chokepoint": true,
+   "ambushBonus": 0.1,
+   "initialUnits": {}
+  },
+  {
+   "id": "LM_01",
+   "type": "landmark",
+   "nameTh": "หอคอยเนตรนภา",
+   "owner": "neutral",
+   "x": 600,
+   "y": 340,
+   "neighbors": [
+    "C00",
+    "N02",
+    "N03"
+   ],
+   "baseGold": 0,
+   "baseFood": 0,
+   "wall": 0,
+   "maxWall": 0,
+   "maxHeroes": 2,
+   "landmarkEffect": {
+    "type": "visionRadiusBonus",
+    "value": 1
+   },
+   "initialUnits": {}
+  },
+  {
+   "id": "LM_02",
+   "type": "landmark",
+   "nameTh": "ท่าเรือการค้าโบราณ",
+   "owner": "neutral",
+   "x": 260,
+   "y": 500,
+   "neighbors": [
+    "H_SUB",
+    "E_CAP",
+    "E_SUB",
+    "N04",
+    "OUT_01"
+   ],
+   "baseGold": 15,
+   "baseFood": 0,
+   "wall": 0,
+   "maxWall": 0,
+   "maxHeroes": 2,
+   "landmarkEffect": {
+    "type": "goldIncomeBonus",
+    "value": 15
+   },
+   "initialUnits": {}
   }
  ],
+ "diplomacyBase": {
+  "human": {
+   "dwarf": 0,
+   "elf": 0,
+   "orc": -15,
+   "undead": -35
+  },
+  "orc": {
+   "human": -15,
+   "dwarf": -15,
+   "elf": -15,
+   "undead": -25
+  },
+  "undead": {
+   "human": -35,
+   "dwarf": -35,
+   "elf": -35,
+   "orc": -25
+  },
+  "dwarf": {
+   "human": 0,
+   "orc": -15,
+   "elf": -15,
+   "undead": -35
+  },
+  "elf": {
+   "human": 0,
+   "dwarf": -15,
+   "orc": -15,
+   "undead": -35
+  }
+ },
+ "heroRules": {
+  "maxPerNode": 2,
+  "buffCap": 0.25,
+  "desertionReduction": 0.5,
+  "injuredSeasons": 3,
+  "assassinatedInjuredSeasons": 4,
+  "overrunLossThreshold": 0.85,
+  "soloMoveAp": 1,
+  "successorCost": {
+   "gold": 120,
+   "influence": 25
+  }
+ },
  "events": [
   {
    "id": "E01",
@@ -1019,7 +2516,7 @@ const DATA = {
       },
       {
        "type": "relation",
-       "factionId": "ploengsuriya",
+       "factionId": "undead",
        "amount": -15
       }
      ],
@@ -1508,8 +3005,8 @@ const DATA = {
   },
   {
    "id": "E15",
-   "title": "แผนผังท่อระบายน้ำนครบัลลังก์",
-   "description": "อดีตช่างหลวงผู้ตกอับแอบมาเสนอแผนที่ทางลับใต้กำแพงนครบัลลังก์แลกกับทองคำก้อนโต",
+   "title": "แผนผังท่อระบายน้ำนครหลวงอัสดง",
+   "description": "อดีตช่างหลวงผู้ตกอับแอบมาเสนอแผนที่ทางลับใต้กำแพงนครหลวงอัสดงแลกกับทองคำก้อนโต",
    "condition": {
     "type": "secretTunnelEligible",
     "minYear": 3,
@@ -1519,7 +3016,7 @@ const DATA = {
     {
      "id": "A",
      "label": "จ่ายเงินซื้อแผนที่ลับ",
-     "summary": "จ่ายทอง -80, การบุกนครบัลลังก์ครั้งถัดไปภายใน 4 ฤดูไม่คิดโบนัสกำแพง",
+     "summary": "จ่ายทอง -80, การบุกนครหลวงอัสดงครั้งถัดไปภายใน 4 ฤดูไม่คิดโบนัสกำแพง",
      "cost": {
       "gold": 80
      },
@@ -1536,7 +3033,7 @@ const DATA = {
     },
     {
      "id": "B",
-     "label": "จับส่งให้ผู้ครองนครบัลลังก์เอาหน้า",
+     "label": "จับส่งให้ผู้ครองนครหลวงอัสดงเอาหน้า",
      "summary": "ได้ความสัมพันธ์กับผู้ครองบัลลังก์ +25 และอิทธิพล +15 (ถ้าเป็นองครักษ์หลวงได้อิทธิพล +12)",
      "cost": {},
      "effects": [
