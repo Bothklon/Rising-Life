@@ -4,6 +4,7 @@
 /* global ADV, REP, COUNCIL_ROLES, REP_TIER_NAME, repTier, advisorActive, freeScoutAvailable, getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
+   MapRenderer, nodeStandeeSVG, campBadgesSVG,
    battlePreview, seaCost, abilityOf, recruitGoldCost, recruitCost, maxAlliancesOf, consumeLegacySaveNotice, heroesAt, heroesOf, heroById, HeroArt, DOCTRINE, unitSum, HERO_RULES, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
@@ -98,7 +99,8 @@ const MapView = {
   start: null,
   moved: false,
   svg: () => $('#map'),
-  rect: () => MapView.svg().getBoundingClientRect(),
+  // ใช้กรอบของพื้นที่แผนที่ (ไม่เอียง) — กระดาน 2.5D เอียงด้วย CSS 3D ทำให้กรอบของ <svg> เองหดตามมุมมอง
+  rect: () => MapView.svg().parentElement.getBoundingClientRect(),
   // ส่วนของจอที่ HUD/แผงคำสั่งบังอยู่ (px) — ใช้จัดแผนที่ให้อยู่ในพื้นที่ที่มองเห็นจริง
   insets() {
     if (isMobile()) {
@@ -459,7 +461,7 @@ function regionYield(rid) {
   };
 }
 
-// หมุดเมือง 1 จุด: แจ้งเตือน (ขวาบน) · วงแหวน (เรียบ/หยักเมื่อมีป้อม) · ตรา · แคปซูลทหาร · ชื่อเมือง · รายได้ (ซูมใกล้)
+// หมุดเมือง 1 จุด (เนื้อในโหนดสำหรับ MapRenderer): แจ้งเตือน (ขวาบน) · วงแหวน (เรียบ/หยักเมื่อมีป้อม) · ตรา · แคปซูลทหาร · ชื่อเมือง · รายได้ (ซูมใกล้)
 function cityNodeSVG(rid, target, selected) {
   const r = R(rid), st = REGION[rid], M = THEME.map;
   const owner = r.owner, fill = fcolor(owner), edge = fedge(owner);
@@ -471,8 +473,9 @@ function cityNodeSVG(rid, target, selected) {
   if (st.isThrone) {
     out += `<circle r="${R0 + 12}" fill="none" stroke="${M.crown}" stroke-width="3"/><circle r="${R0 + 17}" fill="none" stroke="${M.select}" stroke-width="1.6"/>`;
     const held = G.throneHolder ? G.throneHoldSeasons : 0;
-    for (let i = 0; i < 4; i++) {
-      const a0 = (-90 + i * 90 + 6) * Math.PI / 180, a1 = (-90 + (i + 1) * 90 - 6) * Math.PI / 180, RR = R0 + 24;
+    const N = META.throneWinSeasons, seg = 360 / N;
+    for (let i = 0; i < N; i++) {
+      const a0 = (-90 + i * seg + 5) * Math.PI / 180, a1 = (-90 + (i + 1) * seg - 5) * Math.PI / 180, RR = R0 + 24;
       out += `<path class="c-fort" d="M${(RR * Math.cos(a0)).toFixed(1)} ${(RR * Math.sin(a0)).toFixed(1)} A${RR} ${RR} 0 0 1 ${(RR * Math.cos(a1)).toFixed(1)} ${(RR * Math.sin(a1)).toFixed(1)}" fill="none" stroke="${i < held ? fcolor(G.throneHolder) : M.ink}" stroke-opacity="${i < held ? 1 : 0.22}" stroke-width="5" stroke-linecap="round"/>`;
     }
     out += `<g transform="translate(-14 ${-R0 - 52}) scale(1.15)" fill="${M.crown}" stroke="${M.select}" stroke-width=".8"><path d="${ICON_PATHS.crown}"/></g>`;
@@ -483,7 +486,9 @@ function cityNodeSVG(rid, target, selected) {
     out += `<circle class="c-tgt" r="${R0 + (st.isThrone ? 30 : 13)}" stroke="${tc}"/>`;
   }
   // ปราสาทกระดาษตั้งตามระดับกำแพง (แทนวงแหวน+ตราเดิม) · เมืองในหมอกมีเมฆกระดาษคลุม
-  out += castleSVG(rid, v, fill, edge);
+  // ตัวหมากกระดาษตั้ง (เมือง=ปราสาท · ค่าย=รั้วไม้+กระโจม · แลนด์มาร์ก=หอคอย/ท่าเรือ) ยกตั้งขึ้นในโหมด 2.5D เงาอยู่บนพื้น
+  out += `<ellipse class="pop-shadow" cx="0" cy="26" rx="${st.isThrone ? 40 : 30}" ry="7"/><g class="popup">${nodeStandeeSVG(rid, v, fill, edge) || castleSVG(rid, v, fill, edge)}</g>`;
+  out += campBadgesSVG(rid, v);
   if (v.level === 0) out += fogCloudSVG();
   // แจ้งเตือน (เฉพาะเมื่อมีปัญหา)
   const alerts = [];
@@ -538,7 +543,8 @@ function cityNodeSVG(rid, target, selected) {
   const y = regionYield(rid);
   if (v.level === 2) out += `<text class="c-income city-yield" y="${R0 + 66}"><tspan fill="#7A5600">+${y.gold} ทอง</tspan><tspan fill="#2F6B2A" dx="8">+${y.food} เสบียง</tspan></text>`;
   if (v.wall > 0) out += `<text class="c-fortd" x="${-(R0 + 12)}" y="${-R0 + 2}" text-anchor="end">กำแพง ${v.level === 2 ? `${v.effWall}/` : ''}${v.wall}</text>`;
-  return `<g class="city" data-r="${rid}" transform="translate(${st.x} ${st.y})" tabindex="0" role="button" aria-label="${st.name} ${factionName(owner)} ทหาร ${v.troopsText}"><g class="c-body">${out}</g></g>`;
+  // เนื้อในของโหนด — กลุ่มนอก (ตำแหน่ง/event/aria) สร้างครั้งเดียวโดย MapRenderer.init()
+  return `<g class="c-body">${out}</g>`;
 }
 
 // บรรยากาศฤดูกาล (พิมพ์เขียวข้อ 4) — โทนสีมาจาก data-season บน <body> ใน css/theme.css ส่วนนี้คืออนุภาคและของตกแต่ง
@@ -611,7 +617,7 @@ const FX = {
   },
   shake(rid, delay = 0) {
     setTimeout(() => {
-      const el = document.querySelector(`#layer-cities [data-r="${rid}"] .c-body`);
+      const el = document.querySelector(`#layer-nodes [data-r="${rid}"] .c-body`);
       if (!el) return;
       el.classList.remove('city-shake');
       void el.getBBox();
@@ -1252,10 +1258,12 @@ const UI = {
       <g id="layer-routes" pointer-events="none"></g>
       <rect class="ground-tint" x="40" y="40" width="920" height="900" pointer-events="none"/>
       </g>
-      <g id="layer-cities"></g>
+      <g id="layer-nodes"></g>
+      <g id="layer-heroes"></g>
       <g id="layer-fx" pointer-events="none"><g id="fx-persist"></g><g id="fx-live"></g></g>
       <g id="layer-season" pointer-events="none" clip-path="url(#map-clip)"></g>`;
     UI.seasonShown = null;
+    MapRenderer.init();
     MapView.apply();
     UI.bakeParchment();
   },
@@ -1296,9 +1304,7 @@ const UI = {
   },
 
   renderMap() {
-    UI.renderTerritories();
-    UI.renderRoutes();
-    UI.renderCities();
+    MapRenderer.update(); // diff: แก้เฉพาะเขตแดน/เส้นทาง/โหนด/ตัวหมากที่เปลี่ยน
     UI.renderPersistentFx();
     UI.renderSeasonLayer();
     const hint = $('#pick-hint');
@@ -1311,22 +1317,8 @@ const UI = {
     } else hint.classList.add('hidden');
   },
 
-  // ---------- 3) เขตแดน: Voronoi จากพิกัดเมือง ลงสีตระกูล opacity .38
-  renderTerritories() {
-    const g = $('#layer-territories');
-    g.innerHTML = REGION_IDS.map(rid => {
-      const owner = R(rid).owner;
-      const d = TERRITORY_PATHS[rid];
-      const dashed = owner === 'neutral_lord' ? ' stroke-dasharray="7 6"' : '';
-      const fog = view(rid).level === 0;
-      const tf = TERRITORY_FILL[owner] || { color: fcolor(owner), op: 0.38 };
-      return `<path class="territory${fog ? ' fog' : ''}" data-r="${rid}" d="${d}" fill="${fog ? mixHex(tf.color, '#5E574C', 0.45) : tf.color}" fill-opacity="${tf.op}" stroke="${fedge(owner)}" stroke-opacity=".75" stroke-width="2"${dashed}/>`;
-    }).join('') +
-      // รอยตัดกระดาษ: เส้นครีมบาง ๆ เยื้องซ้ายบน และเงาเยื้องขวาล่าง ตามขอบหยัก (ไม่รับคลิก)
-      `<g pointer-events="none">${REGION_IDS.map(rid => `<path d="${TERRITORY_PATHS[rid]}" fill="none" stroke="${PAPER.shadow}" stroke-opacity=".28" stroke-width="1.4" transform="translate(1.2 1.6)"/>`).join('')}
-      ${REGION_IDS.map(rid => `<path d="${TERRITORY_PATHS[rid]}" fill="none" stroke="${PAPER.cut}" stroke-opacity=".7" stroke-width="1.1" transform="translate(-.8 -.8)"/>`).join('')}</g>`;
-    g.querySelectorAll('.territory').forEach(p => p.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(p.dataset.r); }));
-  },
+  // ---------- 3) เขตแดน: Voronoi จากพิกัดเมือง (วาดโดย MapRenderer แบบ diff)
+  renderTerritories() { MapRenderer.updateTerritories(); },
 
   // ---------- 4) เส้นทาง: ถนน (หมึก) / ทะเล (ฟ้า) — เส้นที่เดินทัพได้สว่างเป็นทอง (ย้าย) หรือแดง (บุก)
   routeHighlights() {
@@ -1349,33 +1341,9 @@ const UI = {
     });
     return hl;
   },
-  renderRoutes() {
-    const hl = UI.routeHighlights();
-    const parts = ROUTES.map(rt => ({ rt, kind: hl[rt.key] })).sort((a, b) => !!a.kind - !!b.kind);
-    $('#layer-routes').innerHTML = parts.map(({ rt, kind }) =>
-      `<path class="route ${rt.sea ? 'route-sea' : 'route-land'}${kind ? ' hl-' + kind : ''}" d="${rt.d}"/>`).join('');
-  },
-
-  // ---------- 5) หมุดเมือง
-  renderCities() {
-    const g = $('#layer-cities');
-    const targets = UI.validTargets();
-    if (UI.form) targets[UI.form.to] = { kind: UI.form.type, betrayal: UI.form.type === 'attack' && isAllied(G.player, R(UI.form.to).owner) };
-    g.innerHTML = REGION_IDS.map(rid => cityNodeSVG(rid, targets[rid], UI.sel === rid)).join('');
-    if (UI.cueActive && !UI.sel) g.querySelectorAll('.city').forEach(el => { if (R(el.dataset.r).owner === G.player) el.classList.add('cue'); });
-    // โหมดเลือกเป้าหมาย: ชี้เมาส์ที่เป้าหมายเพื่อดูลูกศรเดินทัพล่วงหน้า
-    if (UI.mode) g.querySelectorAll('.city').forEach(el => {
-      const rid = el.dataset.r;
-      if (!targets[rid]) return;
-      el.addEventListener('mouseenter', () => { UI._preview = drawMarchArrow(REGION[UI.mode.from], REGION[rid], UI.mode.type === 'attack', 'preview'); });
-      el.addEventListener('mouseleave', () => { if (UI._preview) { UI._preview.remove(); UI._preview = null; } });
-    });
-    g.querySelectorAll('.city').forEach(el => {
-      const rid = el.dataset.r;
-      el.addEventListener('click', () => { if (!MapView.moved) UI.onRegion(rid); });
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UI.onRegion(rid); } });
-    });
-  },
+  renderRoutes() { MapRenderer.updateRoutes(); },
+  // ---------- 5) หมุดเมือง + ตัวหมาก Hero (MapRenderer)
+  renderCities() { MapRenderer.updateNodes(); MapRenderer.updateHeroes(); },
 
   // ---------- 6) เอฟเฟกต์ถาวร: ควันไฟในเมืองที่ใกล้เกิดกบฏ
   renderPersistentFx() {
@@ -2211,7 +2179,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#game').insertAdjacentHTML('beforeend', `<div class="zoom-ctl">
     <button class="btn" type="button" id="z-in" aria-label="ซูมเข้า">+</button>
     <button class="btn" type="button" id="z-out" aria-label="ซูมออก">−</button>
-    <button class="btn" type="button" id="z-fit" aria-label="ดูทั้งแผนที่">${icon('target')}</button></div>`);
+    <button class="btn" type="button" id="z-fit" aria-label="ดูทั้งแผนที่">${icon('target')}</button>
+    <button class="btn z-tilt" type="button" id="z-tilt"></button></div>`);
+  $('#z-tilt').onclick = () => MapRenderer.toggleMode();
+  MapRenderer.applyMode();
   $('#z-in').onclick = () => MapView.zoomCenter(1.3);
   $('#z-out').onclick = () => MapView.zoomCenter(1 / 1.3);
   $('#z-fit').onclick = () => MapView.reset();

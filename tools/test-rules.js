@@ -21,7 +21,7 @@ function fresh(player = 'human', difficulty = 'normal', opts = {}, storage = mem
       checkGameOver, score, Rng, DATA, F, R, REGION, rel, isAllied, alliesOf, battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo,
       attackMult, troopsOf, regionsOf, citiesOf, mod, unitAvailable, recruitCost, takeProportional, lossPlan, frontlineWeight, counterModifier,
       wallPierceOf, synergyOf, armyStrength, unitBonus, heroesAt, heroesOf, spawnHero, maxAlliancesOf, saveGame, readSave, loadGame,
-      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
+      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
       get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty, opts);
   return ctx.api;
@@ -527,6 +527,104 @@ test('เซฟแล้วโหลด: Hero ชุด สี และคล�
   const B = fresh('human', 'normal', {}, st);
   B.loadGame();
   same([B.G.ironman, B.F('elf').armory, B.G.heroes.elf_starter_warden.colors.primary], [true, ['wpn_greatsword'], '#123456']);
+});
+
+
+console.log('ค่ายและแลนด์มาร์ก (Type B)');
+test('ตั้งค่าย: เดินทัพเข้าค่าย 1 AP · ฤดูถัดไปบุกฟรีได้ 1 ครั้ง · ครั้งที่สองใช้ AP', () => {
+  const A = fresh(); fixed(A);
+  A.R('OUT_01').owner = 'human';
+  A.Cmd.move('human', 'H_CAP', 'OUT_01', 150);
+  assert.strictEqual(A.G.ap, 2);
+  assert.strictEqual(A.freeStrikeReady('human', 'OUT_01'), false); // ฤดูเดียวกันยังไม่พร้อม
+  A.phaseStartSeason(); A.G.turn++;
+  assert.strictEqual(A.freeStrikeReady('human', 'OUT_01'), true);
+  A.R('LM_02').units = { vanguard: 5 };
+  const r1 = A.Cmd.attack('human', 'OUT_01', 'LM_02', 40, 'assault');
+  assert.ok(r1.report.freeStrike);
+  assert.strictEqual(A.G.ap, 3);
+  A.R('N01').units = { vanguard: 5 };
+  const r2 = A.Cmd.attack('human', 'OUT_01', 'N01', 40, 'assault');
+  assert.ok(!r2.report.freeStrike);
+  assert.strictEqual(A.G.ap, 2);
+});
+test('ยึดค่ายว่าง = ตั้งค่ายทันที · ค่ายเกณฑ์ทหารไม่ได้', () => {
+  const A = fresh(); fixed(A);
+  A.Cmd.attack('human', 'H_CAP', 'OUT_01', 60, 'assault');
+  assert.strictEqual(A.R('OUT_01').owner, 'human');
+  same(A.R('OUT_01').encamp, { since: 1, usedTurn: 0 });
+  assert.ok(A.Cmd.checkRecruit('human', 'OUT_01'));
+});
+test('Chokepoint: ค่ายที่มีทัพ ≥ 30 ปิดเส้นทางรอบค่ายสำหรับศัตรู ต้องตีค่ายก่อน', () => {
+  const A = fresh('dwarf');
+  A.R('N01').owner = 'dwarf'; A.R('N01').units = { vanguard: 300 };
+  A.R('OUT_01').owner = 'human'; A.R('OUT_01').units = { vanguard: 40 };
+  assert.strictEqual(A.chokepointBlock('dwarf', 'N01', 'H_CAP'), 'OUT_01');
+  assert.ok(!A.attackTargets('dwarf', 'N01').some(t => t.target === 'H_CAP'));
+  assert.ok(/ขวางทาง/.test(A.Cmd.checkAttack('dwarf', 'N01', 'H_CAP')));
+  assert.strictEqual(A.Cmd.checkAttack('dwarf', 'N01', 'OUT_01'), null);  // ตีค่ายได้
+  A.R('OUT_01').units = { vanguard: 20 };
+  assert.strictEqual(A.chokepointBlock('dwarf', 'N01', 'H_CAP'), null);
+});
+test('ซ่อนทัพ: ค่ายซุ่มตีสวนดูเป็นค่ายเปล่าที่ข่าวชายแดน · สอดแนมแล้วเห็นจริง · บุกเข้าไป = ติดกับดัก', () => {
+  const A = fresh('dwarf'); fixed(A);
+  A.R('OUT_02').owner = 'human'; A.R('OUT_02').units = { vanguard: 200 }; A.R('OUT_02').defenseStance = 'ambush';
+  assert.ok(A.isConcealed(A.R('OUT_02')));
+  const v = A.getVisibleRegionInfo('dwarf', 'OUT_02');
+  same([v.level, v.troopsText, v.troopsEst, v.concealed], [1, 'ค่ายเปล่า', 0, true]);
+  const rep = A.Cmd.attack('dwarf', 'D_SUB', 'OUT_02', 60, 'assault').report;
+  assert.ok(rep.ambushTrap && !rep.captured);
+  assert.strictEqual(A.getVisibleRegionInfo('dwarf', 'OUT_02').troopsText, String(A.R('OUT_02').troops)); // ศึกเปิดเผยแล้ว
+});
+test('วงล้อม: ค่ายที่ถูกตัดขาดเสียทหาร 10%/ฤดู · แตกขณะถูกวงล้อม = Hero ตายถาวร', () => {
+  const A = fresh('orc'); fixed(A, 0.5);
+  // มนุษย์เหลือแค่ค่ายช่องเขามังกรกับเมืองหลวงสำรองที่ป่าหมอกเงิน · โหนดรอบค่ายเป็นของออร์คทั้งหมด
+  ['H_CAP', 'H_SUB', 'N01', 'LM_02'].forEach(id => { A.R(id).owner = 'orc'; });
+  A.R('OUT_01').owner = 'human'; A.R('OUT_01').units = { vanguard: 100 };
+  A.R('E_SUB').owner = 'human'; A.R('E_SUB').units = { vanguard: 50 };
+  A.F('human').capitalId = 'E_SUB';
+  A.updateSupplyLines();
+  assert.ok(A.R('OUT_01').isolated);
+  A.phaseEconomy();
+  assert.strictEqual(A.R('OUT_01').troops, 90);
+  const h = A.G.heroes.human_starter_heir;
+  h.location = 'OUT_01';
+  A.R('N01').units = { vanguard: 600 };
+  A.Cmd.attack('orc', 'N01', 'OUT_01', 500, 'assault');
+  assert.strictEqual(A.R('OUT_01').owner, 'orc');
+  same([h.status, h.slainCause], ['slain', 'ค่ายถูกวงล้อมจนแตก']);
+});
+
+console.log('AI (เฟส 3)');
+test('AI เลือกสายพัฒนาตามน้ำหนักเมื่ออิทธิพลถึง', () => {
+  const A = fresh('human');
+  A.F('orc').influence = 40;
+  assert.ok(A.aiChooseDoctrine('orc'));
+  assert.ok(['orc_ironjaw', 'orc_raiders', 'orc_blood_shaman'].includes(A.F('orc').doctrine));
+  assert.strictEqual(A.F('orc').influence, 15);
+});
+test('AI เกณฑ์ยูนิตที่ชนะทางกองศัตรูที่มองเห็น', () => {
+  const A = fresh('human'); fixed(A, 0.5);
+  A.F('elf').gold = 999; A.F('elf').food = 999;
+  A.R('N04').owner = 'orc'; A.R('N04').units = { raider: 300 };
+  A.G.intel.elf = { N04: 3 };
+  assert.strictEqual(A.aiPickUnit('elf', A.R('E_SUB')), 'vanguard'); // ราบชนะทางจู่โจม
+  A.R('N04').units = { ranged: 300 };
+  assert.strictEqual(A.aiPickUnit('elf', A.R('E_SUB')), 'raider');   // จู่โจมชนะทางพลยิง
+});
+test('AI ใช้ระบบใหม่จริงในเกม: เลือกสาย · ยึดค่าย · เกณฑ์ยูนิตประจำสาย', () => {
+  let doctrine = 0, camps = 0, special = 0;
+  for (let g = 0; g < 4; g++) {
+    const A = fresh('human');
+    A.F('human').isPlayer = false;
+    for (let i = 0; i < 16 && !A.G.over; i++) { A.G.currentEvent = null; A.G.pendingOffers = []; A.aiTakeTurn('human'); A.endSeason(); }
+    A.MAIN_IDS.forEach(id => { if (A.F(id).doctrine) doctrine++; });
+    camps += ['OUT_01', 'OUT_02', 'OUT_03', 'OUT_04', 'LM_01', 'LM_02'].filter(id => A.MAIN_IDS.includes(A.R(id).owner)).length;
+    Object.values(A.G.regions).forEach(r => Object.keys(r.units).forEach(k => { if (A.UNIT[k].doctrine) special++; }));
+  }
+  assert.ok(doctrine >= 12, `doctrine ${doctrine}/20`);
+  assert.ok(camps >= 8, `camps ${camps}/24`);
+  assert.ok(special >= 4, `special unit stacks ${special}`);
 });
 
 console.log('เงื่อนไขชนะ');

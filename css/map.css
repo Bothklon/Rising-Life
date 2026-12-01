@@ -1,0 +1,35 @@
+/* MapRenderer: 2.5D Paper Pop-up · ตัวหมาก Hero · ป้ายค่าย Type B */
+#map { transform-origin: 50% 58%; transition: transform .55s cubic-bezier(.3, .7, .2, 1); }
+#map .popup { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .55s cubic-bezier(.3, .7, .2, 1); }
+#map .pop-shadow { fill: #1B1410; opacity: 0; transition: opacity .55s; pointer-events: none; }
+
+/* กระดานเอียง: perspective 1100px + rotateX(16deg) บน <svg> (element HTML จึงเอียง 3D ได้จริง)
+   ตัวหมากตั้งสวน rotateX(-16deg) translateY(-6px): ใช้เมทริกซ์ 2D ที่เท่ากับภาพฉายของมุมนั้น (scaleY = 1/cos16° ≈ 1.04)
+   เพราะ Chrome คำนวณ transform 3D บน element ย่อยใน SVG จากรากของ SVG ทำให้ตัวหมากหลุดจากตำแหน่งบนกระดาน */
+.map-area.tilt { perspective: 1100px; perspective-origin: 50% 35%; }
+.map-area.tilt #map { transform: rotateX(16deg); }
+.map-area.tilt #map .popup { transform: translateY(-6px) scaleY(1.04); }
+.map-area.tilt #map .pop-shadow { opacity: .26; }
+
+/* ตัวหมาก Hero: เลื่อนตำแหน่งด้วย CSS transform ให้เดินทัพลื่น */
+.hero-token { transition: transform .7s cubic-bezier(.3, .7, .2, 1); cursor: pointer; }
+.hero-token .hero-fig { overflow: visible; }
+.hero-token .hero-fig :is(path, rect, circle, ellipse) { stroke-width: 3.2; }
+.hero-token .ht-disc { filter: drop-shadow(1px 2px 0 rgba(27, 20, 16, .45)); }
+.hero-token:not(.mine) .ht-disc { stroke-dasharray: 4 3; }
+.hero-token:hover .popup, .hero-token:focus-visible .popup { transform: translateY(-4px); }
+.map-area.tilt .hero-token:hover .popup { transform: translateY(-10px) scaleY(1.04); }
+#map.zoom-far .hero-token { opacity: .85; }
+
+/* ค่าย: วงแหวนช่องเขาปิด · ป้ายตั้งค่าย/บุกฟรี */
+#map .c-choke { fill: none; stroke: #9E1F1F; stroke-width: 2.4; stroke-dasharray: 3 5; opacity: .8; pointer-events: none; }
+#map .c-encamp.ready rect { animation: camp-ready 1.6s ease-in-out infinite; }
+#map .c-free-t { font: 700 11px var(--sans, sans-serif); fill: #2E241B; }
+@keyframes camp-ready { 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) {
+  #map, #map .popup, .hero-token { transition: none; }
+  #map .c-encamp.ready rect { animation: none; }
+}
+body.calm #map .c-encamp.ready rect { animation: none; }
+
+.zoom-ctl .z-tilt { font-size: 13px; font-weight: 700; letter-spacing: -.02em; }

@@ -4515,5 +4515,21 @@ const DATA = {
     }
    }
   }
+ },
+ "typeBRules": {
+  "campTypes": [
+   "outpost",
+   "landmark"
+  ],
+  "encampAp": 1,
+  "freeStrikesPerSeason": 1,
+  "chokepointMinTroops": 30,
+  "concealStance": "ambush",
+  "concealTypes": [
+   "outpost"
+  ],
+  "ambushTrapLossMult": 1.2,
+  "encircledAttrition": 0.1,
+  "note": "ตั้งค่าย = เดินทัพเข้าค่าย/แลนด์มาร์ก (1 AP) · ตั้งแต่ฤดูถัดไปบุกจากค่ายฟรีฤดูละ 1 ครั้ง · ค่าย chokepoint ที่มีทัพ ≥ 30 ปิดเส้นทางระหว่างโหนดรอบค่ายสำหรับศัตรู · ค่ายที่ตั้งซุ่มตีสวนดูเป็นค่ายเปล่าจนกว่าจะสอดแนม · ค่ายถูกตัดขาดเสียทหาร 10%/ฤดู"
  }
 };

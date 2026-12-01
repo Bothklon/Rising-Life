@@ -318,14 +318,14 @@ function heroSlay(h, cause, killer = null) {
 }
 // เมืองแตก: Hero ที่ประจำอยู่ถอยไปพักฟื้นที่เมืองหลวง
 // ตายถาวรเมื่อ: กำลังพักฟื้นอยู่แล้ว (เมืองที่พักฟื้นแตก) · ไม่มีโหนดฝ่ายเราติดกันให้ถอย (ไร้ทางหนี)
-function displaceHeroes(rid, oldOwner, killer = null) {
+function displaceHeroes(rid, oldOwner, killer = null, encircled = false) {
   if (isNeutral(oldOwner)) return [];
   const out = [];
   heroList(h => h.location === rid && h.faction === oldOwner && h.status !== 'slain').forEach(h => {
     h.diedAt = rid;
-    const escape = REGION[rid].neighbors.some(n => R(n).owner === oldOwner);
+    const escape = !encircled && REGION[rid].neighbors.some(n => R(n).owner === oldOwner);
     if (h.status === 'injured') { heroSlay(h, 'เมืองที่พักฟื้นแตก', killer); out.push({ hero: h.id, fate: 'slain', cause: 'injured' }); }
-    else if (!escape) { heroSlay(h, 'ถูกปิดล้อมไร้ทางหนี', killer); out.push({ hero: h.id, fate: 'slain', cause: 'noEscape' }); }
+    else if (!escape) { heroSlay(h, encircled ? 'ค่ายถูกวงล้อมจนแตก' : 'ถูกปิดล้อมไร้ทางหนี', killer); out.push({ hero: h.id, fate: 'slain', cause: encircled ? 'encircled' : 'noEscape' }); }
     else {
       const home = heroHome(oldOwner, rid);
       heroInjure(h, HERO_RULES.injuredSeasons, home);
@@ -484,7 +484,12 @@ function getVisibleRegionInfo(viewerId, regionId) {
   if (level === 2) {
     return { ...base, troopsText: String(r.troops), troopsEst: r.troops, troopsMin: r.troops, troopsMax: r.troops, units: { ...r.units },
       heroes: heroesAt(regionId, r.owner).map(h => h.id),
+      encamp: r.encamp ? { since: r.encamp.since, ready: G.turn > r.encamp.since } : null,
       wall: r.wall, effWall: effectiveWall(null, r), defenseStance: effectiveStance(r), unrest: isNeutral(r.owner) ? null : r.unrest };
+  }
+  if (level === 1 && isConcealed(r) && !(!isNeutral(viewerId) && isAllied(viewerId, r.owner))) {
+    return { ...base, troopsText: 'ค่ายเปล่า', troopsEst: 0, troopsMin: 0, troopsMax: 0, units: null, heroes: null, wall: r.wall, effWall: r.wall,
+      defenseStance: null, unrest: null, concealed: true };
   }
   if (level === 1) {
     const band = troopBand(r.troops), i = FOG.troopBands.indexOf(band);
@@ -496,7 +501,7 @@ function getVisibleRegionInfo(viewerId, regionId) {
 }
 
 // ---------------------------------------------------------------- สร้างเกม
-const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, cannotHoldTurns: 0, mercUnits: {}, mercTurns: 0, defBuff: null, atkBuff: null };
+const REGION_TACTIC_DEFAULTS = { defenseStance: 'hold', scorchedTurns: 0, fortBrokenTurns: 0, cannotHoldTurns: 0, mercUnits: {}, mercTurns: 0, defBuff: null, atkBuff: null, encamp: null };
 function tacticStateDefaults() {
   return {
     intel: {},           // intel[ผู้มอง][เมือง] = จำนวนฤดูที่สายลับยังส่องอยู่ (หมอกแยกของใครของมัน)
@@ -710,6 +715,7 @@ function attackTargets(id, fromId) {
     if (seen.has(target)) return;
     const owner = R(target).owner;
     if (owner === id) return;
+    if (!via && chokepointBlock(id, fromId, target)) return;
     seen.add(target);
     out.push({ target, via, sea, betrayal: isAllied(id, owner) });
   };
@@ -729,7 +735,35 @@ function attackTargets(id, fromId) {
 function moveTargets(id, fromId) {
   return REGION[fromId].neighbors.filter(n => R(n).owner === id).map(n => ({ target: n, sea: false }));
 }
-function seaCost() { return 0; } // แผนที่ v2 ไม่มีเส้นทางทะเล (คงฟังก์ชันไว้ให้หน้าจอเดิมเรียกได้)
+function seaCost() { return 0; }
+
+// ---------------------------------------------------------------- ค่ายและแลนด์มาร์ก (Type B: DATA.typeBRules)
+const TB = DATA.typeBRules;
+const isCamp = rid => TB.campTypes.includes(REGION[rid].type);
+// ตั้งค่าย: ทัพของเผ่าหลักเข้าประจำค่าย/แลนด์มาร์ก → บันทึกฤดูที่ตั้ง (บุกฟรีได้ตั้งแต่ฤดูถัดไป)
+function markEncamp(r) {
+  if (!isCamp(r.id) || isNeutral(r.owner) || r.troops < 1) { if (r.troops < 1) r.encamp = null; return; }
+  if (!r.encamp) r.encamp = { since: G.turn, usedTurn: 0 };
+}
+function freeStrikeReady(id, fromId) {
+  const r = R(fromId);
+  return isCamp(fromId) && r.owner === id && !!r.encamp && G.turn > r.encamp.since && r.encamp.usedTurn !== G.turn;
+}
+// Chokepoint: ค่ายที่มีทัพประจำ (≥ chokepointMinTroops) ปิดเส้นทางระหว่างโหนดรอบค่ายสำหรับศัตรู — ต้องตีค่ายให้แตกก่อน
+function chokepointBlock(attacker, fromId, targetId) {
+  if (isCamp(targetId) && REGION[targetId].chokepoint) return null;
+  const owner = R(targetId).owner;
+  if (isNeutral(owner) || owner === attacker) return null;
+  return REGION_IDS.find(c => {
+    const st = REGION[c], r = R(c);
+    return st.chokepoint && c !== fromId && r.owner === owner && r.troops >= TB.chokepointMinTroops
+      && st.neighbors.includes(fromId) && st.neighbors.includes(targetId);
+  }) || null;
+}
+// ซ่อนทัพ: ค่ายที่ตั้งซุ่มตีสวนดูเป็นค่ายเปล่าสำหรับผู้ที่ยังไม่ได้ข่าวชัด
+function isConcealed(r) {
+  return TB.concealTypes.includes(REGION[r.id].type) && !isNeutral(r.owner) && r.troops > 0 && effectiveStance(r) === TB.concealStance;
+} // แผนที่ v2 ไม่มีเส้นทางทะเล (คงฟังก์ชันไว้ให้หน้าจอเดิมเรียกได้)
 
 // ---------------------------------------------------------------- การรบ: 3 แผนบุก × 3 แผนรับ (DATA.combatTactics) × ยูนิต 18 ชนิด (DATA.unitRules)
 const TAC = DATA.combatTactics;
@@ -937,11 +971,12 @@ let lastDisplaced = []; // ชะตา Hero ของฝ่ายที่เ�
 function setOwner(region, newOwner) {
   lastDisplaced = [];
   const old = region.owner;
+  const encircled = isCamp(region.id) && !!region.isolated; // ค่ายที่ถูกตัดขาดจากเมืองฝ่ายเรา
   region.owner = newOwner;
   if (old !== newOwner) {
     resetRegionTactics(region);
     updateSupplyLines();
-    lastDisplaced = displaceHeroes(region.id, old, newOwner);
+    lastDisplaced = displaceHeroes(region.id, old, newOwner, encircled);
   }
   if (region.id === THRONE_ID && old !== newOwner) { G.throneHoldSeasons = 0; G.throneHolder = isNeutral(newOwner) ? null : newOwner; }
   return old;
@@ -952,6 +987,7 @@ function resetRegionTactics(region) {
   region.cannotHoldTurns = 0;
   region.mercUnits = {}; region.mercTurns = 0;
   region.defBuff = null; region.atkBuff = null;
+  region.encamp = null;
 }
 
 function eliminateIfEmpty(id) {
@@ -1001,6 +1037,9 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault', h
   if (repTier(attacker) === 'dread') loss.def *= 1 + REP.dread.enemyCasualtyBonus; // ทรราชข่มขวัญ
   if (repTier(defender) === 'dread') loss.atk *= 1 + REP.dread.enemyCasualtyBonus;
   const defUnitsBefore = { ...to.units };
+  // ติดกับดัก: บุกค่ายซุ่มที่ดูเหมือนค่ายเปล่า (ยังไม่มีข่าวชัด) → เสียทหารเพิ่ม
+  const ambushTrap = isConcealed(to) && getIntelLevel(attacker, targetId) < 2;
+  if (ambushTrap) loss.atk *= TB.ambushTrapLossMult;
   loss.atk *= lossTakenMult(attacker, 'attack', defender, defUnitsBefore);
   loss.def *= lossTakenMult(defender, 'defense', attacker, army);
   if (to.id === THRONE_ID && F(attacker).buffs.secretTunnel > 0) {
@@ -1010,7 +1049,7 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault', h
   const report = {
     attacker, defender, fromId, targetId, sent, army: { ...army }, defTroops: unitSum(to.units), defUnits: defUnitsBefore, betrayal, tactic, stance, tag: m.tag,
     win: false, captured: false, raid: null, atkLoss: 0, defLoss: 0, plunderGold: 0, plunderFood: 0, returned: 0,
-    trapLoss: 0, retreated: 0, retreatTo: null, foodBurned: 0, fortBroken: false, winterLoss: loss.winter,
+    trapLoss: 0, retreated: 0, retreatTo: null, ambushTrap, foodBurned: 0, fortBroken: false, winterLoss: loss.winter,
     atkLossUnits: {}, defLossUnits: {}, raised: 0, counter: 0, pierce: 0, heroes: atkHeroes.map(h => h.id), heroFates: [],
   };
   const tn = AT.name, sn = TAC.defense[stance].name;
@@ -1178,6 +1217,9 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault', h
       addLog(`🩸 ${h.nameTh} บาดเจ็บจากศึกที่ ${REGION[targetId].name} กลับไปพักฟื้นที่ ${REGION[home].name} ${HERO_RULES.injuredSeasons} ฤดู`, attacker === G.player ? 'bad' : '', [attacker]);
     }
   });
+  if (ambushTrap) addLog(`🏕 ทัพ${factionName(attacker)}เดินเข้าค่าย <b>${REGION[targetId].name}</b> ที่ดูว่างเปล่า — ติดกับดักซุ่มของ${factionName(defender)}!`, attacker === G.player ? 'bad' : defender === G.player ? 'good' : '', [attacker, defender]);
+  if (to.owner === attacker) markEncamp(to);
+  if (report.returned) markEncamp(from);
   if (report.captured) {
     if (targetId === THRONE_ID) addChronicle(`${factionName(attacker)} ยึดนครหลวงอัสดง`);
     eliminateIfEmpty(defender);
@@ -1219,6 +1261,7 @@ const Cmd = {
     addUnits(R(toId).units, army);
     const hs = leadersFrom(id, fromId, opts.heroes);
     hs.forEach(h => { h.location = toId; });
+    markEncamp(R(toId));
     if (id === G.player) addLog(`🚶 ย้ายทัพ ${unitSum(army)} นายจาก ${REGION[fromId].name} ไป ${REGION[toId].name}${hs.length ? ` นำโดย${hs.map(h => h.nameTh).join(' และ ')}` : ''}`);
     return { ok: true, army, heroes: hs.map(h => h.id) };
   },
@@ -1236,14 +1279,19 @@ const Cmd = {
     if (from.owner !== id) return 'ไม่ใช่เมืองของคุณ';
     if (from.capturedThisTurn) return 'เพิ่งยึดได้ในฤดูนี้ ยังบุกต่อไม่ได้';
     if (from.troops < 2) return 'ต้องเหลือทหารเฝ้าเมืองอย่างน้อย 1 นาย';
+    const camp = chokepointBlock(id, fromId, targetId);
+    if (camp) return `ถูก${REGION[camp].name}ขวางทาง ต้องตีค่ายให้แตกก่อน`;
     if (!attackTargets(id, fromId).some(a => a.target === targetId)) return 'เป้าหมายไม่ติดกัน';
-    return needAP(id);
+    return freeStrikeReady(id, fromId) ? null : needAP(id);
   },
   // opts.heroes = Hero ที่นำทัพ (0 AP เพิ่ม · เสี่ยงบาดเจ็บ/ตายถาวรถ้าแพ้)
   attack(id, fromId, targetId, n, tactic = 'assault', opts = {}) {
     const err = this.checkAttack(id, fromId, targetId) || checkLeaders(id, fromId, opts.heroes); if (err) return { error: err };
-    spendAP(id);
-    return { ok: true, report: resolveAttack(id, fromId, targetId, n, tactic, opts.heroes || []) };
+    const free = freeStrikeReady(id, fromId);
+    if (free) R(fromId).encamp.usedTurn = G.turn; else spendAP(id);
+    const report = resolveAttack(id, fromId, targetId, n, tactic, opts.heroes || []);
+    report.freeStrike = free;
+    return { ok: true, report };
   },
 
   // ---------- Hero: ย้ายเดี่ยวข้ามโหนดฝ่ายเราที่ติดกัน (1 AP)
@@ -2083,6 +2131,14 @@ function phaseEconomy() {
     const n = Math.min(Math.max(0, r.troops - 1), Math.floor(r.troops * ADV.supplyLines.isolatedWinterAttrition));
     if (n > 0) { removeProportional(r.units, n); addLog(`❄ ${REGION[rid].name}ถูกตัดขาดกลางฤดูหนาว ทหารอดตาย ${n} นาย`, r.owner === G.player ? 'bad' : '', [r.owner]); }
   });
+  // วงล้อม: ค่าย/แลนด์มาร์กที่ถูกตัดขาดจากเมืองฝ่ายเรา เสียกำลังพลทุกฤดู
+  REGION_IDS.forEach(rid => {
+    const r = R(rid);
+    if (!isCamp(rid) || !r.isolated || isNeutral(r.owner) || r.troops < 2) return;
+    const n = Math.min(r.troops - 1, Math.max(1, Math.floor(r.troops * TB.encircledAttrition)));
+    removeProportional(r.units, n);
+    addLog(`⛺ ${REGION[rid].name}ถูกวงล้อม ทัพในค่ายเสียกำลังพล ${n} นาย`, r.owner === G.player ? 'bad' : '', [r.owner]);
+  });
   // ฝ่ายอิสระฟื้นกำลังกลับสู่กองเริ่มต้น (แจกตามชนิดที่ขาด)
   REGION_IDS.forEach(rid => {
     const r = R(rid);
@@ -2213,6 +2269,7 @@ function phaseStartSeason() {
     if (r.wallSabotagedTurns > 0) r.wallSabotagedTurns--;
     ['scorchedTurns', 'fortBrokenTurns', 'cannotHoldTurns'].forEach(k => { if (r[k] > 0) r[k]--; });
     ['defBuff', 'atkBuff'].forEach(k => { if (r[k] && --r[k].turns <= 0) r[k] = null; });
+    if (r.encamp && (r.troops < 1 || isNeutral(r.owner))) r.encamp = null;
     if (r.mercTurns > 0 && --r.mercTurns === 0) {
       // สัญญาหมด: ทหารรับจ้างที่ยังรอดเก็บของออกไป (ไม่เกินที่มีอยู่จริง และเหลือเฝ้าเมืองอย่างน้อย 1)
       const leave = {};

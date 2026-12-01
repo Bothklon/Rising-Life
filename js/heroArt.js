@@ -169,7 +169,7 @@ const HeroArt = (() => {
       + `<g transform="translate(${A.handL.x} ${A.handL.y - 6})">${off}</g>${off && g('offhand') ? '' : hand(A.handL.x, A.handL.y)}`;
     const vars = `--hero-primary:${c.primary};--hero-secondary:${c.secondary};--hero-trim:${c.trim};--hero-skin:${A.skin};--hero-hair:${HAIR[type]}`;
     const cls = `hero-fig${parts.status ? ` is-${parts.status}` : ''}${opts.cls ? ' ' + opts.cls : ''}`;
-    return `<svg class="${cls}" viewBox="${ART.viewBox}" style="${vars}" role="img" aria-label="${opts.label || 'ผู้บัญชาการ'}">
+    return `<svg class="${cls}" viewBox="${ART.viewBox}" ${opts.attrs || ''} style="${vars}" role="img" aria-label="${opts.label || 'ผู้บัญชาการ'}">
       <defs><filter id="${id}-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.6" dy="2.6" stdDeviation="0" flood-color="#1B1410" flood-opacity=".42"/></filter></defs>
       <ellipse cx="100" cy="248" rx="${46 * A.legs.sx}" ry="7" class="ground"/>
       <g class="layer layer-back" ${fx}>${back}</g>
