@@ -1,7 +1,10 @@
 /* หุ่น Hero กระดาษตัด (js/heroArt.js) + หน้าต่างหอบัญชาการ */
 .hero-fig { width: 100%; height: auto; display: block; overflow: visible; }
-.hero-fig :is(path, rect, circle, ellipse) { stroke: #F7F3E8; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; paint-order: stroke; }
+.hero-fig :is(path, rect, circle, ellipse) { stroke: #F6ECD3; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; paint-order: stroke; }
 .hero-fig .ns { stroke: none; }
+/* v2.1 รอยพับกระดาษ: เงาครึ่งซีกขวา + สันพับสว่างกลางชิ้น (ไม่มีขอบตัด) */
+.hero-fig .crease-sh { fill: #000; opacity: .09; stroke: none; }
+.hero-fig .crease-ln { fill: none; stroke: #FFF; stroke-width: 1.4; opacity: .16; stroke-linecap: round; }
 .hero-fig .ground { fill: #1B1410; opacity: .22; stroke: none; }
 /* สีชุด: ผูกกับตัวแปรของ Hero แต่ละตัว */
 .hero-fig .hp { fill: var(--hero-primary); }
@@ -32,14 +35,14 @@
 .hero-fig .slit { stroke: var(--hero-trim); }
 .hero-fig .crack { stroke: #2A211C; stroke-width: 2; }
 .hero-fig .bow { stroke: #7A5332; stroke-width: 5.5; }
-.hero-fig .string { stroke: #F7F3E8; stroke-width: 1.2; }
+.hero-fig .string { stroke: #F6ECD3; stroke-width: 1.2; }
 .hero-fig .spike { stroke: #E6DDC6; stroke-width: 3.5; }
 .hero-fig .smoke { stroke: #CFC6B4; stroke-width: 3; opacity: .8; stroke-dasharray: 4 5; }
 .hero-fig .sigil { stroke: var(--hero-trim); stroke-width: 2.5; opacity: .75; }
 .hero-fig .sigil.thin { stroke-width: 1.2; stroke-dasharray: 3 4; }
 .hero-fig .ribbon-p { stroke: var(--hero-primary); stroke-width: 7; }
 .hero-fig .ribbon-t { stroke: var(--hero-trim); stroke-width: 5; }
-.hero-fig .arm-cut { stroke: #F7F3E8; stroke-width: 15.5; }
+.hero-fig .arm-cut { stroke: #F6ECD3; stroke-width: 16.4; }
 .hero-fig .arm { stroke: var(--hero-secondary); stroke-width: 11; }
 .hero-fig.is-injured { filter: saturate(.45) brightness(.92); }
 .hero-fig.is-slain { filter: grayscale(1) brightness(.75); opacity: .62; }
@@ -68,7 +71,7 @@
 .gear-slot .slot-name { font-size: 12px; opacity: .75; }
 .color-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
 .color-row label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.color-row input[type=color] { width: 40px; height: 32px; padding: 0; border: 2px solid #F7F3E8; border-radius: 6px; background: none; }
+.color-row input[type=color] { width: 40px; height: 32px; padding: 0; border: 2px solid #F6ECD3; border-radius: 6px; background: none; }
 .armory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .armory-item { display: grid; grid-template-columns: 52px 1fr; gap: 6px; align-items: center; padding: 6px; text-align: left; }
 .armory-item small { display: block; font-size: 11px; opacity: .8; }

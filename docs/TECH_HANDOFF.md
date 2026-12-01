@@ -1,6 +1,6 @@
 # Technical Handoff — ศึกชิงบัลลังก์อัสดง (Dusk of Crowns) · ฉบับละเอียด
 
-> **ฐานโค้ด:** branch `ccr-e521a77d-a2x4cb` · เกมเวอร์ชัน **2.0.0** (`saveVersion: 2`) · ปรับปรุงล่าสุด 2026-12-01
+> **ฐานโค้ด:** branch `ccr-e521a77d-a2x4cb` · เกมเวอร์ชัน **2.1.0** (`saveVersion: 2` — v2.1 ไม่เปลี่ยนรูปแบบเซฟ) · ปรับปรุงล่าสุด 2026-12-01
 > **`main`** ยังเป็น v1.16.0 (ยังไม่ merge) · ส่วนที่ 1–7 เป็นคำอธิบายสถาปัตยกรรมและสูตร · ส่วนที่ 8–9 คือคู่มือต่อยอด · **ภาคผนวก ก–ช สร้างอัตโนมัติจาก JSON**
 
 ---
@@ -14,10 +14,11 @@
 | เฟส 2 | Hero ไม่ซ้ำ · นำทัพ/ย้ายเดี่ยว · บาดเจ็บ/ตายถาวร 3 เงื่อนไข · ถ้วยรางวัล · ผู้สืบทอด/Ironman · ชุด 85 ชิ้น · หุ่น SVG 5 เลเยอร์ · หอบัญชาการ | `ced6f70` |
 | เฟส 3 | `MapRenderer` แบบ diff · 2.5D Paper Pop-up/2D · ตัวหมาก Hero · ค่าย Type B (ตั้งค่าย บุกฟรี ปิดช่องเขา ซ่อนทัพ วงล้อม) · AI เลือกสาย/ยูนิตผสม/พิธีกรรม/ค่าย | `76f4260` |
 | เฟส 4 | ปุ่มลัด "ทัพหลัก" บน Bottom Sheet · คัตซีนใช้หุ่น Hero + ฉากสิ้นชีพ · โรงเรียนนายทัพ 5 บท · เสียงใหม่ 4 จุด | `6c31b83` |
+| v2.1 | คัตซีนปะทะ 4 จังหวะ (`BattleReport` จาก engine · ฉากหลัง 4 แบบ · หุ่น Hero/ทหารกระดาษ · ไคลแมกซ์) · รอยพับกระดาษบนหุ่น Hero · เสียงใหม่ 6 เสียง · ดู 4.1 | ล่าสุด |
 | เก็บงาน | ป้ายแผนที่ไม่ซ้อน (`mapNodes[].label`) · `mod()` หลายขั้น · แท็กเผ่า · นิสัย AI/ตารางรายเผ่าย้ายเข้า JSON · AI รุมผู้นำ + แผนยึดเมือง (ระดับโหด) · รายงานสมดุล | `9b42eee` `cf9936e` |
 
 ### 0.2 ตัวชี้วัด ณ ตอนนี้
-- **เทสต์:** กติกา 79 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) — ผ่านทั้งหมด
+- **เทสต์:** กติกา 86 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) · คัตซีนปะทะในเบราว์เซอร์ (`tools/test-clash.js`) — ผ่านทั้งหมด
 - **เซฟ:** ~16 KB ตอนเริ่ม → ~57 KB ที่ฤดู 47 · เซฟ v1 ถูกลบอัตโนมัติพร้อมแจ้งผู้เล่น
 - **สมดุล (200 เกม หลังปรับรอบ pre-merge):** ระดับปกติ: คะแนนเฉลี่ย 746–866 · อันดับ 1 ทุกเผ่าอยู่ช่วง 6–39% (คนแคระ 1% → 13%) · ระดับโหด: ออร์คยังได้อันดับ 1 52% (เดิม 56%) — รายละเอียดส่วนที่ 7
 
@@ -29,6 +30,7 @@
 2. ~~**ข้อความ UI ใน JS**~~ ✅ เปลี่ยน "ตระกูล" → "เผ่า" ทั้งโค้ด CSS README และส่วนที่ยังใช้ของ `RULES.md` แล้ว · คงไว้เฉพาะชื่อไอเทม "ผ้าคลุมตระกูล" บันทึกเวอร์ชันก่อน 2.0 และส่วนกติกา v1 ที่ถูกแทนที่ · `test-rules` มีเทสต์กันคำหลุด
 
 ### 0.4 งานถัดไปที่วางไว้
+- ทดสอบความรู้สึกคัตซีนปะทะกับผู้เล่นจริง (ความถี่โหมด `major` · ความยาว ~3.5s เมื่อมีไคลแมกซ์)
 - ฉากเปิดแผนที่สไตล์ Intro Game of Thrones (ใช้ `MapView` + `.popup` เดิม · ดู 6.5)
 - สายพัฒนาขั้น 2 (โค้ดพร้อมแล้ว เหลือเติมข้อมูล · ดู 8.3)
 - ย้ายภูมิประเทศ/ทะเล/กรอบแผนที่เข้า JSON แล้วตัด `LEGACY_MAP`
@@ -50,13 +52,13 @@
 | `js/mapRenderer.js` | 219 | แผนที่ SVG แบบ diff + 2.5D + ตัวหมาก Hero + ค่าย | UI/SVG |
 | `js/heroArt.js` | 194 | หุ่น Hero แบบ Modular SVG 5 เลเยอร์ | SVG |
 | `js/commandHall.js` | 194 | หอบัญชาการ (Hero / คลังสรรพาวุธ / สายพัฒนา) และหน้าต่างเลือกยูนิต | UI |
-| `js/cutscene.js` | 416 | คัตซีนโรงละครกระดาษ 8 ฉาก | UI/SVG |
+| `js/cutscene.js` | ~690 | คัตซีนโรงละครกระดาษ 9 ฉาก (รวมคัตซีนปะทะ v2.1) · `shouldPlayClash` / `pickSeasonClashes` | UI/SVG |
 | `js/tutorial.js` | 435 | โรงเรียนนายทัพ 5 บท | UI |
 | `js/guide.js` · `chart.js` · `achievements.js` · `updates.js` | ~600 | เป้าหมาย/ป้ายใครเป็นใคร, กราฟคะแนน, ความสำเร็จ, แจ้งอัปเดต | UI |
 | `js/audio.js` | 491 | SFX + BGM สังเคราะห์สดด้วย Web Audio (ไม่มีไฟล์เสียง) | UI |
 | `js/icons.js` | 75 | ไอคอน path 24×24 + `FACTION_ICON` | SVG |
 | `css/style.css` · `theme.css` · `paper.css` · `hero.css` · `map.css` | ~1.4k | โครงหน้าจอ · ธีม/อนิเมชัน · ธีมกระดาษ · หุ่น Hero · 2.5D/ตัวหมาก | UI |
-| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` | ~1.0k | เทสต์กติกา 79 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน | Tool |
+| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` · `test-clash.js` | ~1.3k | เทสต์กติกา 86 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน · คัตซีนปะทะ 4 กรณี/ข้าม/ลดแอนิเมชัน/คิวตา AI | Tool |
 | `tools/build-data.js` · `build-handoff-appendix.js` | ~135 | สร้าง `data.js`/`version.json` + cache-bust · สร้างภาคผนวกของเอกสารนี้จาก JSON | Tool |
 
 **ลำดับโหลดและทิศทางการพึ่งพา**
@@ -205,7 +207,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | อนิเมชัน | CSS (`transition`/`@keyframes`) + `FX` ใส่ชิ้น SVG ชั่วคราวใน `#fx-live` แล้วลบเองเมื่อจบ · เคารพ `prefers-reduced-motion` และโหมด `body.calm` |
 | เสียง | Web Audio (oscillator + noise + filter) ทั้งหมด |
 
-**สไตล์กระดาษตัด (convention):** ขอบตัดสีครีม (`#F6ECD3` แผนที่ / `#F7F3E8` Hero) · เงาเป็น "ชิ้นกระดาษเงา" โปร่งแสงเยื้องขวาล่าง (ไม่ใช้ filter บนแผนที่เพื่อให้ลื่นบนมือถือ) · Hero ใช้ `feDropShadow`
+**สไตล์กระดาษตัด (convention):** ขอบตัดสีครีม `#F6ECD3` (แผนที่ คัตซีน และหุ่น Hero ตั้งแต่ v2.1) · รอยพับ = เงาครึ่งซีกขวา `#000` 9% + สันพับ `#FFF` 16% (เวกเตอร์ล้วน ไม่มี mask) · เงาเป็น "ชิ้นกระดาษเงา" โปร่งแสงเยื้องขวาล่าง (ไม่ใช้ filter บนแผนที่เพื่อให้ลื่นบนมือถือ) · Hero ใช้ `feDropShadow`
 
 **สี/ธีมของเผ่า**
 - `DATA.factions[].palette {primary, secondary, trim}` คือแหล่งเดียว → `THEME.fill[id] = primary`, `THEME.edge[id] = darken(primary, 42%)` (`ui.js`) · ฝ่ายอิสระกำหนดสีตายตัว
@@ -217,6 +219,26 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 - ชิ้นส่วนแต่ละชิ้นวาดในกรอบพิกัดท้องถิ่นของช่องนั้น (ศีรษะ r≈22 · ลำตัวไหล่ y=0 กว้าง ±34 · มือ: ด้ามจับที่ 0,0) แล้ว `transform` ไปวางตาม anchor
 - ภาพ = ฟังก์ชันใน `HELM / ARMOR / WEAPON / OFFHAND / BACK` (รวม 59 แบบ) · ชิ้นชุดใน `DATA.gear` ชี้ไปที่ `art`
 - **เพิ่มชุดใหม่** = เพิ่ม 1 entry ใน JSON (ถ้าใช้ art เดิม) หรือเพิ่ม 1 ฟังก์ชัน art · **เพิ่มโครงร่างใหม่** = เพิ่ม `bodyAnchors` + ใบหน้าใน `bodyLayer()`
+
+### 4.1 คัตซีนปะทะ (v2.1)
+**สัญญาข้อมูล (engine ไม่แตะ DOM):** `resolveAttack()` แนบ `report.clash` = **BattleReport** และ `Cmd.attack()` คืน `{ ok, report, clash }`
+- ฟิลด์: `regionId, regionName, nodeType, isThrone, isCapital, wallBefore, wallBroken, ambushTriggered, winner, captured, highlightTag, highlightLabel` + `attacker/defender { factionId, tactic|stance, tacticLabel|stanceLabel, dominantTag, troopsBefore, losses, raisedDead, heroIds, heroOutcomes[] }`
+- `heroOutcomes[] = { heroId, nameTh, status: survived|injured|slain, trophyGearId, trophyGearName }` · ถ้วยรางวัลอ่านจาก `battleTrophies` (ตัวแปรระดับโมดูล ไม่อยู่ใน `G`)
+- `highlightTag` เลือกอย่างเดียวตามลำดับ: `ambush` → `wall_pierce` (กำแพง > 0 และค่าเจาะ > 0 · ป้ายดินปืน/อาคมตามแท็กเด่น) → `tactic_win` (ผู้ชนะได้เปรียบแผน: `atkMod ≥ 0.15` หรือรับชนะทาง) → `counter_win` (`|counter| ≥ 0.10`) → `null`
+- `dominantTag` = แท็กที่มีทหารลงรบมากที่สุด เสมอกันใช้ `gunpowder > magic > ranged > raider > heavy > infantry` (`dominantTagOf()`)
+- `ambushTriggered` = ติดกับดักค่ายซ่อนทัพ หรือแผนรับซุ่มตีสวนชนะทาง · `wallBroken` = ระดับกำแพงลดลงหรือป้อมพังในศึกนี้
+
+**คิวตา AI ไม่ลงเซฟ:** `endSeason()` ตั้ง `G.inEndSeason` และ `G._turnClashes` เป็น property แบบ non-enumerable · `Cmd.attack` ของ AI ที่ตีผู้เล่นเข้าคิว · UI อ่านด้วย `takeTurnClashes()` (อ่านแล้วล้าง) · `saveGame()` กรองคีย์ `_turnClashes / inEndSeason / clash` ซ้ำอีกชั้น
+
+**การเล่น (`js/cutscene.js` + `css/paper.css`):**
+- `Cutscene.shouldPlayClash(report, playerId)`: ปิดถ้าคัตซีนหลักปิด อยู่ในบทเรียน โหมด `off` หรือศึกไม่มีผู้เล่น · `major` = Hero ชน Hero / เมืองหลวง-นครหลวง / ติดกับดัก / Hero ตายถาวร · `heroes` = มี Hero ฝั่งใดฝั่งหนึ่ง
+- `pickSeasonClashes(list, player, 2)`: คัดตาม Hero ตายถาวร > เมืองหลวง/นครหลวง > Hero ชน Hero > กับดัก แล้วเล่นตามลำดับเวลา
+- 4 จังหวะ (`CT` ใน `cutscene.js`): 0–0.45s ประจันหน้า · 0.45–1.05s ป้ายแผน + ตราประทับ · 1.05–1.55s พุ่งชน/สั่น/เอฟเฟกต์ตามแท็ก · 1.55–2.2s ฝั่งแพ้ล้ม + ยอดสูญเสีย · ไคลแมกซ์ +0.8s (ฉีกหุ่น/ชิงชุด · วิญญาณ · ปักธง) · ค้างท้าย 0.45s
+- ฉากหลัง: `throne` / `castle` (สูงตาม `wallBefore`, พับล้มถ้า `wallBroken`) / `outpost` / `field` · นักแสดง: หุ่น `HeroArt` (ฝั่งรับ `scale(-1 1)`) หรือ Garrison Standee 3 ตัวถืออาวุธตาม `dominantTag`
+- ฉีกกระดาษ = หุ่นเดียวกันวาด 2 ครั้งในกรอบ `<svg overflow="hidden">` ครึ่งซ้าย/ขวา แล้วแยกออก (ไม่ใช้ mask/clipPath)
+- เสียงตามจังหวะ (`sc.cues`): `sfxClashWhoosh · sfxClashStamp · sfxImpactMelee/Gunpowder/Magic · sfxPaperTear` · ข้ามฉาก = ล้างตัวจับเวลาเสียงทั้งหมด
+- ข้าม: แตะ/คลิก หรือ Esc/Space/Enter · `body.calm`/`prefers-reduced-motion` = การ์ดเฟรมสุดท้ายนิ่ง 1.2s
+- UI: ผู้เล่นบุก → `playClash` ทันทีหลังวาดแผนที่ (ม่านบังกันกดซ้ำ) แล้วจึงฉากอื่นและรายงานศึก · จบฤดู → `playClashes` ก่อนเปิดเทิร์นใหม่ · ฉาก `heroFall` ของ Hero ที่ฉีกไปแล้วถูกตัด (`UI.withoutClashFalls`)
 
 ---
 
@@ -353,13 +375,14 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | `dusk-of-crowns-save` | เซฟเกม (`JSON.stringify(G)`) ช่องเดียว |
 | `dusk-seen-version` | เวอร์ชันที่ผู้เล่นเห็นหน้าต่าง "มีอะไรใหม่" แล้ว |
 | `dusk-intro-seen` · `dusk-cutscenes` | ดูบทนำแล้ว · เปิด/ปิดคัตซีน |
+| `dusk-clash-mode` | คัตซีนปะทะ `major` (ค่าเริ่มต้น) / `heroes` / `off` |
 | `dusk-lessons-done` | บทเรียนที่ผ่านแล้ว |
 | `dusk-achievements` | ทำเนียบเกียรติยศ |
 | `dusk-map-mode` | `25d` / `flat` |
 | `dusk-sound` · `dusk-bgm` · `dusk-calm` · `dusk-speed` | เสียง · เพลง · ลดการเคลื่อนไหว · ความเร็วตาบอท |
 
 ---
-*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (79 ข้อ) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
+*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (86 ข้อ) · `node tools/test-clash.js [โฟลเดอร์ภาพ]` (คัตซีนปะทะในเบราว์เซอร์) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
 
 ---
 

@@ -1,6 +1,7 @@
 // หุ่น Hero แบบกระดาษตัด: SVG ซ้อน 5 เลเยอร์ back → body → armor → head → hands (viewBox 0 0 200 260)
 // สีทุกชิ้นผูกกับ CSS Variables --hero-primary / --hero-secondary / --hero-trim (+ --hero-skin / --hero-hair ตามโครงร่าง)
-// ขอบกระดาษตัดสีครีมและเงาตกกระทบกำหนดใน css/hero.css · ตำแหน่งชิ้นส่วนอ่านจาก DATA.heroArt.bodyAnchors
+// ขอบกระดาษตัดสีครีม #F6ECD3 (สีเดียวกับขอบปราสาท/ภูเขาบนแผนที่) และเงาตกกระทบกำหนดใน css/hero.css
+// v2.1: รอยพับกระดาษเวกเตอร์บนโล่ ผ้าคลุม/ธงหลัง และเกราะ (ดู CREASE) · ตำแหน่งชิ้นส่วนอ่านจาก DATA.heroArt.bodyAnchors
 'use strict';
 
 /* global DATA, GEAR, FACTION */
@@ -117,6 +118,56 @@ const HeroArt = (() => {
     buckler: () => C(0, 0, 16, 'hs') + C(0, 0, 16, 'rim') + `<g>${P('M0 -10 Q7 0 0 10 Q-7 0 0 -10 Z', 'ht')}</g>`,
   };
 
+  // ---------------------------------------------------------------- รอยพับกระดาษ (v2.1): เงาครึ่งซีกขวา + เส้นสันพับกลาง
+  // เวกเตอร์ล้วน (ไม่มี mask/clipPath/bitmap) จึงไม่มี id ชนกันเมื่อวางหุ่นหลายตัวในฉากเดียว
+  // ค่า = [ครึ่งขวาของชิ้นใหญ่, x ของสันพับ, y บน, y ล่าง] ในกรอบเดียวกับชิ้นนั้น
+  const CREASE = {
+    offhand: {
+      heater: ['M0 -30 L22 -30 L22 0 Q22 22 0 34 Z', 0, -30, 34],
+      kite: ['M0 -40 Q10 -40 20 -36 L18 6 L0 48 Z', 0, -40, 48],
+      kite_broken: ['M0 -40 Q10 -40 20 -36 L18 -2 L8 6 L12 18 L0 36 Z', 0, -40, 36],
+      round: ['M0 -21 A21 21 0 0 1 0 21 Z', 0, -21, 21],
+      spike_round: ['M0 -26 A26 26 0 0 1 0 26 Z', 0, -26, 26],
+      tower: ['M0 -46 H18 Q24 -46 24 -40 V34 Q24 40 18 40 H0 Z', 0, -46, 40],
+      buckler: ['M0 -16 A16 16 0 0 1 0 16 Z', 0, -16, 16],
+    },
+    back: {
+      cape: ['M0 0 L30 0 Q46 70 40 142 L0 142 Z', 0, 0, 142],
+      cape_torn: ['M0 0 L30 0 Q46 70 40 136 L28 122 L16 140 L4 124 L0 130 Z', 0, 0, 130],
+      bonecape: ['M0 0 L32 0 Q48 60 42 128 L0 128 Z', 0, 0, 128],
+      banner: ['M-2 -106 L28 -106 L20 -82 L28 -58 L-2 -58 Z', -2, -106, -58],
+      cog: ['M-2 -106 L28 -106 L20 -82 L28 -58 L-2 -58 Z', -2, -106, -58],
+    },
+    armor: {
+      tunic: ['M0 2 L36 2 L31 84 L0 84 Z', 0, 2, 84],
+      plate: ['M0 -2 Q18 -2 35 2 L29 72 Q15 77 0 77 Z', 0, -2, 77],
+      plate_torn: ['M0 -2 Q18 -2 35 2 L29 66 L22 76 L14 68 L4 80 L0 75 Z', 0, -2, 75],
+      cuirass: ['M0 2 L36 2 L32 86 L0 86 Z', 0, 2, 86],
+      robe: ['M0 2 L36 2 Q44 70 46 128 L0 128 Z', 0, 2, 128],
+      hide: ['M0 2 L36 2 L32 66 L26 76 L18 68 L10 80 L0 70 Z', 0, 2, 70],
+      pauldron: ['M0 2 L36 2 L32 66 L26 76 L18 68 L10 80 L0 70 Z', 0, 2, 70],
+      mantle: ['M0 2 L36 2 L32 84 L0 84 Z', 0, 2, 84],
+      ribcage: ['M0 2 L32 2 L28 78 L0 78 Z', 0, 2, 78],
+      chain: ['M0 2 L36 2 L33 88 L0 88 Z', 0, 2, 88],
+      harness: ['M0 2 L32 2 L28 74 L0 74 Z', 0, 2, 74],
+      leaf: ['M0 2 L36 2 L32 86 L0 86 Z', 0, 2, 86],
+    },
+  };
+  const crease = c => `<path d="${c[0]}" class="crease-sh" fill="#000" opacity="0.09"/><path d="M${c[1]} ${c[2]} L${c[1]} ${c[3]}" class="crease-ln" stroke="#FFF" opacity="0.16"/>`;
+  // ชิ้นที่เรียกชิ้นอื่นภายใน (cog → banner · pauldron → hide) ได้รอยพับครั้งเดียวที่ชั้นนอกสุด
+  let creaseDepth = 0;
+  const withCrease = (table, kind) => Object.keys(table).forEach(k => {
+    const draw = table[k], c = CREASE[kind][k];
+    if (!c) return;
+    table[k] = (...a) => {
+      creaseDepth++;
+      try { const out = draw(...a); return creaseDepth === 1 ? out + crease(c) : out; } finally { creaseDepth--; }
+    };
+  });
+  withCrease(OFFHAND, 'offhand');
+  withCrease(ARMOR, 'armor');
+  withCrease(BACK, 'back');
+
   // ---------------------------------------------------------------- เลเยอร์ body: ขา แขน ลำตัวพื้น คอ ศีรษะ (ใบหน้าตามโครงร่าง)
   function bodyLayer(type, A) {
     const L = A.legs, Tt = A.torso, H = A.head;
@@ -189,6 +240,7 @@ const HeroArt = (() => {
     const slot = GEAR[gid].slot;
     return renderParts({ bodyType, colors, gear: { [slot]: gid } }, { cls: `gear-icon slot-${slot}`, label: GEAR[gid].nameTh });
   }
+  const CREASE_KEYS = { back: Object.keys(CREASE.back), armor: Object.keys(CREASE.armor), offhand: Object.keys(CREASE.offhand) };
   const ARTS = { back: Object.keys(BACK), armor: Object.keys(ARMOR), helm: Object.keys(HELM), weapon: Object.keys(WEAPON), offhand: Object.keys(OFFHAND) };
-  return { render, renderParts, renderGearIcon, ARTS };
+  return { render, renderParts, renderGearIcon, ARTS, CREASE_KEYS };
 })();

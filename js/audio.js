@@ -3,6 +3,7 @@
 // เสียงเอฟเฟกต์ (SFX)
 //   Sfx.play('click' | 'coin' | 'war' | 'capture' | 'covert' | 'season' | 'winter' | 'victory' | 'defeat')
 //   v2: Sfx.sfxDoctrine() · Sfx.sfxEncamp() · Sfx.sfxRitual() · Sfx.sfxPermadeath()  (= play('doctrine' | 'encamp' | 'ritual' | 'permadeath'))
+//   v2.1 คัตซีนปะทะ: Sfx.sfxClashWhoosh() · sfxClashStamp() · sfxImpactMelee() · sfxImpactGunpowder() · sfxImpactMagic() · sfxPaperTear()
 // เพลงพื้นหลัง (BGM) แบบสุ่มสร้างสด ไม่วนลูป
 //   ชั้นบรรยากาศ: ลม + เตาผิงแผ่ว ๆ (เหมันต์ = ลมหนาวหวีดเบา ๆ)
 //   ชั้นทำนอง: พิณ/ฮาร์ปโทนอุ่นในสเกล D Dorian เดินโน้ตแบบสุ่ม เว้นวลีละ 4–8 วินาที
@@ -19,7 +20,7 @@ const Sfx = (() => {
   const SFX_LEVEL = 0.55, BGM_LEVEL = 0.5;
   const COOLDOWN = 50;
   // เสียงยาวเว้นนานกว่า กันแตรซ้อนเมื่อหลายจุดสั่งพร้อมกัน (เช่น ยึดเมือง + ฉากยึดบัลลังก์)
-  const LONG_COOLDOWN = { war: 400, capture: 1200, victory: 2500, defeat: 2500, winter: 2500, doctrine: 1500, ritual: 900, permadeath: 2500, encamp: 600 };
+  const LONG_COOLDOWN = { war: 400, capture: 1200, victory: 2500, defeat: 2500, winter: 2500, doctrine: 1500, ritual: 900, permadeath: 2500, encamp: 600, clashWhoosh: 300, clashStamp: 300, impactMelee: 250, impactGunpowder: 400, impactMagic: 400, paperTear: 600 };
   let ctx = null, out = null, noiseBuf = null;
   const last = {};
   const store = {
@@ -200,6 +201,52 @@ const Sfx = (() => {
       noise(t + 0.45, { type: 'bandpass', freq: 3200, q: 3, peak: 0.2, dec: 0.12 });
       noise(t + 0.62, { type: 'bandpass', freq: 2600, q: 3, peak: 0.12, dec: 0.1 });
       horn(t + 0.8, 146.8, 1.1, 0.08, 600);
+    },
+    // v2.1 · คัตซีนปะทะ จังหวะ 1: กระดาษสไลด์เข้าฉาก — white noise ผ่าน bandpass กวาดขึ้นแล้วลง (ฟึ่บ)
+    clashWhoosh(t) {
+      noise(t, { type: 'bandpass', freq: 500, sweepTo: 3800, q: 0.8, peak: 0.42, a: 0.09, dec: 0.16 });
+      noise(t + 0.14, { type: 'bandpass', freq: 3200, sweepTo: 700, q: 0.9, peak: 0.22, a: 0.02, dec: 0.18 });
+    },
+    // จังหวะ 2: ตอกตราประทับ — ทุ้มหนัก (sine ตกระดับ) + คลิกไม้แห้ง
+    clashStamp(t) {
+      tone(t, { freq: 140, to: 52, peak: 0.55, a: 0.003, dec: 0.22 });
+      noise(t, { type: 'lowpass', freq: 420, q: 0.7, peak: 0.3, dec: 0.08 });
+      tone(t + 0.004, { freq: 1180, type: 'triangle', to: 820, peak: 0.16, a: 0.001, dec: 0.04 });
+      noise(t + 0.004, { type: 'bandpass', freq: 2400, q: 3, peak: 0.28, dec: 0.025 });
+    },
+    // จังหวะ 3 (ประชิด): เหล็กกระทบกัน — FM ไม่ลงฮาร์มอนิก + ประกาย noise สูง
+    impactMelee(t) {
+      [[1, 0], [0.97, 0.05]].forEach(([k, d]) => {
+        const car = ctx.createOscillator(), md = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+        car.type = 'sine'; car.frequency.value = 1580 * k;
+        md.type = 'sine'; md.frequency.value = 1580 * k * 1.41; mg.gain.value = 900;
+        md.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(out);
+        env(g, t + d, 0.14, 0.002, 0.42);
+        car.start(t + d); md.start(t + d); car.stop(t + d + 0.5); md.stop(t + d + 0.5);
+      });
+      tone(t, { freq: 2637 * 1.13, peak: 0.06, a: 0.001, dec: 0.3 });
+      noise(t, { type: 'highpass', freq: 4200, peak: 0.25, dec: 0.06 });
+      noise(t, { type: 'lowpass', freq: 300, peak: 0.2, dec: 0.08 });
+    },
+    // จังหวะ 3 (ดินปืน): ปืนใหญ่ — บูมต่ำ + เสียงแตกกรอบแกรบตามหลัง
+    impactGunpowder(t) {
+      tone(t, { freq: 90, to: 32, peak: 0.6, a: 0.003, dec: 0.55 });
+      noise(t, { type: 'lowpass', freq: 900, sweepTo: 160, q: 0.5, peak: 0.5, a: 0.002, dec: 0.45 });
+      for (let i = 0; i < 7; i++) noise(t + 0.08 + i * 0.045 + Math.random() * 0.02, { type: 'bandpass', freq: 1800 + Math.random() * 2600, q: 4, peak: 0.12 * (1 - i / 9), dec: 0.02 });
+    },
+    // จังหวะ 3 (เวท): คอร์ดระยิบกวาดขึ้น + คลื่นทุ้มสั่น
+    impactMagic(t) {
+      [440, 554.4, 659.3, 880].forEach((f, i) => tone(t + i * 0.03, { freq: f, type: 'triangle', to: f * 1.5, peak: 0.08, a: 0.04, dec: 0.5 }));
+      tone(t, { freq: 110, type: 'sawtooth', to: 220, peak: 0.12, a: 0.05, dec: 0.45, lp: 500 });
+      noise(t + 0.05, { type: 'highpass', freq: 5000, sweepTo: 10000, peak: 0.07, a: 0.12, dec: 0.35 });
+    },
+    // ไคลแมกซ์: ฉีกกระดาษ — bandpass noise ขาดเป็นช่วง ๆ กวาดสูงขึ้น
+    paperTear(t) {
+      for (let i = 0; i < 9; i++) {
+        const d = i * 0.035 + Math.random() * 0.012;
+        noise(t + d, { type: 'bandpass', freq: 1400 + i * 260, q: 2.2, peak: 0.3 + (i % 3) * 0.06, a: 0.002, dec: 0.03 });
+      }
+      noise(t + 0.3, { type: 'bandpass', freq: 3600, sweepTo: 5200, q: 1.5, peak: 0.18, a: 0.01, dec: 0.12 });
     },
     // พ่ายแพ้: โน้ตต่ำไล่ลง + กลองหม่น
     defeat(t) {
@@ -476,6 +523,8 @@ const Sfx = (() => {
   return {
     play, unlock, setEnabled,
     sfxDoctrine: () => play('doctrine'), sfxEncamp: () => play('encamp'), sfxRitual: () => play('ritual'), sfxPermadeath: () => play('permadeath'),
+    sfxClashWhoosh: () => play('clashWhoosh'), sfxClashStamp: () => play('clashStamp'), sfxImpactMelee: () => play('impactMelee'),
+    sfxImpactGunpowder: () => play('impactGunpowder'), sfxImpactMagic: () => play('impactMagic'), sfxPaperTear: () => play('paperTear'),
     enabled: () => on,
     bgmEnabled: () => bgmOn, setBgmEnabled, bgmStart, mood, duck,
     // ปุ่มลำโพงบนแถบบน: เงียบทั้งหมด / เปิดทั้งหมด

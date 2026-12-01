@@ -8,6 +8,7 @@ const assert = require('assert');
 const same = (a, b, msg) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), msg);
 const root = path.join(__dirname, '..');
 const src = ['js/data.js', 'js/engine.js', 'js/heroArt.js', 'js/ai.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n');
+const cutsceneSrc = fs.readFileSync(path.join(root, 'js/cutscene.js'), 'utf8');
 
 function memStorage(init = {}) {
   const m = { ...init };
@@ -21,9 +22,10 @@ function fresh(player = 'human', difficulty = 'normal', opts = {}, storage = mem
       checkGameOver, score, Rng, DATA, F, R, REGION, rel, isAllied, alliesOf, battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo,
       attackMult, troopsOf, regionsOf, citiesOf, mod, unitAvailable, recruitCost, takeProportional, lossPlan, frontlineWeight, counterModifier,
       wallPierceOf, synergyOf, armyStrength, unitBonus, heroesAt, heroesOf, spawnHero, maxAlliancesOf, saveGame, readSave, loadGame,
-      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, raceHas, migrateSave, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, aiCampaign, aiRunawayLeader, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
+      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, raceHas, migrateSave, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, aiCampaign, aiRunawayLeader, gearCraftCost, takeTurnClashes, dominantTagOf, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
       get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty, opts);
+  ctx.api.ctx = ctx;
   return ctx.api;
 }
 const fixed = (A, v = 0.5) => { A.Rng.random = () => v; };
@@ -810,6 +812,146 @@ test('คำศัพท์ v2: ไม่มี "ตระกูล" ในโ�
     txt.split('\n').forEach((l, i) => { if (l.includes('ตระกูล')) bad.push(`${f}:${i + 1}`); });
   });
   assert.deepStrictEqual(bad.join(' '), '');
+});
+
+console.log('คัตซีนปะทะ (v2.1): BattleReport');
+const CLASH_KEYS = ['regionId', 'regionName', 'nodeType', 'isThrone', 'isCapital', 'wallBefore', 'wallBroken', 'ambushTriggered', 'winner', 'captured', 'highlightTag', 'highlightLabel', 'attacker', 'defender'];
+const SIDE_KEYS = ['factionId', 'troopsBefore', 'losses', 'raisedDead', 'dominantTag', 'heroIds', 'heroOutcomes'];
+test('Cmd.attack คืน BattleReport ครบฟิลด์ (clash) แยกจากรายงานเดิม', () => {
+  const A = fresh('dwarf'); fixed(A);
+  A.R('N02').units = { vanguard: 5 };
+  const res = A.Cmd.attack('dwarf', 'D_CAP', 'N02', 100, 'assault', { heroes: [H] });
+  const c = res.clash;
+  assert.ok(c && res.report.clash === c);
+  CLASH_KEYS.forEach(k => assert.ok(k in c, k));
+  ['attacker', 'defender'].forEach(sd => SIDE_KEYS.forEach(k => assert.ok(k in c[sd], `${sd}.${k}`)));
+  same([c.attacker.tactic, c.attacker.tacticLabel, c.defender.stance, c.defender.stanceLabel], ['assault', 'โหมตีแตกหัก', 'hold', 'ปักหลักหลังกำแพง']);
+  same([c.regionId, c.nodeType, c.isThrone, c.winner, c.captured, c.attacker.troopsBefore, c.defender.troopsBefore], ['N02', 'city', false, 'attacker', true, 100, 5]);
+  same(c.attacker.heroIds, [H]);
+  same(c.attacker.heroOutcomes, [{ heroId: H, nameTh: A.G.heroes[H].nameTh, status: 'survived', trophyGearId: null, trophyGearName: null }]);
+  assert.ok(['gunpowder', 'magic', 'ranged', 'raider', 'heavy', 'infantry'].includes(c.attacker.dominantTag));
+  assert.ok(c.highlightTag === null || typeof c.highlightLabel === 'string');
+});
+test('dominantTag: นับทหารตามแท็ก เสมอกันใช้ gunpowder > magic > ranged > raider > heavy > infantry', () => {
+  const A = fresh();
+  assert.strictEqual(A.dominantTagOf({ vanguard: 50, human_musketeer: 50 }), 'gunpowder');
+  assert.strictEqual(A.dominantTagOf({ ranged: 30, raider: 30 }), 'ranged');
+  assert.strictEqual(A.dominantTagOf({ dwarf_ironbreaker: 40, raider: 10 }), 'heavy'); // heavy = infantry 40 เท่ากัน → heavy ชนะ
+  assert.strictEqual(A.dominantTagOf({ vanguard: 90, elf_arcanist: 10 }), 'infantry');
+  assert.strictEqual(A.dominantTagOf({}), 'infantry');
+});
+test('highlight: ดินปืนทะลุกำแพง · ติดกับดักซุ่ม (ชนะลำดับ) · กำแพงพังเมื่อระดับลด', () => {
+  const A = fresh('human'); fixed(A);
+  A.R('H_CAP').units = { human_musketeer: 300 };
+  A.R('N01').units = { vanguard: 40 }; A.R('N01').wall = 2;
+  const c = A.Cmd.attack('human', 'H_CAP', 'N01', 200, 'assault').clash;
+  same([c.attacker.dominantTag, c.wallBefore, c.highlightTag, c.highlightLabel], ['gunpowder', 2, 'wall_pierce', 'ดินปืนทะลุกำแพง!']);
+  assert.strictEqual(c.wallBroken, A.R('N01').wall < 2);
+  const B = fresh('dwarf'); fixed(B);
+  B.R('OUT_02').owner = 'human'; B.R('OUT_02').units = { vanguard: 200 }; B.R('OUT_02').defenseStance = 'ambush';
+  const t = B.Cmd.attack('dwarf', 'D_SUB', 'OUT_02', 60, 'assault').clash;
+  same([t.nodeType, t.ambushTriggered, t.highlightTag, t.highlightLabel, t.winner], ['outpost', true, 'ambush', 'ติดกับดักซุ่มโจมตี!', 'defender']);
+});
+test('Hero ตายถาวร → heroOutcomes slain + ถ้วยรางวัล · ปลุกศพแยกฝั่ง · ตีเมืองหลวง isCapital', () => {
+  const A = fresh('dwarf'); fixed(A, 0.01);
+  A.R('N02').owner = 'undead'; A.R('N02').units = { vanguard: 900 }; A.R('N02').wall = 3;
+  const c = A.Cmd.attack('dwarf', 'D_CAP', 'N02', 100, 'assault', { heroes: [H] }).clash;
+  const o = c.attacker.heroOutcomes[0];
+  same([o.heroId, o.status], [H, 'slain']);
+  assert.ok(o.trophyGearId && A.GEAR[o.trophyGearId] && o.trophyGearName === A.GEAR[o.trophyGearId].nameTh);
+  assert.ok(A.F('undead').armory.includes(o.trophyGearId) || A.heroesOf('undead').some(h => Object.values(h.gear).includes(o.trophyGearId)));
+  const U = fresh('undead'); fixed(U);
+  U.R('N03').units = { vanguard: 200 };
+  const u = U.Cmd.attack('undead', 'U_CAP', 'N03', 150, 'assault', { heroes: ['undead_starter_fallen_lord'] });
+  assert.ok(u.clash.attacker.raisedDead > 0 && u.clash.attacker.raisedDead === u.report.raised - (u.report.raisedDef || 0));
+  assert.strictEqual(u.clash.defender.raisedDead, 0);
+  const C = fresh('orc'); fixed(C);
+  C.R('N01').owner = 'orc'; C.R('N01').units = { vanguard: 900 };
+  const k = C.Cmd.attack('orc', 'N01', 'H_CAP', 590, 'assault').clash;
+  same([k.isCapital, k.isThrone, k.defender.factionId], [true, false, 'human']);
+});
+test('คิวศึกตา AI ไม่หลุดเข้าเซฟ: _turnClashes ซ่อน + saveGame กรองทิ้ง · takeTurnClashes อ่านครั้งเดียว', () => {
+  const store = memStorage();
+  const A = fresh('human', 'hard', {}, store); fixed(A);
+  Object.defineProperty(A.G, 'inEndSeason', { value: true, writable: true, configurable: true, enumerable: false });
+  A.R('N01').owner = 'orc'; A.R('N01').units = { vanguard: 900 };
+  A.Cmd.attack('orc', 'N01', 'H_CAP', 590, 'assault');
+  assert.strictEqual(A.G._turnClashes.length, 1);
+  delete A.G.inEndSeason;
+  assert.ok(A.saveGame());
+  const json = store.dump[A.SAVE_KEY];
+  assert.ok(!/_turnClashes|inEndSeason|highlightTag|"clash"/.test(json));
+  same(Object.keys(JSON.parse(json)).filter(k => /clash/i.test(k)), []);
+  assert.strictEqual(A.takeTurnClashes().length, 1);
+  same(A.takeTurnClashes(), []);
+  // เล่นจริงหลายฤดู: คิวมีเฉพาะศึกที่ AI ตีผู้เล่น และเซฟไม่บวมด้วยข้อมูลคัตซีน
+  const B = fresh('human', 'hard', {}, store);
+  B.regionsOf('human').forEach(r => { r.units = { vanguard: 4 }; }); // ผู้เล่นอ่อนแอ → AI บุกแน่
+  const attack = B.Cmd.attack;
+  let vsPlayer = 0, n = 0;
+  B.Cmd.attack = function (...a) { const r = attack.apply(this, a); if (r.ok && r.report.defender === 'human') vsPlayer++; return r; };
+  for (let i = 0; i < 6 && !B.G.over; i++) {
+    B.endSeason();
+    B.takeTurnClashes().forEach(c => { n++; assert.ok(c.defender.factionId === 'human' && c.attacker.factionId !== 'human'); });
+    const j = store.dump[B.SAVE_KEY];
+    if (j) assert.ok(!/highlightTag|_turnClashes/.test(j));
+  }
+  assert.ok(vsPlayer > 0, 'AI ควรบุกผู้เล่นที่อ่อนแอ');
+  assert.strictEqual(n, vsPlayer); // ทุกศึกที่ AI ตีผู้เล่นเข้าคิวครบ ไม่มีศึก AI กันเอง
+});
+test('shouldPlayClash / pickSeasonClashes: โหมด major · heroes · off · ไม่เล่นศึก AI กันเอง · บทเรียนปิด · คัดสูงสุด 2', () => {
+  const store = memStorage();
+  const A = fresh('human', 'normal', {}, store);
+  vm.runInContext(cutsceneSrc + ';this.Cut = Cutscene;', A.ctx);
+  const Cut = A.ctx.Cut;
+  const side = (f, heroes = [], slain = false) => ({ factionId: f, heroIds: heroes, heroOutcomes: heroes.map((h, i) => ({ heroId: h, status: slain && i === 0 ? 'slain' : 'survived' })) });
+  const rep = (o = {}) => ({ isThrone: false, isCapital: false, ambushTriggered: false, attacker: side('human'), defender: side('orc'), ...o });
+  assert.strictEqual(Cut.clashMode(), 'major');
+  assert.ok(!Cut.shouldPlayClash(rep(), 'human'));                                                   // ศึกเล็ก
+  assert.ok(Cut.shouldPlayClash(rep({ attacker: side('human', ['a']), defender: side('orc', ['b']) }), 'human')); // Hero ชน Hero
+  assert.ok(Cut.shouldPlayClash(rep({ isCapital: true }), 'human'));
+  assert.ok(Cut.shouldPlayClash(rep({ isThrone: true }), 'human'));
+  assert.ok(Cut.shouldPlayClash(rep({ ambushTriggered: true }), 'human'));
+  assert.ok(Cut.shouldPlayClash(rep({ defender: side('orc', ['b'], true) }), 'human'));                // Hero ตายถาวร
+  assert.ok(!Cut.shouldPlayClash(rep({ isThrone: true, attacker: side('elf'), defender: side('orc') }), 'human')); // AI รบกันเอง
+  Cut.setClashMode('heroes');
+  assert.ok(Cut.shouldPlayClash(rep({ attacker: side('human', ['a']) }), 'human'));
+  assert.ok(!Cut.shouldPlayClash(rep({ isThrone: true }), 'human'));
+  Cut.setClashMode('off');
+  assert.ok(!Cut.shouldPlayClash(rep({ isThrone: true, defender: side('orc', ['b'], true) }), 'human'));
+  Cut.setClashMode('bogus'); // ค่าแปลกถูกปฏิเสธ คงค่าเดิม
+  assert.strictEqual(store.dump['dusk-clash-mode'], 'off');
+  Cut.setClashMode('major');
+  store.setItem('dusk-cutscenes', '0');
+  assert.ok(!Cut.shouldPlayClash(rep({ isThrone: true }), 'human'));
+  store.setItem('dusk-cutscenes', '1');
+  A.G.tutorial = true;
+  assert.ok(!Cut.shouldPlayClash(rep({ isThrone: true }), 'human'));
+  delete A.G.tutorial;
+  // คัด 2 ศึก: ตายถาวร > เมืองหลวง > Hero ชน Hero > กับดัก · เล่นตามลำดับเวลา
+  const amb = rep({ ambushTriggered: true, id: 'amb' }), duel = rep({ attacker: side('orc', ['a']), defender: side('human', ['b']), id: 'duel' });
+  const cap = rep({ isCapital: true, id: 'cap' }), dead = rep({ defender: side('human', ['b'], true), attacker: side('orc'), id: 'dead' });
+  same(Cut.pickSeasonClashes([amb, duel, cap, rep({ id: 'small' }), dead], 'human').map(r => r.id), ['cap', 'dead']);
+  same(Cut.pickSeasonClashes([amb, duel], 'human').map(r => r.id), ['amb', 'duel']);
+});
+test('งานภาพ: ชุดทุกชิ้นวาด SVG ได้ · รอยพับเวกเตอร์บนโล่/ผ้าคลุม/เกราะ · ไม่มี mask · id ไม่ชนเมื่อวางหลายตัว', () => {
+  const A = fresh();
+  const ids = Object.keys(A.GEAR);
+  assert.strictEqual(ids.length, 85);
+  const all = ids.map(gid => {
+    const g = A.GEAR[gid];
+    const svg = A.HeroArt.renderGearIcon(gid, { primary: '#123456', secondary: '#654321', trim: '#ABCDEF' }, 'standard');
+    assert.ok(/^<svg[\s\S]*<\/svg>$/.test(svg.trim()) && !/undefined|NaN/.test(svg), gid);
+    const creased = (A.HeroArt.CREASE_KEYS[g.slot] || []).includes(g.art);
+    assert.strictEqual(/class="crease-sh"/.test(svg), creased, `${gid} (${g.slot}/${g.art})`);
+    if (creased) assert.strictEqual((svg.match(/class="crease-sh"/g) || []).length, 1, gid);
+    return svg;
+  }).join('');
+  assert.ok(!/<mask|<image|<clipPath/.test(all));
+  const two = A.HeroArt.render(A.G.heroes.human_starter_heir) + A.HeroArt.render(A.G.heroes.human_starter_heir);
+  const defs = two.match(/id="([^"]+)"/g);
+  assert.strictEqual(new Set(defs).size, defs.length);
+  ['offhand', 'back', 'armor'].forEach(slot => assert.ok(A.HeroArt.CREASE_KEYS[slot].length > 0));
 });
 
 console.log(`\nผ่าน ${passed} ข้อ`);

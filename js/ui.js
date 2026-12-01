@@ -1177,8 +1177,16 @@ const UI = {
     const snap = Cutscene.snap();
     const res = Cmd.attack(p, f.from, f.to, f.n, f.tactic, { heroes: f.heroes });
     if (res.error) { UI.toast(res.error); return; }
-    const scenes = Cutscene.diff(snap);
     const rep = res.report;
+    // คัตซีนปะทะ (v2.1): เล่นทันทีหลังวาดแผนที่ใหม่ ม่านคัตซีนบังจอจึงกดซ้ำไม่ได้ · ฉากผู้บัญชาการสิ้นชีพที่ปะทะเล่นไปแล้วไม่ต้องซ้ำ
+    const clash = res.clash && Cutscene.shouldPlayClash(res.clash, p) ? res.clash : null;
+    const scenes = UI.withoutClashFalls(Cutscene.diff(snap), clash ? [clash] : []);
+    if (clash) {
+      UI.form = null; UI.sel = rep.captured ? f.to : f.from;
+      UI.render();
+      Cutscene.playClash(clash).then(() => Cutscene.run(scenes)).then(() => UI.battleReport(rep));
+      return;
+    }
     Sfx.play('war');
     if (rep.betrayal) setTimeout(() => Sfx.play('covert'), 450);
     if (rep.captured) setTimeout(() => Sfx.play(isCamp(f.to) ? 'encamp' : 'capture'), FX.reduced() ? 300 : 1100);
@@ -1192,6 +1200,12 @@ const UI = {
     FX.float(f.to, rep.captured ? 'ยึดได้!' : rep.raid ? `เผาเสบียง −${rep.foodBurned}` : `−${rep.atkLoss}`, rep.captured || rep.raid ? 'gold' : 'loss', 1100);
     if (rep.captured && rep.plunderGold) FX.float(f.to, `+${rep.plunderGold} ทอง`, 'gold', 1500);
     setTimeout(() => Cutscene.run(scenes).then(() => UI.battleReport(rep)), FX.reduced() ? 0 : 1500);
+  },
+  // ตัดฉาก heroFall ของผู้บัญชาการที่สิ้นชีพในคัตซีนปะทะที่เล่นแล้ว (ฉากฉีกกระดาษแทน)
+  withoutClashFalls(scenes, clashes) {
+    const torn = new Set();
+    (clashes || []).forEach(c => [c.attacker, c.defender].forEach(sd => (sd.heroOutcomes || []).forEach(o => { if (o.status === 'slain') torn.add(o.heroId); })));
+    return torn.size ? scenes.filter(sc => !(sc.id === 'heroFall' && torn.has(sc.data.hero))) : scenes;
   },
   askMove(from, to) { UI.openForm('move', from, to); },
   askAttack(from, to) { UI.openForm('attack', from, to); },
@@ -1210,6 +1224,10 @@ const UI = {
         <button class="btn" type="button" id="m-speed" aria-pressed="${UI.speed() === 2}">${icon('hourglass')} ความเร็วตาบอท<small>${UI.speed()}x · แตะเพื่อเปลี่ยนเป็น ${UI.speed() === 2 ? 1 : 2}x</small></button>
         <button class="btn" type="button" id="m-hall">${icon('laurel')} ทำเนียบเกียรติยศ<small>${Object.keys(Achievements.load().unlocked).length}/${Achievements.LIST.length} ความสำเร็จ</small></button>
         <button class="btn" type="button" id="m-cut" aria-pressed="${Cutscene.enabled()}">${icon('scroll')} ${Cutscene.enabled() ? 'ปิดคัตซีน' : 'เปิดคัตซีน'}</button>
+        <div class="clash-mode" role="radiogroup" aria-label="โหมดคัตซีนปะทะ">
+          <span class="clash-mode-t">${icon('sword')} คัตซีนปะทะ${Cutscene.enabled() ? '' : ' <small>(คัตซีนปิดอยู่)</small>'}</span>
+          ${[['major', 'เฉพาะศึกใหญ่'], ['heroes', 'ทุกศึกที่มี Hero'], ['off', 'ปิด']].map(([m, l]) => `<button class="btn${Cutscene.clashMode() === m ? ' on' : ''}" type="button" role="radio" aria-checked="${Cutscene.clashMode() === m}" data-clash="${m}">${l}</button>`).join('')}
+        </div>
         <button class="btn btn-danger" type="button" id="m-new">${icon('skull')} เริ่มเกมใหม่</button>
       </div><div class="reason" id="m-msg"></div>`,
       buttons: [{ label: 'ปิด' }],
@@ -1226,6 +1244,7 @@ const UI = {
         box.querySelector('#m-speed').onclick = () => { UI.setSpeed(UI.speed() === 2 ? 1 : 2); UI.closeModal(); UI.openMenu(); };
         box.querySelector('#m-hall').onclick = () => { UI.closeModal(); UI.openHall(); };
         box.querySelector('#m-cut').onclick = () => { Cutscene.setEnabled(!Cutscene.enabled()); UI.closeModal(); UI.openMenu(); };
+        box.querySelectorAll('[data-clash]').forEach(b => b.onclick = () => { Cutscene.setClashMode(b.dataset.clash); Sfx.play('click'); UI.closeModal(); UI.openMenu(); });
         const nb = box.querySelector('#m-new');
         nb.onclick = () => {
           if (nb.dataset.armed) { location.reload(); return; }
@@ -2002,7 +2021,9 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       Sfx.play('season');
       endSeason();
       if (season().id === 'winter') setTimeout(() => Sfx.play('winter'), 350);
-      const scenes = Cutscene.diff(snap);
+      // ศึกที่ AI ตีผู้เล่นในฤดูนี้: คัดไม่เกิน 2 ศึก เล่นก่อนฉากอื่นและก่อนเปิดเทิร์นใหม่
+      const clashes = Cutscene.pickSeasonClashes(takeTurnClashes(), G.player, 2);
+      const scenes = UI.withoutClashFalls(Cutscene.diff(snap), clashes);
       UI.botPhase(true);
       UI.phase = 3;
       UI.render();
@@ -2010,7 +2031,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       const wait = (played && !FX.reduced() ? 1600 : FX.reduced() ? 0 : 700) * FX.pace();
       // ไล่จุดเฟส 3 → 6 ระหว่างเอฟเฟกต์ แล้วกลับมาเฟส 1–2 ของฤดูใหม่
       [4, 5, 6].forEach((ph, i) => setTimeout(() => { UI.phase = ph; UI.renderHUD(); }, (wait / 4) * (i + 1)));
-      setTimeout(() => Cutscene.run(scenes).then(() => {
+      setTimeout(() => Cutscene.playClashes(clashes).then(() => Cutscene.run(scenes)).then(() => {
         UI.botPhase(false);
         UI.phase = 1; UI.renderHUD();
         if (G.over) { UI.gameOver(); return; }

@@ -391,3 +391,92 @@ body.calm .city.cue .c-crest path { animation: none; stroke: #E5B84B; stroke-wid
   .stance-row .stance { flex-direction: row; min-height: 44px; gap: 5px; padding: 4px; }
   .stance-row .stance .ic { width: 16px; height: 16px; }
 }
+
+/* =====================================================================
+   คัตซีนปะทะ (v2.1 · js/cutscene.js SCENES.clash) — กระดาษตัดล้วน ไม่มี mask/bitmap
+   จังหวะ: 1 ประจันหน้า 0–.45s · 2 เผยแผน/ตอกตรา .45–1.05s · 3 ปะทะ 1.05–1.55s · 4 ผลลัพธ์ 1.55–2.2s · ไคลแมกซ์ 2.2–3.0s
+   ===================================================================== */
+.cutscene.cs-clash { background: rgba(20, 15, 12, .72); }
+.cs-clash .cl-t { font-family: var(--serif); font-weight: 800; fill: #2E241B; paint-order: stroke; }
+.cs-clash .cl-loss { font: 900 22px var(--serif); fill: #8E1F1A; stroke: #F6ECD3; stroke-width: 4px; paint-order: stroke; }
+/* จุดหมุนในพิกัดเวที (view-box) */
+.cs-clash :is(.cl-in, .cl-rush, .cl-lose, .cl-stand, .cl-fold, .cl-shake, .cl-wall-fall, .cl-tear-l, .cl-tear-r) { transform-box: view-box; }
+.cs-clash :is(.cl-pop, .cl-stamp, .cl-puff, .cl-ring, .cl-rune, .cl-spark, .cl-debris, .cl-spirit, .cl-loss, .cl-trophy) { transform-box: fill-box; transform-origin: center; }
+.cs-clash .cl-fold { transform-origin: 0 238px; animation: cl-fold .42s cubic-bezier(.2, .8, .3, 1.25) both; }
+@keyframes cl-fold { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* 1) สไลด์เด้งเข้าฉาก */
+.cs-clash .cl-in { animation: cl-in .45s cubic-bezier(.22, 1.25, .36, 1) both; }
+.cs-clash .cl-in-l { --from: -230px; }
+.cs-clash .cl-in-r { --from: 230px; }
+@keyframes cl-in { from { transform: translateX(var(--from)); } to { transform: translateX(0); } }
+.cs-clash .cl-pop { animation: cl-pop .32s cubic-bezier(.2, .8, .3, 1.5) both; }
+@keyframes cl-pop { from { opacity: 0; transform: translateY(8px) scale(.6); } to { opacity: 1; transform: none; } }
+
+/* 2) ตราประทับ */
+.cs-clash .cl-stamp { animation: cl-stamp .4s cubic-bezier(.5, 0, .7, 1.5) both; }
+@keyframes cl-stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-8deg); } 70% { opacity: 1; transform: scale(.92) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+
+/* 3) พุ่งชนกลางเวที + เวทีสั่น 180ms */
+.cs-clash .cl-rush { animation: cl-rush .5s cubic-bezier(.5, 0, .5, 1) both; }
+@keyframes cl-rush { 0% { transform: none; } 30%, 50% { transform: translateX(var(--dx)); } 100% { transform: none; } }
+.cs-clash .cl-shake { animation: cl-shake .18s linear both; }
+@keyframes cl-shake { 0%, 100% { transform: none; } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(3px, 1px); } }
+.cs-clash .cl-puff { opacity: 0; animation: cl-puff .55s ease-out both; }
+@keyframes cl-puff { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.45); } }
+.cs-clash .cl-flash { opacity: 0; animation: cl-blink .3s linear both; }
+@keyframes cl-blink { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+.cs-clash .cl-ring { opacity: 0; animation: cl-ring .55s ease-out both; }
+@keyframes cl-ring { 0% { opacity: 0; transform: scale(.3) rotate(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3) rotate(90deg); } }
+.cs-clash .cl-wave { stroke-dasharray: 160; stroke-dashoffset: 160; opacity: 0; animation: cl-wave .5s ease-out both; }
+@keyframes cl-wave { 0% { opacity: 0; stroke-dashoffset: 160; } 4% { opacity: .9; } 70% { opacity: .9; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+.cs-clash .cl-rune { opacity: 0; animation: cl-pop-out .5s ease-out both; }
+.cs-clash .cl-spark { opacity: 0; animation: cl-pop-out .35s ease-out both; }
+@keyframes cl-pop-out { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(.8); } }
+.cs-clash .cl-arrow { opacity: 0; animation: cl-arrow .38s cubic-bezier(.3, 0, .7, 1) both; }
+@keyframes cl-arrow { 0% { opacity: 0; transform: translateX(-170px); } 4% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(26px); } }
+.cs-clash .cl-slash { stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; animation: cl-slash .38s ease-out both; }
+@keyframes cl-slash { 0% { opacity: 0; stroke-dashoffset: 100; } 4% { opacity: 1; } 60% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+/* กำแพงพับล้ม + เศษกระดาษร่วง */
+.cs-clash .cl-wall-fall { transform-origin: 200px 238px; animation: cl-wall-fall .5s cubic-bezier(.6, 0, .9, .5) both; }
+@keyframes cl-wall-fall { 0% { transform: none; } 30% { transform: skewX(-4deg); } 100% { transform: scaleY(.12) skewX(14deg); opacity: .85; } }
+.cs-clash .cl-debris { opacity: 0; animation: cl-debris .6s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes cl-debris { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 4% { opacity: 1; } 100% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(220deg); } }
+
+/* 4) ฝั่งแพ้เอนล้ม/ถอยกระเด็น · ยอดสูญเสียลอยขึ้น */
+.cs-clash .cl-lose { animation: cl-lose .55s cubic-bezier(.4, 0, .8, .6) both; }
+@keyframes cl-lose { 0% { transform: none; } 35% { transform: translateX(calc(var(--dx) * .4)) rotate(calc(var(--rot) * -.2)); } 100% { transform: translateX(var(--dx)) rotate(var(--rot)); } }
+.cs-clash .cl-loss { opacity: 0; animation: cl-loss .5s cubic-bezier(.2, .8, .3, 1.4) both; }
+@keyframes cl-loss { from { opacity: 0; transform: translateY(16px) scale(.5); } to { opacity: 1; transform: translateY(-6px) scale(1); } }
+
+/* ไคลแมกซ์: ฉีกกระดาษขาดครึ่ง · ถ้วยรางวัลลอยข้ามฝั่ง · วิญญาณลอยขึ้น */
+.cs-clash .cl-tear-l { animation: cl-tear-l .6s cubic-bezier(.2, .7, .3, 1) both; }
+.cs-clash .cl-tear-r { animation: cl-tear-r .6s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes cl-tear-l { 0% { transform: none; } 25% { transform: translateX(-2px) rotate(-1deg); } 100% { transform: translate(-6px, 3px) rotate(-4deg); opacity: .92; } }
+@keyframes cl-tear-r { 0% { transform: none; } 25% { transform: translateX(2px) rotate(1deg); } 100% { transform: translate(6px, 3px) rotate(4deg); opacity: .92; } }
+.cs-clash .cl-tear-line { opacity: 0; animation: cl-blink-in .12s linear both; }
+@keyframes cl-blink-in { to { opacity: 1; } }
+.cs-clash .cl-stamp-out { transform-box: fill-box; transform-origin: center; animation: cl-stamp-out .2s ease-in both; animation-fill-mode: forwards; animation-play-state: running; }
+@keyframes cl-stamp-out { from { opacity: 1; } to { opacity: 0; transform: scale(.85); } }
+.cs-clash .cl-trophy { opacity: 0; animation: cl-trophy .6s cubic-bezier(.4, 0, .4, 1) both; }
+@keyframes cl-trophy { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: 1; transform: translate(0, -26px) scale(1); } 100% { opacity: 1; transform: translate(var(--tx), -14px) scale(1); } }
+.cs-clash .cl-spirit { opacity: 0; animation: cl-spirit .7s ease-out both; }
+@keyframes cl-spirit { 0% { opacity: 0; transform: translateY(10px) scale(.4); } 30% { opacity: .95; } 100% { opacity: .85; transform: translateY(-46px) scale(1); } }
+
+/* ลดการเคลื่อนไหว: การ์ดสรุปผลนิ่ง (เฟรมสุดท้าย) — ซ่อนเอฟเฟกต์ชั่วคราวและไม่สั่น */
+.cs-static.cs-clash .cl-shake { animation: none !important; }
+.cs-static.cs-clash :is(.cl-puff, .cl-flash, .cl-ring, .cl-wave, .cl-rune, .cl-spark, .cl-arrow, .cl-slash) { animation: none !important; opacity: 0; }
+
+/* จอเตี้ย (มือถือแนวนอน): ลดขอบบนให้เวทีคัตซีนใหญ่ขึ้น ปุ่มข้ามอยู่มุมขวาไม่ทับเวทีกลางจอ */
+@media (max-height: 480px) and (orientation: landscape) {
+  .cutscene { padding-top: 10px; padding-bottom: 8px; }
+  .cs-wrap { width: min(94vw, 680px, calc((100dvh - 92px) * 4 / 3)); }
+  .cs-cap { padding: 6px 22px 8px; }
+}
+
+/* ตั้งค่า: โหมดคัตซีนปะทะ (3 ตัวเลือก) */
+.clash-mode { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; }
+.clash-mode-t { flex: 1 0 100%; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.clash-mode-t small { font-weight: 500; opacity: .75; }
+.clash-mode .btn { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 13px; }
+.clash-mode .btn.on { background: var(--gold, #A8874A); color: #1B1410; }

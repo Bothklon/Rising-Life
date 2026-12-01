@@ -299,6 +299,8 @@ function lootTrophy(h, killer) {
   Object.keys(h.gear).forEach(s => { F(h.faction).armory.push(h.gear[s]); delete h.gear[s]; });
   return trophy;
 }
+// ถ้วยรางวัลที่ถูกยึดในศึกล่าสุด { heroId: gearId } — ให้ BattleReport อ่าน (ไม่อยู่ใน G จึงไม่ลงเซฟ)
+let battleTrophies = {};
 function heroSlay(h, cause, killer = null) {
   const wasLeader = h.isLeader;
   h.status = 'slain'; h.recoverTurns = 0; h.slainTurn = G.turn; h.slainCause = cause; h.killedBy = killer;
@@ -306,6 +308,7 @@ function heroSlay(h, cause, killer = null) {
   const f = F(h.faction);
   f.heroesLost = (f.heroesLost || 0) + 1;
   const trophy = lootTrophy(h, killer);
+  battleTrophies[h.id] = trophy;
   if (killer && !isNeutral(killer)) { const k = heroList(x => x.faction === killer && x.status === 'active' && x.location === h.diedAt)[0]; if (k) k.kills++; }
   addLog(`⚰ ${h.nameTh} แห่ง${factionName(h.faction)}สิ้นชีพ (${cause})${trophy ? ` — ${factionName(killer)}ได้${GEAR[trophy].nameTh}เป็นถ้วยรางวัล` : ''}`,
     h.faction === G.player ? 'bad' : killer === G.player ? 'good' : 'big', [h.faction, killer].filter(Boolean));
@@ -1071,6 +1074,10 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault', h
   if (repTier(attacker) === 'dread') loss.def *= 1 + REP.dread.enemyCasualtyBonus; // ทรราชข่มขวัญ
   if (repTier(defender) === 'dread') loss.atk *= 1 + REP.dread.enemyCasualtyBonus;
   const defUnitsBefore = { ...to.units };
+  const wallBefore = to.wall;
+  const defHeroIdsBefore = heroesAt(targetId, defender).map(h => h.id);
+  const heroStatusBefore = Object.fromEntries([...atkHeroes.map(h => h.id), ...defHeroIdsBefore].map(id => [id, G.heroes[id].status]));
+  battleTrophies = {};
   // ติดกับดัก: บุกค่ายซุ่มที่ดูเหมือนค่ายเปล่า (ยังไม่มีข่าวชัด) → เสียทหารเพิ่ม
   const ambushTrap = isConcealed(to) && getIntelLevel(attacker, targetId) < 2;
   if (ambushTrap) loss.atk *= TB.ambushTrapLossMult;
@@ -1267,7 +1274,82 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault', h
     G.stats[report.win ? 'battlesWon' : 'battlesLost']++;
     G.playerTactics = G.playerTactics.concat(tactic).slice(-2);
   }
+  report.clash = battleReportOf(report, { wallBefore, atkHeroIds: atkHeroes.map(h => h.id), defHeroIds: defHeroIdsBefore, heroStatusBefore, matchup: m });
   return report;
+}
+
+// ---------------------------------------------------------------- BattleReport (v2.1): ข้อมูลล้วนให้คัตซีนปะทะ
+// ไม่เก็บใน G (ไม่ลงเซฟ) · คืนผ่าน report.clash / Cmd.attack().clash · ศึกที่ AI ตีผู้เล่นระหว่างจบฤดูเข้าคิว takeTurnClashes()
+const CLASH_TAG_ORDER = ['gunpowder', 'magic', 'ranged', 'raider', 'heavy', 'infantry'];
+const CLASH_HIGHLIGHT = {
+  ambush: 'ติดกับดักซุ่มโจมตี!', wall_pierce_magic: 'อาคมทะลุกำแพง!', wall_pierce_gunpowder: 'ดินปืนทะลุกำแพง!',
+  tactic_win: 'กลยุทธ์ชนะทาง!', counter_win: 'จัดทัพแก้ทาง!',
+};
+function clashTagCounts(units) {
+  const c = Object.fromEntries(CLASH_TAG_ORDER.map(t => [t, 0]));
+  Object.entries(units || {}).forEach(([k, n]) => { (UNIT[k] ? UNIT[k].tags : []).forEach(t => { if (t in c) c[t] += n; }); });
+  return c;
+}
+// แท็กที่มีทหารมากที่สุด · เสมอกันใช้ลำดับ gunpowder > magic > ranged > raider > heavy > infantry
+function dominantTagOf(units) {
+  const c = clashTagCounts(units);
+  if (!Object.values(c).some(Boolean)) return 'infantry';
+  return CLASH_TAG_ORDER.reduce((best, t) => (c[t] > c[best] ? t : best), CLASH_TAG_ORDER[0]);
+}
+function heroOutcomesOf(ids, before) {
+  return ids.map(id => {
+    const h = G.heroes[id];
+    const status = h.status === 'slain' ? 'slain' : h.status === 'injured' && before[id] !== 'injured' ? 'injured' : 'survived';
+    const t = status === 'slain' ? battleTrophies[id] || null : null;
+    return { heroId: id, nameTh: h.nameTh, status, trophyGearId: t, trophyGearName: t && GEAR[t] ? GEAR[t].nameTh : null };
+  });
+}
+function battleReportOf(rep, x) {
+  const node = REGION[rep.targetId], to = R(rep.targetId);
+  const winner = rep.win ? 'attacker' : 'defender';
+  const m = x.matchup;
+  const atkTag = dominantTagOf(rep.army);
+  const ambushTriggered = !!rep.ambushTrap || (rep.stance === 'ambush' && m.tag === 'def_win' && winner === 'defender');
+  const pierceCounts = clashTagCounts(rep.army);
+  let highlightTag = null, highlightLabel = null;
+  if (ambushTriggered) highlightTag = 'ambush';
+  else if (x.wallBefore > 0 && rep.pierce > 0) highlightTag = 'wall_pierce';
+  else if ((winner === 'attacker' && (m.atkMod || 0) >= 0.15) || (winner === 'defender' && m.tag === 'def_win')) highlightTag = 'tactic_win';
+  else if (Math.abs(rep.counter || 0) >= 0.10) highlightTag = 'counter_win';
+  if (highlightTag === 'wall_pierce') {
+    const kind = atkTag === 'magic' || atkTag === 'gunpowder' ? atkTag : pierceCounts.magic > pierceCounts.gunpowder ? 'magic' : 'gunpowder';
+    highlightLabel = CLASH_HIGHLIGHT['wall_pierce_' + kind];
+  } else if (highlightTag) highlightLabel = CLASH_HIGHLIGHT[highlightTag];
+  const raisedDef = rep.raisedDef || 0;
+  return {
+    regionId: rep.targetId, regionName: node.name, nodeType: node.type,
+    isThrone: rep.targetId === THRONE_ID,
+    isCapital: !isNeutral(rep.defender) && (node.isCapital === rep.defender || F(rep.defender).capitalId === rep.targetId),
+    wallBefore: x.wallBefore, wallBroken: to.wall < x.wallBefore || !!rep.fortBroken,
+    ambushTriggered, winner, captured: !!rep.captured, highlightTag, highlightLabel,
+    attacker: {
+      factionId: rep.attacker, tactic: rep.tactic, tacticLabel: TAC.attack[rep.tactic].name, dominantTag: atkTag,
+      troopsBefore: rep.sent, losses: rep.atkLoss, raisedDead: Math.max(0, (rep.raised || 0) - raisedDef),
+      heroIds: x.atkHeroIds, heroOutcomes: heroOutcomesOf(x.atkHeroIds, x.heroStatusBefore),
+    },
+    defender: {
+      factionId: rep.defender, stance: rep.stance, stanceLabel: TAC.defense[rep.stance].name, dominantTag: dominantTagOf(rep.defUnits),
+      troopsBefore: rep.defTroops, losses: rep.defLoss, raisedDead: raisedDef,
+      heroIds: x.defHeroIds, heroOutcomes: heroOutcomesOf(x.defHeroIds, x.heroStatusBefore),
+    },
+  };
+}
+// คิวศึกที่ AI ตีผู้เล่นในฤดูนี้: property ซ่อน (non-enumerable) บน G → JSON.stringify/saveGame มองไม่เห็น
+function queueTurnClash(clash) {
+  if (!Object.prototype.hasOwnProperty.call(G, '_turnClashes')) Object.defineProperty(G, '_turnClashes', { value: [], writable: true, configurable: true, enumerable: false });
+  G._turnClashes.push(clash);
+}
+// หน้าจออ่านครั้งเดียวหลัง endSeason() แล้วคิวถูกล้าง
+function takeTurnClashes() {
+  if (!G || !G._turnClashes) return [];
+  const list = G._turnClashes;
+  delete G._turnClashes;
+  return list;
 }
 // ความไม่สงบของเมืองที่เพิ่งยึด (สายเหล็กกล้าตั้งเป็น 25)
 function captureUnrest(attacker) { return isNeutral(attacker) ? 40 : mod(attacker, 'capture.unrest', 40); }
@@ -1325,7 +1407,8 @@ const Cmd = {
     if (free) R(fromId).encamp.usedTurn = G.turn; else spendAP(id);
     const report = resolveAttack(id, fromId, targetId, n, tactic, opts.heroes || []);
     report.freeStrike = free;
-    return { ok: true, report };
+    if (G.inEndSeason && id !== G.player && report.defender === G.player) queueTurnClash(report.clash);
+    return { ok: true, report, clash: report.clash };
   },
 
   // ---------- Hero: ย้ายเดี่ยวข้ามโหนดฝ่ายเราที่ติดกัน (1 AP)
@@ -2332,6 +2415,11 @@ function lessonAttacks() {
 // กด "จบฤดู": Phase 3 → 4 → 5 → 6 → 1 (ของฤดูถัดไป)
 function endSeason() {
   if (G.over) return;
+  delete G._turnClashes;
+  Object.defineProperty(G, 'inEndSeason', { value: true, writable: true, configurable: true, enumerable: false });
+  try { endSeasonPhases(); } finally { delete G.inEndSeason; }
+}
+function endSeasonPhases() {
   G.seasonLog = [];
   G.pendingOffers = [];
   if (!(G.lesson && G.lesson.freezeAI)) shuffle(aliveMain().filter(id => id !== G.player)).forEach(id => { if (F(id).alive && !G.over) aiTakeTurn(id); });
@@ -2347,7 +2435,10 @@ function endSeason() {
 // เซฟจาก v1.x (saveVersion 1 หรือไม่มีเลขเวอร์ชัน) ใช้ข้อมูลคนละชุดกัน → ลบทิ้งอัตโนมัติ แล้วให้หน้าจอแจ้งผู้เล่น
 const SAVE_KEY = 'dusk-of-crowns-save';
 const SAVE_NOTICE = { legacyReset: false, oldVersion: null };
-function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); return true; } catch (e) { return false; } }
+// ข้อมูลชั่วคราวของคัตซีน (คิวศึก/BattleReport) ไม่ลงเซฟ
+const TRANSIENT_SAVE_KEYS = new Set(['_turnClashes', 'inEndSeason', 'clash']);
+const saveJSON = () => JSON.stringify(G, (k, v) => (TRANSIENT_SAVE_KEYS.has(k) ? undefined : v));
+function saveGame() { try { localStorage.setItem(SAVE_KEY, saveJSON()); return true; } catch (e) { return false; } }
 function isCurrentSave(s) { return !!s && s.saveVersion === META.saveVersion && s.version === META.saveVersion; }
 function readSave() {
   let s = null;
