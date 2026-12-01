@@ -20,13 +20,13 @@ const Achievements = (() => {
   const LIST = [
     { id: 'first_win', icon: 'laurel', name: 'ชัยชนะแรก', desc: 'ชนะเกมครั้งแรก' },
     { id: 'win_throne', icon: 'crown', name: 'ผู้ครองราชบัลลังก์', desc: 'ชนะด้วยการครองนครหลวงอัสดง' },
-    { id: 'win_conquest', icon: 'sword', name: 'ผู้พิชิตแผ่นดิน', desc: 'ชนะด้วยการกำจัดทุกตระกูล' },
+    { id: 'win_conquest', icon: 'sword', name: 'ผู้พิชิตแผ่นดิน', desc: 'ชนะด้วยการกำจัดทุกเผ่า' },
     { id: 'win_score', icon: 'chart', name: 'เจ้าแห่งอำนาจ', desc: 'ชนะด้วยคะแนนอำนาจเมื่อครบ 12 ปี' },
     { id: 'all_ways', icon: 'scroll', name: 'สามมรรคาแห่งราชัน', desc: 'ชนะครบทั้ง 3 วิธี: บัลลังก์ · พิชิต · อำนาจ' },
-    { id: 'all_houses', icon: 'banner', name: 'ห้าตระกูลในกำมือ', desc: 'ชนะด้วยครบทั้ง 5 ตระกูล' },
+    { id: 'all_houses', icon: 'banner', name: 'ห้าเผ่าในกำมือ', desc: 'ชนะด้วยครบทั้ง 5 เผ่า' },
     { id: 'win_hard', icon: 'skull', name: 'จอมราชันย์', desc: 'ชนะในระดับโหด' },
     { id: 'flawless', icon: 'shield', name: 'ราชันไร้พ่าย', desc: 'ชนะโดยไม่เสียเมืองของตัวเองเลยสักเมือง' },
-    { id: 'assassin', icon: 'dagger', name: 'เงามัจจุราช', desc: 'ลอบสังหารประมุขตระกูลอื่นสำเร็จ' },
+    { id: 'assassin', icon: 'dagger', name: 'เงามัจจุราช', desc: 'ลอบสังหารประมุขเผ่าอื่นสำเร็จ' },
     { id: 'score_1200', icon: 'coin', name: 'อำนาจล้นฟ้า', desc: 'ชนะด้วยคะแนนเกิน 1,200 แต้ม' },
     { id: 'swift', icon: 'bolt', name: 'สายฟ้าแลบ', desc: 'ชนะภายใน 6 ปีแรก' },
     { id: 'veteran', icon: 'book', name: 'ขุนศึกผ่านศึก', desc: 'เล่นจบ 5 เกม (ชนะหรือแพ้ก็ได้)' },
@@ -116,7 +116,7 @@ const Achievements = (() => {
     const res = G.result, pts = score(G.player).toLocaleString('en-US');
     const who = `${factionName(G.player)} (ระดับ${diffShort(G.difficulty)})`;
     const head = res.win ? `${REASON[res.reason].emoji} ${REASON[res.reason].name}`
-      : `💀 พ่ายแพ้${res.reason === 'eliminated' ? ' — ตระกูลล่มสลาย' : res.winner ? ` — ${factionName(res.winner)}${{ throne: 'ครองบัลลังก์', conquest: 'พิชิตแผ่นดิน', score: 'ได้รับเลือกจากสภาขุนนาง' }[res.reason] || 'ชนะ'}` : ''}`;
+      : `💀 พ่ายแพ้${res.reason === 'eliminated' ? ' — เผ่าล่มสลาย' : res.winner ? ` — ${factionName(res.winner)}${{ throne: 'ครองบัลลังก์', conquest: 'พิชิตแผ่นดิน', score: 'ได้รับเลือกจากสภาขุนนาง' }[res.reason] || 'ชนะ'}` : ''}`;
     return `${head} | ${who} | ปีที่ ${year()} | ${pts} คะแนน — ศึกชิงบัลลังก์อัสดง ${GAME_URL}`;
   }
 

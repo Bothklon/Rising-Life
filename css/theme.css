@@ -10,7 +10,7 @@
   --ui-border: #9e824c;
   --ui-text: #f3ead8;
 
-  /* สี 5 ตระกูล + นครบัลลังก์ + อิสระ (ตรงกับ THEME.fill ใน js/ui.js) */
+  /* สี 5 เผ่า + นครบัลลังก์ + อิสระ (ตรงกับ THEME.fill ใน js/ui.js) */
   --house-plerng: #b8332a;   /* เพลิงสุริยา */
   --house-asawar: #2a629a;   /* อัศวาร */
   --house-morakot: #237a57;  /* มรกต */
@@ -38,7 +38,7 @@ body[data-season="winter"] {
   --ground-tint: rgba(206, 216, 224, 0.24);
 }
 
-/* โทนฤดูกาลใช้กับพื้นแผนที่ (เลเยอร์ 1–4) เท่านั้น เพื่อให้สีตราตระกูลบนหมุดเมืองยังแยกได้ชัดทุกฤดู */
+/* โทนฤดูกาลใช้กับพื้นแผนที่ (เลเยอร์ 1–4) เท่านั้น เพื่อให้สีตราเผ่าบนหมุดเมืองยังแยกได้ชัดทุกฤดู */
 /* แผ่นสีโปร่งแสงทับพื้นแผนที่ แทน CSS filter ทั้งกลุ่ม — filter บนกลุ่มใหญ่ทำให้ Chrome มือถือต้องวาดลงเท็กซ์เจอร์นอกจอ
    ที่ใหญ่เกินขีดจำกัดเมื่อซูม แล้วตัดครึ่งล่างทิ้งเป็นแถบดำ */
 #map .ground-tint { fill: var(--ground-tint); transition: fill .8s ease; }
@@ -283,7 +283,7 @@ body.calm .float-num, body.calm .fx-clash { animation-duration: .01s; animation-
 @keyframes cs-tear-l { 0% { transform: none; } 20% { transform: translate(-3px, 0) rotate(1deg); } 100% { transform: translate(-48px, 12px) rotate(-10deg); } }
 @keyframes cs-tear-r { 0% { transform: none; } 20% { transform: translate(3px, 0) rotate(-1deg); } 100% { transform: translate(48px, 12px) rotate(9deg); } }
 
-/* 7) ตระกูลล่มสลาย */
+/* 7) เผ่าล่มสลาย */
 .cs-crack { stroke-dasharray: 100; stroke-dashoffset: 100; animation: cs-crack .55s ease-out both; }
 @keyframes cs-crack { to { stroke-dashoffset: 0; } }
 .cs-glyph-out { animation: cs-fade-out .3s ease-in both; animation-fill-mode: forwards; }

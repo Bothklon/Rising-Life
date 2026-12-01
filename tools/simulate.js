@@ -90,7 +90,7 @@ console.log('throne captures:', throneTakes, 'hold-count log lines:', maxHold);
 console.log('survived to end:', finalScore);
 console.log(`avg turns ${avg(turns)} | per game: captures ${avg(captures)}, betrayals ${avg(betrayals)}, assassinations ${avg(assassinations)}, rebellions ${avg(rebellions)}, famine ${avg(starve)}`);
 console.log(`ระบบขั้นสูง ต่อเกม: พระราชโองการ ${avg(adv.decrees)} · ที่ปรึกษาถูกลอบสังหาร ${avg(adv.advisorsKilled)} · เมือง×ฤดูที่ถูกตัดขาด ${avg(adv.isolatedSeasons)}`);
-console.log('ชื่อเสียงตอนจบ (ตระกูลที่รอด):', repTiers);
+console.log('ชื่อเสียงตอนจบ (เผ่าที่รอด):', repTiers);
 console.log('Hero ต่อเกม:', Object.fromEntries(Object.entries(heroStat).map(([k, v]) => [k, avg(v)])));
 // สถิติแผนรบ: ถ้าแผนไหนถูกใช้หรือชนะเกิน 60–70% ให้กลับไปปรับตัวเลขใน docs/dusk_of_crowns_data.json
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '-');

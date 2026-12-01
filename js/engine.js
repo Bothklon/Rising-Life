@@ -103,7 +103,7 @@ ACT.espionage.assassinateAdvisor = { ...DATA.advancedSystems.council.assassinate
 const ESPIONAGE_TYPES = ['scout', 'burnGranary', 'sabotageWall', 'inciteRevolt', 'spreadRumors', 'assassinate', 'assassinateAdvisor'];
 
 const isNeutral = id => !FACTION[id];
-// ทหารรับจ้างเป็นสัญญากลางที่ทุกเผ่าจ้างได้ (v2) · กบฏไร้ธงถูกถอดออกพร้อมตระกูลเดิม
+// ทหารรับจ้างเป็นสัญญากลางที่ทุกเผ่าจ้างได้ (v2) · กบฏไร้ธงถูกถอดออกพร้อมความสามารถฝ่ายชุด v1
 const abilityOf = (id, abilityId) => (abilityId === 'mercenaries' && FACTION[id] ? ACT.mercenaries : null);
 const factionName = id => (FACTION[id] ? FACTION[id].nameTh : NEUTRAL[id].nameTh);
 const shortName = id => (FACTION[id] ? FACTION[id].shortName : NEUTRAL[id].nameTh);
@@ -781,7 +781,7 @@ function attackMult(attacker, betrayal, defender = null) {
   let m = 1 + FACTION[attacker].bonuses.attackMultBonus + (betrayal ? ACT.betrayal.attackBonus : 0) - (leaderDead(attacker) ? 0.1 : 0);
   const g = ADV.council.roles.general;
   if (advisorActive(attacker, 'general')) m += g.atkBonus; else if (advisorVacant(attacker, 'general')) m += g.vacantPenalty;
-  // ทุกตระกูลได้โบนัสเมื่อตีตระกูลที่ถูกตราหน้ากบฏแผ่นดิน
+  // ทุกเผ่าได้โบนัสเมื่อตีเผ่าที่ถูกตราหน้ากบฏแผ่นดิน
   if (defender && defender !== attacker && !isNeutral(defender) && F(defender).brandedTurns > 0) m += ADV.royalDecrees.list.brandTraitor.atkBonusAgainst;
   // ออร์ค: ชนะศึกแล้วฮึกเหิม บุกฤดูถัดไป +10%
   if (F(attacker).buffs.warcry > 0) m += traitOf(attacker, 'winAttackBuffNextTurn', 0);
@@ -1636,7 +1636,7 @@ const Cmd = {
     if (R(THRONE_ID).owner !== id) return 'ต้องครองนครหลวงอัสดง';
     if (F(id).decreeCooldown > 0) return `ออกโองการได้อีกใน ${F(id).decreeCooldown} ฤดู`;
     if (type === 'royalLevy' && F(id).food < d.foodCost) return `ต้องใช้เสบียง ${d.foodCost}`;
-    if (type === 'brandTraitor' && (!opts.faction || opts.faction === id || isNeutral(opts.faction) || !F(opts.faction).alive)) return 'เลือกตระกูลที่จะตราหน้า';
+    if (type === 'brandTraitor' && (!opts.faction || opts.faction === id || isNeutral(opts.faction) || !F(opts.faction).alive)) return 'เลือกเผ่าที่จะตราหน้า';
     return needAP(id, D.apCost);
   },
   decree(id, type, opts = {}) {

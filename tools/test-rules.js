@@ -796,4 +796,20 @@ test('ข้อมูลบาลานซ์ก่อน merge: OUT_04 ไม�
   assert.strictEqual(A.DATA.events.find(e => e.id === 'E05').choices[0].effects.find(x => x.type === 'relation').factionId, 'human');
 });
 
+test('คำศัพท์ v2: ไม่มี "ตระกูล" ในโค้ด/หน้าจอ/ข้อมูล (ยกเว้นชื่อไอเทมและบันทึกเวอร์ชันเก่า)', () => {
+  const ALLOW = ['ผ้าคลุมตระกูล'];
+  const files = ['index.html', 'README.md', 'tools/simulate.js', 'docs/dusk_of_crowns_data.json']
+    .concat(fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js') && f !== 'data.js').map(f => 'js/' + f))
+    .concat(fs.readdirSync(path.join(root, 'css')).filter(f => f.endsWith('.css')).map(f => 'css/' + f));
+  const bad = [];
+  files.forEach(f => {
+    let txt = fs.readFileSync(path.join(root, f), 'utf8');
+    // CHANGELOG ของเวอร์ชันก่อน 2.0 เป็นประวัติ คงข้อความเดิมไว้
+    if (f === 'js/version.js') txt = txt.slice(0, txt.indexOf("version: '1."));
+    ALLOW.forEach(a => { txt = txt.split(a).join(''); });
+    txt.split('\n').forEach((l, i) => { if (l.includes('ตระกูล')) bad.push(`${f}:${i + 1}`); });
+  });
+  assert.deepStrictEqual(bad.join(' '), '');
+});
+
 console.log(`\nผ่าน ${passed} ข้อ`);

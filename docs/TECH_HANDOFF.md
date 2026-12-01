@@ -17,7 +17,7 @@
 | เก็บงาน | ป้ายแผนที่ไม่ซ้อน (`mapNodes[].label`) · `mod()` หลายขั้น · แท็กเผ่า · นิสัย AI/ตารางรายเผ่าย้ายเข้า JSON · AI รุมผู้นำ + แผนยึดเมือง (ระดับโหด) · รายงานสมดุล | `9b42eee` `cf9936e` |
 
 ### 0.2 ตัวชี้วัด ณ ตอนนี้
-- **เทสต์:** กติกา 78 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) — ผ่านทั้งหมด
+- **เทสต์:** กติกา 79 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) — ผ่านทั้งหมด
 - **เซฟ:** ~16 KB ตอนเริ่ม → ~57 KB ที่ฤดู 47 · เซฟ v1 ถูกลบอัตโนมัติพร้อมแจ้งผู้เล่น
 - **สมดุล (200 เกม หลังปรับรอบ pre-merge):** ระดับปกติ: คะแนนเฉลี่ย 746–866 · อันดับ 1 ทุกเผ่าอยู่ช่วง 6–39% (คนแคระ 1% → 13%) · ระดับโหด: ออร์คยังได้อันดับ 1 52% (เดิม 56%) — รายละเอียดส่วนที่ 7
 
@@ -26,7 +26,7 @@
 
 **ยังเปิดอยู่:**
 1. **ระดับโหด:** ออร์คยังได้อันดับ 1 52% · มนุษย์/เอลฟ์รอดเพียง 28% / 22% → ยอมรับเป็นลักษณะของระดับโหด หรือปรับต่อ (เช่น ปิด `aiCampaign` ของออร์ค หรือเพิ่มทางให้ฝั่งมนุษย์เข้าถึงเมืองอิสระอีก 1 เมือง)
-2. **ข้อความ UI ใน JS:** ยังมีคำว่า "ตระกูล" ในโค้ด UI (`guide.js`, `cutscene.js`, `achievements.js`, `chart.js` ฯลฯ) · รอบนี้แก้เฉพาะข้อมูล JSON
+2. ~~**ข้อความ UI ใน JS**~~ ✅ เปลี่ยน "ตระกูล" → "เผ่า" ทั้งโค้ด CSS README และส่วนที่ยังใช้ของ `RULES.md` แล้ว · คงไว้เฉพาะชื่อไอเทม "ผ้าคลุมตระกูล" บันทึกเวอร์ชันก่อน 2.0 และส่วนกติกา v1 ที่ถูกแทนที่ · `test-rules` มีเทสต์กันคำหลุด
 
 ### 0.4 งานถัดไปที่วางไว้
 - ฉากเปิดแผนที่สไตล์ Intro Game of Thrones (ใช้ `MapView` + `.popup` เดิม · ดู 6.5)
@@ -56,7 +56,7 @@
 | `js/audio.js` | 491 | SFX + BGM สังเคราะห์สดด้วย Web Audio (ไม่มีไฟล์เสียง) | UI |
 | `js/icons.js` | 75 | ไอคอน path 24×24 + `FACTION_ICON` | SVG |
 | `css/style.css` · `theme.css` · `paper.css` · `hero.css` · `map.css` | ~1.4k | โครงหน้าจอ · ธีม/อนิเมชัน · ธีมกระดาษ · หุ่น Hero · 2.5D/ตัวหมาก | UI |
-| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` | ~1.0k | เทสต์กติกา 78 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน | Tool |
+| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` | ~1.0k | เทสต์กติกา 79 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน | Tool |
 | `tools/build-data.js` · `build-handoff-appendix.js` | ~135 | สร้าง `data.js`/`version.json` + cache-bust · สร้างภาคผนวกของเอกสารนี้จาก JSON | Tool |
 
 **ลำดับโหลดและทิศทางการพึ่งพา**
@@ -359,7 +359,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | `dusk-sound` · `dusk-bgm` · `dusk-calm` · `dusk-speed` | เสียง · เพลง · ลดการเคลื่อนไหว · ความเร็วตาบอท |
 
 ---
-*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (78 ข้อ) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
+*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (79 ข้อ) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
 
 ---
 

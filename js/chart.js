@@ -1,9 +1,9 @@
-// กราฟเส้นคะแนนอำนาจของแต่ละตระกูลตามเวลา (SVG + crosshair tooltip)
+// กราฟเส้นคะแนนอำนาจของแต่ละเผ่าตามเวลา (SVG + crosshair tooltip)
 'use strict';
 
 /* global DATA, FACTION, MAIN_IDS, shortName */
 
-// สีเส้นบนพื้นการ์ดมืด: ใช้เฉดสว่างของสีตระกูลชุด Imperial War Table (สีจริงเข้มเกินจะอ่านบนพื้นมืด)
+// สีเส้นบนพื้นการ์ดมืด: ใช้เฉดสว่างของสีเผ่าชุด Imperial War Table (สีจริงเข้มเกินจะอ่านบนพื้นมืด)
 // แยกด้วยความสว่าง + เส้นประ + ป้ายท้ายเส้น เพื่อให้ผู้มองสีบกพร่องยังแยกได้ (ตรวจด้วย validate_palette แล้ว)
 const CHART_STYLE = Object.fromEntries(DATA.factions.map(f => [f.id, f.chartStyle || { color: f.palette.primary, dash: '' }])); // DATA.factions[].chartStyle
 
@@ -63,7 +63,7 @@ function powerChartHTML(history, player) {
 
   return `<div class="legend">${legend}</div>
     <div class="chart-wrap" data-chart='${JSON.stringify({ n, W, l: m.l, iw })}'>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟคะแนนอำนาจของแต่ละตระกูล">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟคะแนนอำนาจของแต่ละเผ่า">
         ${grid}${lines}${labels}
         <line class="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="#E5B84B" stroke-width="1" opacity="0"/>
         <rect class="hit" x="${m.l - 10}" y="${m.t}" width="${iw + 20}" height="${ih}" fill="transparent"/>

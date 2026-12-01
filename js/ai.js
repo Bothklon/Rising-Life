@@ -1,4 +1,4 @@
-// AI ของตระกูลคอมพิวเตอร์ — ลำดับความสำคัญตามข้อ 8.2 ใน docs/RULES.md
+// AI ของเผ่าคอมพิวเตอร์ — ลำดับความสำคัญตามข้อ 8.2 ใน docs/RULES.md
 'use strict';
 
 /* global ADV, REP, COUNCIL_ROLES, repTier, isolationIfLost, advisorActive, getVisibleRegionInfo, attackMult, matchupOf, TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
@@ -23,7 +23,7 @@ function aiRatio(id, rid, send, betrayal) {
   return (send * attackMult(id, betrayal)) / Math.max(1, aiDefenseEstimate(id, rid));
 }
 
-// ภัยคุกคามต่อเมือง = ทหารของตระกูลที่ไม่ใช่พันธมิตรในเมืองติดกัน (ฝ่ายอิสระไม่บุกใครก่อน)
+// ภัยคุกคามต่อเมือง = ทหารของเผ่าที่ไม่ใช่พันธมิตรในเมืองติดกัน (ฝ่ายอิสระไม่บุกใครก่อน)
 function aiThreat(id, region) {
   let t = 0;
   REGION[region.id].neighbors.concat(REGION[region.id].seaNeighbors).forEach(n => {
@@ -75,7 +75,7 @@ function weightedPick(weights) {
   return entries.length ? entries[entries.length - 1][0] : null;
 }
 
-// เลือกแผนบุก: นิสัยตระกูล + เช็กพื้นฐาน · ง่าย = เลือกพลาดบ่อย
+// เลือกแผนบุก: นิสัยเผ่า + เช็กพื้นฐาน · ง่าย = เลือกพลาดบ่อย
 function chooseAttackTactic(id, fromId, toId) {
   const td = tacticDiff(), tr = R(toId);
   if (chance(td.aiBlunderChance)) return pick(ATTACK_TACTICS);
@@ -288,7 +288,7 @@ function aiTakeTurn(id) {
 function aiAttackOptions(id, memo, d, onlyFree = false) {
   const f = F(id), p = FACTION[id].ai, mine = regionsOf(id);
   const aggr = clamp(p.aggression * d.aiAggressionMult, 0, 1.5);
-  // แรงต้านทั่วแผ่นดิน: ทันทีที่มีผู้ครองบัลลังก์ ตระกูลที่ไม่ใช่พันธมิตรหันมารุมผู้ครองและตีกันเองน้อยลง
+  // แรงต้านทั่วแผ่นดิน: ทันทีที่มีผู้ครองบัลลังก์ เผ่าที่ไม่ใช่พันธมิตรหันมารุมผู้ครองและตีกันเองน้อยลง
   const CO = ADV.throneCoalition;
   const holder = G.throneHolder && G.throneHolder !== id && !isAllied(id, G.throneHolder) ? G.throneHolder : null;
   let coScale = holder ? 1 : 0;
@@ -372,7 +372,7 @@ function aiAct(id, memo, d) {
     if (aiThreat(id, throne) > throne.troops * 0.8 && f.food >= D.royalLevy.foodCost + 20) pick1 = 'royalLevy';
     else if (f.gold < 120) pick1 = 'imperialTax';
     else {
-      // ตราหน้าตระกูลที่คุกคามเราหนักที่สุด (ประเมินผ่านหมอก)
+      // ตราหน้าเผ่าที่คุกคามเราหนักที่สุด (ประเมินผ่านหมอก)
       const foes = aliveMain().filter(o => o !== id && !isAllied(id, o) && F(o).brandedTurns === 0).map(o => ({
         o, w: regionsOf(id).reduce((t, r) => t + REGION[r.id].neighbors.filter(n => R(n).owner === o).reduce((a, n) => a + seen(id, n).troopsEst, 0), 0),
       })).sort((a, b) => b.w - a.w);
@@ -527,7 +527,7 @@ function aiDiplomacy(id, memo) {
     if (o === G.player && G.pendingOffers.some(x => x.from === id)) continue;
     if (!Cmd.checkAlliance(id, o)) { memo.proposed = true; Cmd.proposeAlliance(id, o); return true; }
   }
-  // บรรณาการให้ตระกูลที่อยากผูกมิตร (ยังไม่ถึงเกณฑ์) หรือพันธมิตรที่ความสัมพันธ์เริ่มจืดจาง
+  // บรรณาการให้เผ่าที่อยากผูกมิตร (ยังไม่ถึงเกณฑ์) หรือพันธมิตรที่ความสัมพันธ์เริ่มจืดจาง
   const candidates = aliveMain().filter(o => o !== id && rel(id, o) >= -20 && rel(id, o) < 40 && G.throneHolder !== o)
     .sort((a, b) => rel(id, b) - rel(id, a));
   const t = candidates[0];

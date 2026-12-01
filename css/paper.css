@@ -2,7 +2,7 @@
    ธีมกระดาษตัด (Paper Cut) สำหรับกรอบ UI ทั้งหมด — โหลดหลัง style.css และ theme.css
    ภาษาภาพเดียวกับแผนที่และคัตซีนโรงละครกระดาษ:
    - ทุกแผงเป็น "แผ่นกระดาษ" สีครีม มีลายเนื้อกระดาษ ขอบตัดคม และเงาเป็นชิ้นสีเข้มเยื้องขวาล่าง (ไม่ใช้ blur)
-   - ปุ่มหลักเป็นแถบผ้าแดง (สีม่านโรงละคร) ตราตระกูลเป็นตราประทับครั่ง
+   - ปุ่มหลักเป็นแถบผ้าแดง (สีม่านโรงละคร) ตราเผ่าเป็นตราประทับครั่ง
    - โต๊ะด้านหลังยังมืด เพื่อให้แผ่นกระดาษลอยเด่น
    ===================================================================== */
 :root {
@@ -236,7 +236,7 @@ body { color: var(--text); }
 .chip:hover { transform: translateY(-2px); }
 .chip[aria-checked="true"] { background: var(--ribbon) var(--grain); color: var(--paper-cut); border: 2px solid var(--paper-cut); box-shadow: 0 0 0 1px var(--ribbon-lo), 3px 3px 0 rgba(10, 7, 5, .55); font-weight: 700; }
 
-/* การ์ดตระกูล: ธงผ้าห้อยจากคานไม้ + ใบโน้ตกระดาษ */
+/* การ์ดเผ่า: ธงผ้าห้อยจากคานไม้ + ใบโน้ตกระดาษ */
 .faction-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; margin: 8px 0 24px; align-items: start; }
 .faction-card {
   position: relative; background: none; border: 0; border-radius: 0; padding: 0; gap: 0; align-items: stretch;

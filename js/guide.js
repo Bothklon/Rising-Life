@@ -13,7 +13,7 @@ const Guide = {
     return `เมืองละ ${S.perRegion} · ทหารนายละ ${S.perTroop} · ทองคลัง ×${S.goldRate} (นับถึง ${S.goldCap} ทอง) · อิทธิพล ×${S.influenceRate} (นับถึง ${S.influenceCap}) · ครองนครหลวงอัสดง +${S.throne}`;
   },
   seasonsLeft() { return Math.max(0, META.maxTurns - G.turn + 1); },
-  // ความสัมพันธ์ของตระกูลกับผู้เล่น แบบคำเดียว
+  // ความสัมพันธ์ของเผ่ากับผู้เล่น แบบคำเดียว
   stanceOf(id) {
     if (id === G.player) return ['คุณ', 'me'];
     if (isNeutral(id)) return ['ฝ่ายกลาง', 'neutral'];
@@ -149,7 +149,7 @@ const Guide = {
     }
     // 6) ยังไม่มีพันธมิตร
     if (tips.length < 2 && !alliesOf(p).length && f.influence >= ACT.diplomacy.proposeAlliance.influenceCost) {
-      tips.push({ ic: 'court', cls: '', text: 'ยังไม่มีพันธมิตร — ผูกมิตรกับตระกูลที่อยู่ไกล จะได้ทอง +5/ฤดู และไม่ถูกรุมสองด้าน', act: btn('court', 'ราชสำนัก') });
+      tips.push({ ic: 'court', cls: '', text: 'ยังไม่มีพันธมิตร — ผูกมิตรกับเผ่าที่อยู่ไกล จะได้ทอง +5/ฤดู และไม่ถูกรุมสองด้าน', act: btn('court', 'ราชสำนัก') });
     }
     if (!tips.length) tips.push({ ic: 'shield', cls: '', text: 'ยังไม่มีเป้าหมายที่ได้เปรียบ — เกณฑ์ทหารหรือเสริมกำแพงที่ชายแดน รวมทัพไว้บุกฤดูหน้า หรือส่งสายลับสอดแนมเมืองที่อยากยึด', act: '' });
     return tips.slice(0, 3);
@@ -181,7 +181,7 @@ const Guide = {
     box.innerHTML = `<button class="btn btn-sm legend-btn" type="button" aria-expanded="${UI.legendOpen}">${icon('banner')} ใครเป็นใคร</button>
       ${UI.legendOpen ? `<ul class="legend-list">${rows}</ul><div class="legend-foot">สีเขตแดน = เจ้าของ · ตัวเลข = จำนวนเมือง</div>` : ''}`;
     box.querySelector('.legend-btn').onclick = () => { UI.legendOpen = !UI.legendOpen; Guide.renderLegend(); };
-    box.querySelector('.legend-btn').title = UI.legendOpen ? 'ซ่อน' : 'แสดงสีของแต่ละตระกูล';
+    box.querySelector('.legend-btn').title = UI.legendOpen ? 'ซ่อน' : 'แสดงสีของแต่ละเผ่า';
   },
 
   // ---------------------------------------------------------------- ตารางที่มาคะแนน
@@ -190,21 +190,21 @@ const Guide = {
       if (k === 'troops' && id !== G.player && !G.over) return UI.troopsSeen(id);
       return p[k];
     };
-    return `<div class="scroll-x"><table class="rank"><thead><tr><th>ตระกูล</th>${SCORE_PARTS.map(([, l]) => `<th>${l}</th>`).join('')}<th>รวม</th></tr></thead><tbody>
+    return `<div class="scroll-x"><table class="rank"><thead><tr><th>เผ่า</th>${SCORE_PARTS.map(([, l]) => `<th>${l}</th>`).join('')}<th>รวม</th></tr></thead><tbody>
       ${ranking().map(id => {
         const p = scoreParts(id);
         const raw = { regions: `${regionsOf(id).length} เมือง`, gold: `${F(id).gold} ทอง`, influence: `${F(id).influence}` };
         return `<tr class="${id === G.player ? 'me' : ''}"><td>${factionName(id)}${F(id).alive ? '' : ' (ล่มสลาย)'}</td>${SCORE_PARTS.map(([k]) =>
           `<td>${fmt(id, k, p)}${raw[k] && F(id).alive ? `<small class="muted raw">${raw[k]}</small>` : ''}</td>`).join('')}<td><b>${p.total}</b></td></tr>`;
       }).join('')}
-      </tbody></table></div><p class="muted" style="font-size:12px">คะแนน = ${Guide.formula()}${G.over ? '' : ' · ทหารของตระกูลอื่นที่มี ~ คือค่าประเมินผ่านหมอกสงคราม'}</p>`;
+      </tbody></table></div><p class="muted" style="font-size:12px">คะแนน = ${Guide.formula()}${G.over ? '' : ' · ทหารของเผ่าอื่นที่มี ~ คือค่าประเมินผ่านหมอกสงคราม'}</p>`;
   },
   // เหตุผลที่ชนะ/แพ้ เป็นภาษาคน
   resultWhy() {
     const r = G.result, p = G.player, S = META.throneWinSeasons;
     if (r.reason === 'throne') return r.win
       ? `คุณยึดนครหลวงอัสดงและป้องกันไว้ได้ครบ ${S} ฤดูติดกัน จึงได้ขึ้นครองราชย์ทันทีโดยไม่ต้องรอจบปีที่ ${META.maxYears}`
-      : `${factionName(r.winner)} ครองนครหลวงอัสดงครบ ${S} ฤดูติดกันก่อน — ถ้ามีตระกูลไหนครองถึง 2–3 ฤดู ต้องรีบบุกยึดคืนหรือบ่อนทำลาย`;
+      : `${factionName(r.winner)} ครองนครหลวงอัสดงครบ ${S} ฤดูติดกันก่อน — ถ้ามีเผ่าไหนครองถึง 2–3 ฤดู ต้องรีบบุกยึดคืนหรือบ่อนทำลาย`;
     if (r.reason === 'conquest') return r.win ? `คุณครองเมืองครบ ${META.conquestCityGoal} แห่ง พิชิตแผ่นดินอัสดง` : `${factionName(r.winner)} ครองเมืองครบ ${META.conquestCityGoal} แห่ง`;
     if (r.reason === 'eliminated') return 'คุณเสียเมืองสุดท้าย — รักษาทหารไว้ที่ชายแดนและอย่าส่งทัพออกจนเมืองว่าง';
     // ตัดสินด้วยคะแนน
@@ -241,8 +241,8 @@ const Guide = {
           <li>${icon('winter')} เหมันต์ไร่นาไม่ให้ผล และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</li>
         </ul>
         <div class="h-sec">ใครเป็นใคร</div>
-        <p class="muted" style="font-size:13px">ทุกตระกูลแย่งบัลลังก์เหมือนคุณ — คู่แข่งที่ต้องระวังที่สุดคือตระกูลที่ติดชายแดนคุณ</p>
-        <div class="scroll-x"><table class="rank who"><thead><tr><th>ตระกูล</th><th>กับคุณ</th><th>ที่ตั้ง</th><th>เมือง</th></tr></thead><tbody>${who}</tbody></table></div>
+        <p class="muted" style="font-size:13px">ทุกเผ่าแย่งบัลลังก์เหมือนคุณ — คู่แข่งที่ต้องระวังที่สุดคือเผ่าที่ติดชายแดนคุณ</p>
+        <div class="scroll-x"><table class="rank who"><thead><tr><th>เผ่า</th><th>กับคุณ</th><th>ที่ตั้ง</th><th>เมือง</th></tr></thead><tbody>${who}</tbody></table></div>
         <div class="h-sec">คะแนนมาจากไหน</div>
         ${Guide.scoreTable()}
         <div class="h-sec">แต่ละฤดูทำอะไร</div>

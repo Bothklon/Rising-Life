@@ -38,7 +38,7 @@ const Cutscene = (() => {
   const at = (s, dur) => ` style="animation-delay:${s}s${dur ? `;animation-duration:${dur}s` : ''}"`;
 
   // ---------------------------------------------------------------- พร็อพ
-  // ธงตระกูล (ฐานเสาที่ 0,0)
+  // ธงเผ่า (ฐานเสาที่ 0,0)
   const banner = (id, h = 92) => {
     const c = colorOf(id), e = edgeOf(id), top = -h + 2;
     const flag = `M1.5 ${top} H36 L27 ${top + 17} L36 ${top + 34} H1.5 Z`;
@@ -76,7 +76,7 @@ const Cutscene = (() => {
       <circle r="${r * 0.66}" fill="none" stroke="#5E1A15" stroke-width="2.4"/>
       ${iconAt('crown', 0, 0, r * 0.95, '#C8574D')}`;
   };
-  // โล่ตระกูล (กึ่งกลาง 0,0) — ใช้ร่วมกับฉากล่มสลาย (แตกเป็นชิ้น)
+  // โล่เผ่า (กึ่งกลาง 0,0) — ใช้ร่วมกับฉากล่มสลาย (แตกเป็นชิ้น)
   const SHIELD = 'M-40 -48 H40 V0 L0 50 L-40 0 Z';
   const SHARDS = [
     'M-40 -48 L-2 -48 L4 -6 L-40 -14 Z',
@@ -140,7 +140,7 @@ const Cutscene = (() => {
 
   // ---------------------------------------------------------------- ฉากทั้ง 7
   const SCENES = {
-    // 1) เปิดเกม: ม่านเปิด → จอกล้ม → มงกุฎร่วง → ธง 5 ตระกูลขึ้น
+    // 1) เปิดเกม: ม่านเปิด → จอกล้ม → มงกุฎร่วง → ธง 5 เผ่าขึ้น
     intro() {
       const ids = MAIN_IDS;
       const hero = playerHero();
@@ -177,7 +177,7 @@ const Cutscene = (() => {
         sub: `นับถอยหลัง ${META.throneWinSeasons} ฤดู — ครองไว้ครบเพื่อขึ้นครองราชย์`, tone: mine ? 'good' : 'bad',
       };
     },
-    // 3) ชัยชนะ: ม่านเปิด → โล่ตระกูลผู้เล่น → พร็อพตามวิธีชนะ → กระดาษโปรย
+    // 3) ชัยชนะ: ม่านเปิด → โล่เผ่าผู้เล่น → พร็อพตามวิธีชนะ → กระดาษโปรย
     victory({ reason }) {
       const p = G.player, c = colorOf(p);
       const prop = reason === 'throne' ? `<g class="cs-drop"${at(1.4)}>${crown(1.5)}</g>`
@@ -202,7 +202,7 @@ const Cutscene = (() => {
         const s = 3 + (i % 3) * 1.5, col = i % 2 ? colorOf(p) : P.parch;
         return `<g transform="translate(${180 + (i % 4) * 14} ${150 + (i % 3) * 18})"><path class="cs-scrap" d="M0 ${-s} L${s} ${s * 0.4} L${-s * 0.6} ${s} Z" fill="${col}" stroke="${P.cut}" stroke-width=".6" style="--dx:${(i % 2 ? 1 : -1) * (60 + i * 11)}px;--dy:${-40 + (i % 5) * 30}px;animation-delay:${(1.3 + (i % 6) * 0.07).toFixed(2)}s"/></g>`;
       }).join('');
-      const why = reason === 'eliminated' ? 'ตระกูลของคุณล่มสลาย'
+      const why = reason === 'eliminated' ? 'เผ่าของคุณล่มสลาย'
         : winner ? `${reason === 'throne' ? `${nameOf(winner)} ขึ้นครองบัลลังก์` : reason === 'conquest' ? `${nameOf(winner)} พิชิตทั้งแผ่นดิน` : `สภาขุนนางเลือก${nameOf(winner)}`}` : '';
       return {
         dur: 4, curtains: 'static', dim: true,
@@ -232,7 +232,7 @@ const Cutscene = (() => {
         title: 'ลอบสังหารสำเร็จ', sub: `${who} สิ้นชีพ`, tone: 'bad',
       };
     },
-    // 6) ทรยศ: สัญญาที่มีตราสองตระกูลฉีกแยกกลางจอ + ขอบเวทีวาบแดง
+    // 6) ทรยศ: สัญญาที่มีตราสองเผ่าฉีกแยกกลางจอ + ขอบเวทีวาบแดง
     betrayal({ traitor, victim }) {
       const zig = 'L6 -42 L-4 -26 L5 -10 L-5 6 L4 22 L-3 38 L0 56';
       const left = `M-96 -56 H0 ${zig} H-96 Z`, right = `M96 -56 H0 ${zig} H96 Z`;
@@ -262,7 +262,7 @@ const Cutscene = (() => {
         tone: mine ? 'bad' : 'good',
       };
     },
-    // 7) ตระกูลล่มสลาย: ตราร้าว แตกเป็นชิ้น แล้วร่วงหายลงขอบล่าง
+    // 7) เผ่าล่มสลาย: ตราร้าว แตกเป็นชิ้น แล้วร่วงหายลงขอบล่าง
     eliminated({ faction }) {
       const c = colorOf(faction), e = edgeOf(faction);
       const shards = SHARDS.map((d, i) => `<g class="cs-shard" style="--r:${[-38, 24, 52, -20, -60][i]}deg;--sx:${[-40, 34, 50, 6, -46][i]}px;animation-delay:${(1.15 + i * 0.07).toFixed(2)}s">
