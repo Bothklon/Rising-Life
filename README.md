@@ -43,6 +43,7 @@
 
 ## เอกสารออกแบบ
 - [`docs/RULES.md`](docs/RULES.md) — กติกา สูตร ลอจิก AI และงานภาพ
+- [`docs/TECH_HANDOFF.md`](docs/TECH_HANDOFF.md) — เอกสารส่งต่อทางเทคนิค: สถาปัตยกรรม schema สูตร จุดผูกตาย แผนที่/กล้อง สมดุล คู่มือต่อยอด และตารางอ้างอิงจาก JSON
 - [`docs/dusk_of_crowns_data.json`](docs/dusk_of_crowns_data.json) — ข้อมูลเกมทั้งหมด (ตระกูล เมือง เหตุการณ์ ค่าสมดุล)
 
 แก้ตัวเลขที่ JSON แล้วรัน `node tools/build-data.js` เพื่อสร้าง `js/data.js` ใหม่ (เกมฝังข้อมูลเป็น JS เพื่อให้เปิดผ่าน `file://` ได้)
