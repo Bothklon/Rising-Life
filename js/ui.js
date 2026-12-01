@@ -4,7 +4,7 @@
 /* global ADV, REP, COUNCIL_ROLES, REP_TIER_NAME, repTier, advisorActive, freeScoutAvailable, getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
-   battlePreview, seaCost, abilityOf, recruitGoldCost, recruitCost, maxAlliancesOf, consumeLegacySaveNotice, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
+   battlePreview, seaCost, abilityOf, recruitGoldCost, recruitCost, maxAlliancesOf, consumeLegacySaveNotice, heroesAt, heroesOf, heroById, HeroArt, DOCTRINE, unitSum, HERO_RULES, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
 
@@ -665,7 +665,7 @@ const UI = {
         </span>
       </button>`).join('');
     $('#faction-cards').querySelectorAll('.faction-card').forEach(c => c.onclick = () => {
-      newGame(c.dataset.id, UI.difficulty);
+      newGame(c.dataset.id, UI.difficulty, { ironman: !!($('#ironman') && $('#ironman').checked) });
       UI.enterGame();
       // คัตซีนบทนำเล่นเองครั้งแรกที่เริ่มเกมใหม่ แล้วเปิดแผนที่โล่ง ๆ พร้อมแถบบอกสิ่งแรกที่ต้องทำ (ไม่มีหน้าต่างซ้อน)
       const intro = Cutscene.introSeen() ? Promise.resolve() : Cutscene.run([{ id: 'intro' }]).then(Cutscene.markIntroSeen);
@@ -874,11 +874,35 @@ const UI = {
         <button class="btn" type="button" data-cmd="market" ${bmErr || G.over ? 'disabled' : ''} title="${esc(bmErr || `${ACT.blackMarket.goldCost} ทอง → เสบียง +${ACT.blackMarket.foodGain}`)}">${icon('market')} ตลาดมืด<small>${bmErr ? 'เฉพาะเหมันต์' : `เสบียง +${ACT.blackMarket.foodGain}`}</small></button>
         <button class="btn" type="button" data-cmd="court">${icon('court')} ราชสำนัก<small>1 แต้ม</small></button>
         <button class="btn" type="button" data-cmd="plot">${icon('eye')} แผนลับ<small>1 แต้ม</small></button>
+        <button class="btn" type="button" data-cmd="command">${icon('council')} หอบัญชาการ<small>${UI.commandSub()}</small></button>
       </div>
       ${UI.decreeBlock()}
       ${UI.ownSummary()}
       <details class="more"><summary>${icon('laurel')} ชื่อเสียง ${REP_TIER_NAME[repTier(p)]} · ${icon('council')} สภาที่ปรึกษา</summary>
         ${UI.reputationBlock()}${UI.councilBlock(p)}</details>`;
+  },
+  commandSub() {
+    const p = G.player, f = F(p), hs = heroesOf(p);
+    const slainOpen = hs.some(h => h.status === 'slain' && !h.succeededBy);
+    if (!f.doctrine && f.influence >= FACTION[p].doctrineUnlockCost.influence) return 'เลือกสายพัฒนาได้แล้ว!';
+    return `ผู้บัญชาการ ${hs.filter(h => h.status !== 'slain').length}${slainOpen ? ' · มีผู้สิ้นชีพ' : ''}${f.doctrine ? ` · ${DOCTRINE[f.doctrine].nameTh}` : ''}`;
+  },
+  // Hero ประจำเมือง (เห็นเฉพาะเมืองเราหรือข่าวชัด)
+  cityHeroes(rid, v) {
+    const r = R(rid), own = r.owner === G.player;
+    if (isNeutral(r.owner) || (!own && v.level < 2)) return '';
+    const hs = own ? heroesOf(G.player).filter(h => h.location === rid && h.status !== 'slain') : heroesAt(rid, r.owner);
+    if (!hs.length) return '';
+    return `<div class="city-heroes">${hs.map(h => `<button class="btn btn-sm lead-chip" type="button" ${own ? `data-cmd="hero" data-h="${h.id}"` : 'disabled'}>${HeroArt.render(h)}<span>${esc(h.nameTh)}${h.status === 'injured' ? ` · พักฟื้น ${h.recoverTurns}` : ''}</span></button>`).join('')}</div>`;
+  },
+  // ปุ่มพิธีกรรม: own_region ในเมืองเรา · enemy_region ในเมืองศัตรู
+  ritualButton(rid) {
+    const p = G.player, d = F(p).doctrine && DOCTRINE[F(p).doctrine], rt = d && d.ritual;
+    if (!rt) return '';
+    const own = R(rid).owner === p;
+    if ((rt.targetType === 'own_region') !== own) return '';
+    const err = Cmd.checkRitual(p, rid);
+    return `<button class="btn" type="button" data-cmd="ritual" ${err || G.over ? 'disabled' : ''} title="${esc(err || rt.nameTh)}">${icon('flame')} ${rt.nameTh}<small>${err && F(p).ritualCooldown ? `อีก ${F(p).ritualCooldown} ฤดู` : `${rt.costInfluence} อิทธิพล`}</small></button>`;
   },
   // ---------- เกียรติยศ vs ทรราช
   reputationBlock() {
@@ -947,7 +971,7 @@ const UI = {
     const err = type === 'move' ? Cmd.checkMove(p, from, to) : Cmd.checkAttack(p, from, to);
     if (err) { UI.toast(err); return; }
     UI.mode = null;
-    UI.form = { type, from, to, n: R(from).troops - 1, tactic: (UI.form && UI.form.tactic) || 'assault' };
+    UI.form = { type, from, to, n: R(from).troops - 1, tactic: (UI.form && UI.form.tactic) || 'assault', heroes: [] };
     UI.sel = from;
     if (isMobile()) UI.setSheet('half'); else UI.toggleCollapse(false);
     UI.render();
@@ -972,7 +996,7 @@ const UI = {
     const st = ks || 'hold';
     const vi = view(to);
     if (vi.level < 2 && !(ks === 'scorched')) return UI.combatEstimate(from, to, n, tactic, st, betrayal);
-    const pv = battlePreview(p, to, n, tactic, st);
+    const pv = battlePreview(p, to, n, tactic, st, from, (UI.form && UI.form.heroes) || []);
     const pct = v => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
     const AT = TAC.attack[tactic], mu = matchupOf(tactic, st), loss = tacticLossMults(tactic, st);
     if (pv.empty) {
@@ -989,7 +1013,10 @@ const UI = {
     if (repTier(p) === 'dread') atkRows.push(['ทรราชข่มขวัญ: ศัตรูเสียทหารเพิ่ม', pct(REP.dread.enemyCasualtyBonus)]);
     if (fac.bonuses.attackMultBonus) atkRows.push([`${fac.shortName}: นักรบ`, pct(fac.bonuses.attackMultBonus)]);
     if (betrayal) atkRows.push(['ลอบกัดพันธมิตร', pct(ACT.betrayal.attackBonus)]);
-    if (F(p).leaderDeadTurns > 0) atkRows.push(['ประมุขเสียชีวิต', '−10%']);
+    if (F(p).leaderDeadTurns > 0) atkRows.push(['ประมุขบาดเจ็บ/สิ้นชีพ', '−10%']);
+    if (pv.heroAtk) atkRows.push(['ผู้บัญชาการนำทัพ (ทักษะ + ชุด)', pct(pv.heroAtk)]);
+    if (pv.counter) atkRows.push(['ชนิดทหารแพ้/ชนะทาง', pct(pv.counter)]);
+    if (pv.pierce) atkRows.push(['เวท/ดินปืนเจาะกำแพง', `−${Math.round(pv.pierce * 100)}% โบนัสป้อม`]);
     const am = tacticAttackMult(p, betrayal, tactic, st, t.owner), dm = defenseMult(t, p, betrayal, st);
     const eff = effectiveWall(p, t), fm = TAC.defense[st].fortMult;
     const defRows = [['ฐานตั้งรับ', '×1.10']];
@@ -1065,11 +1092,21 @@ const UI = {
       ${sc ? `<div class="callout">ข้ามทะเลต้องจ่าย ${sc} ทอง</div>` : ''}
       ${tunnel ? '<div class="callout">แผนผังท่อระบายน้ำ: กำแพงนครหลวงอัสดงไม่มีผลในการบุกครั้งนี้</div>' : ''}
       <div class="slider-row"><label for="amt">จำนวนทหาร</label><input type="range" id="amt" min="1" max="${max}" value="${f.n}"><output id="amt-out">${f.n}</output></div>
+      ${UI.leadPicker(f)}
       ${isAtk ? UI.tacticPicker(f.to, f.tactic) + UI.combatBreakdown(f.from, f.to, f.n, f.tactic) : ''}
       <div class="form-actions">
         <button class="btn" type="button" data-cmd="form-cancel">ยกเลิก</button>
         <button class="btn ${isAtk && route.betrayal ? 'btn-danger' : 'btn-primary'}" type="button" data-cmd="form-go">${isAtk ? (route.betrayal ? 'ทรยศและบุก' : 'ยืนยันการบุก') : 'ยืนยันการย้ายทัพ'} (1 แต้ม)</button>
       </div>`;
+  },
+  // ผู้บัญชาการที่อยู่เมืองต้นทางเลือกนำทัพได้ (0 แต้มเพิ่ม)
+  leadPicker(f) {
+    const hs = heroesAt(f.from, G.player);
+    if (!hs.length) return '';
+    f.heroes = f.heroes.filter(id => hs.some(h => h.id === id));
+    const risk = f.type === 'attack' ? `แพ้ = บาดเจ็บพักฟื้น ${HERO_RULES.injuredSeasons} ฤดู · ทัพตายเกิน ${Math.round(HERO_RULES.overrunLossThreshold * 100)}% = ตายถาวร` : 'ย้ายไปประจำเมืองปลายทางพร้อมทัพ';
+    return `<div class="h-sec">ผู้บัญชาการนำทัพ <small class="muted" style="font-family:var(--sans)">0 แต้ม · ${risk}</small></div>
+      <div class="lead-row">${hs.map(h => `<button class="btn btn-sm lead-chip${f.heroes.includes(h.id) ? ' on' : ''}" type="button" data-cmd="lead" data-h="${h.id}" aria-pressed="${f.heroes.includes(h.id)}">${HeroArt.render(h)}<span>${esc(h.nameTh)}</span></button>`).join('')}</div>`;
   },
   bindForm(panel) {
     const s = panel.querySelector('#amt');
@@ -1086,7 +1123,7 @@ const UI = {
         if (bar && mark) mark.style.left = `${Math.min(100, (atk / +bar.dataset.scale) * 100).toFixed(1)}%`;
         return;
       }
-      const pv = battlePreview(G.player, UI.form.to, UI.form.n, UI.form.tactic, knownStance(UI.form.to) || 'hold');
+      const pv = battlePreview(G.player, UI.form.to, UI.form.n, UI.form.tactic, knownStance(UI.form.to) || 'hold', UI.form.from, UI.form.heroes);
       if (pv.empty || !panel.querySelector('#cb-a')) return;
       panel.querySelector('#cb-a').textContent = pv.atk;
       panel.querySelector('#cb-d').textContent = pv.def;
@@ -1099,7 +1136,7 @@ const UI = {
     const f = UI.form, p = G.player;
     if (!f) return;
     if (f.type === 'move') {
-      const res = Cmd.move(p, f.from, f.to, f.n);
+      const res = Cmd.move(p, f.from, f.to, f.n, { heroes: f.heroes });
       if (res.error) { UI.toast(res.error); return; }
       UI.form = null; UI.sel = f.to;
       UI.render();
@@ -1109,7 +1146,7 @@ const UI = {
       return;
     }
     const snap = Cutscene.snap();
-    const res = Cmd.attack(p, f.from, f.to, f.n, f.tactic);
+    const res = Cmd.attack(p, f.from, f.to, f.n, f.tactic, { heroes: f.heroes });
     if (res.error) { UI.toast(res.error); return; }
     const scenes = Cutscene.diff(snap);
     const rep = res.report;
@@ -1471,7 +1508,8 @@ const UI = {
         <button class="btn icon-btn" type="button" data-cmd="deselect" aria-label="กลับไปภาพรวมอาณาจักร">${icon('close')}</button></div>
       <div class="tags">${tags.join('')}</div>
       ${UI.cityStats(rid, v, goldNow, foodNow)}
-${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารรับจ้าง ${r.mercs} นาย · สัญญาเหลือ ${r.mercTurns} ฤดู</div>` : ''}`;
+      ${UI.cityHeroes(rid, v)}
+${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารรับจ้าง ${unitSum(r.mercUnits)} นาย · สัญญาเหลือ ${r.mercTurns} ฤดู</div>` : ''}`;
     if (own) html += UI.ownCommands(rid);
     else html += UI.enemyCommands(rid);
     panel.innerHTML = html;
@@ -1516,6 +1554,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
         ${b('wall', 'wall', 'กำแพง', wc == null ? 'เต็มแล้ว' : `${wc} ทอง`)}
         ${b('feast', 'feast', 'งานเลี้ยง', `${ACT.feast.goldCost} ทอง`)}
         ${UI.mercButton(rid)}
+        ${UI.ritualButton(rid)}
       </div>
       <div class="reason">${G.over ? '' : reasons.slice(0, 2).join(' · ')}</div>`;
   },
@@ -1549,6 +1588,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
     else html += `<div class="src-list">${sources.map(({ src, t, verdict, approx, err }) =>
       `<button class="btn" type="button" data-cmd="attack-from" data-r="${src.id}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">
         <span>${REGION[src.id].name} <small class="muted">${src.troops} นาย${t.sea ? ' · ทางทะเล' : ''}${t.via ? ' · ผ่าน' + REGION[t.via].name : ''}</small></span>${verdict ? `${approx ? '<small class="muted">~</small>' : ''}${verdictTag(verdict)}` : '<span class="verdict v-even">ไม่ทราบ</span>'}</button>`).join('')}</div>`;
+    if (isNeutral(r.owner) && UI.ritualButton(rid)) html += `<div class="cmd-grid">${UI.ritualButton(rid)}</div>`;
     if (vi.level < 2) {
       html += `<button class="btn btn-sm btn-ghost btn-block" style="margin-top:8px" type="button" data-cmd="plot" data-type="scout" ${Cmd.checkEspionage(p, 'scout', { region: rid }) && !G.over ? 'disabled' : ''}>${icon('eye')} ส่งสายลับสอดแนม (${espionageCost(p, 'scout').gold} ทอง · ${Math.round(espionageChance(p, 'scout', vi.owner) * 100)}%)</button>`;
     }
@@ -1556,6 +1596,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       html += `<div class="h-sec">แผนลับต่อเมืองนี้</div><div class="cmd-grid">
         <button class="btn" type="button" data-cmd="plot" data-type="sabotageWall">${icon('hammer')} บ่อนทำลายกำแพง<small>${espionageCost(p, 'sabotageWall').gold} ทอง · ${Math.round(espionageChance(p, 'sabotageWall', r.owner) * 100)}%</small></button>
         <button class="btn" type="button" data-cmd="plot" data-type="inciteRevolt">${icon('revolt')} ปลุกปั่นกบฏ<small>${espionageCost(p, 'inciteRevolt').gold} ทอง · ${Math.round(espionageChance(p, 'inciteRevolt', r.owner) * 100)}%${abilityOf(p, 'flaglessRevolt') ? ' · กบฏไร้ธง' : ''}</small></button>
+        ${UI.ritualButton(rid)}
       </div>
       <button class="btn btn-sm btn-ghost btn-block" style="margin-top:8px" type="button" data-cmd="court">${icon('court')} เจรจากับ${factionName(r.owner)}</button>`;
     }
@@ -1582,7 +1623,11 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       case 'market': UI.blackMarket(); break;
       case 'plot': if (ds.type) UI.openIntrigue(ds.type, { region: ds.r || rid }); else UI.openIntrigue(); break;
       case 'mercs': if (!UI.run(Cmd.hireMercs(G.player, rid)).error) FX.float(rid, `+${abilityOf(G.player, 'mercenaries').troops}`, 'gain'); break;
-      case 'recruit': { const res = UI.run(Cmd.recruit(G.player, rid)); if (!res.error) FX.float(rid, `+${res.count}`, 'gain'); break; }
+      case 'recruit': UI.openRecruit(rid); break;
+      case 'command': UI.openCommand('heroes'); break;
+      case 'hero': UI.openCommand('heroes', ds.h); break;
+      case 'lead': if (UI.form) { const i = UI.form.heroes.indexOf(ds.h); if (i >= 0) UI.form.heroes.splice(i, 1); else UI.form.heroes.push(ds.h); UI.renderPanel(); } break;
+      case 'ritual': { const res = UI.run(Cmd.ritual(G.player, rid)); if (!res.error) { Sfx.play('covert'); FX.float(rid, res.effects[0] || 'พิธีกรรม', 'gold'); } break; }
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
       case 'court': UI.openCourt(); break;
@@ -1675,6 +1720,15 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
     }
     if (rep.captured) items.push(`<li class="good">ปล้นได้ ${rep.plunderGold} ทอง${rep.plunderFood ? ` และเสบียง ${rep.plunderFood}` : ''}${rep.wallDamaged ? ' · กำแพงเมืองพังลง 1 ระดับ' : ''}</li>`);
     if (rep.betrayal) items.push('<li class="bad">คุณทรยศพันธมิตร ทั่วแผ่นดินจดจำเรื่องนี้</li>');
+    const fates = (rep.heroFates || []).map(fa => {
+      const h = heroById(fa.hero);
+      if (!h) return '';
+      const mine = h.faction === G.player;
+      const txt = fa.fate === 'advance' ? `นำทัพเข้า${REGION[fa.to].name}` : fa.fate === 'retreat' ? `ถอยไป${REGION[fa.to].name}`
+        : fa.fate === 'injured' ? `บาดเจ็บ ถอยไปพักฟื้นที่${REGION[fa.to].name}` : `<b>สิ้นชีพ</b> (${esc(h.slainCause || '')})`;
+      const cls = fa.fate === 'slain' ? (mine ? 'bad' : 'good') : fa.fate === 'injured' ? (mine ? 'warn' : 'good') : '';
+      return `<div class="hero-fate ${cls}">${HeroArt.render(h)}<span>${esc(h.nameTh)} แห่ง${factionName(h.faction)} — ${txt}</span></div>`;
+    }).join('');
     UI.modal({
       iconName: rep.captured ? 'crown' : rep.raid ? 'camp' : 'skull', title, sub: `ปะทะกับ${factionName(rep.defender)}`,
       html: `<div class="matchup">
@@ -1684,7 +1738,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
         </div>
         ${rep.stance === 'scorched' ? '' : `<div class="preview" style="margin-top:10px"><div><span>ทัพของคุณ</span><b>${rep.sent}</b><span>${rep.atkPower != null ? 'พลังจริง ' + rep.atkPower : ''}</span></div><div>${icon('sword')}</div>
           <div><span>ฝ่ายตั้งรับ</span><b>${rep.defTroops}</b><span>${rep.defPower != null ? 'พลังจริง ' + rep.defPower : ''}</span></div></div>`}
-        <ul class="news" style="margin-top:10px">${items.join('')}</ul>`,
+        <ul class="news" style="margin-top:10px">${items.join('')}</ul>${fates}`,
       onClose: () => { if (checkConquest()) UI.gameOver(); },
     });
   },
@@ -1775,7 +1829,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       inciteRevolt: ['revolt', `ความไม่สงบเมืองเป้าหมาย +${ACT.espionage.inciteRevolt.unrestGain} และปักหลักหลังกำแพงไม่ได้ฤดูนี้${abilityOf(G.player, 'flaglessRevolt') ? ` · <b>กบฏไร้ธง</b>: ทหาร ${Math.round(abilityOf(G.player, 'flaglessRevolt').defectRate * 100)}% แปรพักตร์ ม็อบลุกฮือตีเมืองทันที ถ้าชนะ เมืองตกเป็นของฝ่ายอิสระ` : ''}`],
       spreadRumors: ['rumor', `ความสัมพันธ์ระหว่างสองตระกูลเป้าหมาย ${ACT.espionage.spreadRumors.relationDamage}`],
       assassinateAdvisor: ['council', 'ที่ปรึกษาเป้าหมายตาย ตำแหน่งว่างจนกว่าจะแต่งตั้งใหม่ (แม่ทัพตาย = พลังรบ −10%)'],
-      assassinate: ['dagger', `ประมุขตาย: เป้าหมายอ่อนแอ ${META.leaderDeadDuration} ฤดู และทุกเมืองไม่สงบ +${ACT.espionage.assassinate.targetUnrestGainAll}`],
+      assassinate: ['dagger', `ผู้บัญชาการเป้าหมายบาดเจ็บพักฟื้น 4 ฤดู (ถ้ากำลังพักฟื้นอยู่ = ตายถาวร) · ถ้าเป็นประมุข เผ่าอ่อนแอระหว่างนั้น · ทุกเมืองไม่สงบ +${ACT.espionage.assassinate.targetUnrestGainAll}`],
     };
     const paint = last => {
       if (!enemies.length) return { title: 'แผนลับ', html: '<p>ไม่เหลือศัตรูให้วางแผนแล้ว</p>' };
@@ -1794,7 +1848,11 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       if (st.type === 'assassinateAdvisor' && (!st.role || F(st.faction).council[st.role].status === 'vacant')) {
         st.role = COUNCIL_ROLES.find(role => F(st.faction).council[role].status !== 'vacant') || 'general';
       }
-      const opts = { faction: st.faction, faction2: st.faction2, region: needsRegion ? st.region : undefined, role: st.role };
+      if (st.type === 'assassinate') {
+        const hs = heroesOf(st.faction).filter(h => h.status !== 'slain');
+        if (!hs.some(h => h.id === st.hero)) st.hero = (hs.find(h => h.isLeader) || hs[0] || {}).id;
+      }
+      const opts = { faction: st.faction, faction2: st.faction2, region: needsRegion ? st.region : undefined, role: st.role, hero: st.hero };
       const err = Cmd.checkEspionage(p, st.type, opts);
       const cost = espionageCost(p, st.type);
       const c = ACT.espionage[st.type];
@@ -1813,6 +1871,8 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
             const c = F(st.faction).council[role];
             return `<option value="${role}" ${role === st.role ? 'selected' : ''} ${c.status === 'vacant' ? 'disabled' : ''}>${ADV.council.roles[role].name}${c.status === 'vacant' ? ' (ว่าง)' : c.status === 'pending' ? ' (เพิ่งแต่งตั้ง)' : ''}</option>`;
           }).join('')}</select></label>` : ''}
+          ${st.type === 'assassinate' ? `<label class="field">ผู้บัญชาการเป้าหมาย <select id="t-hero">${heroesOf(st.faction).filter(h => h.status !== 'slain').map(h =>
+            `<option value="${h.id}" ${h.id === st.hero ? 'selected' : ''}>${esc(h.nameTh)}${h.isLeader ? ' (ประมุข)' : ''}${h.status === 'injured' ? ' — พักฟื้นอยู่ (สำเร็จ = ตายถาวร)' : ''}</option>`).join('')}</select></label>` : ''}
           ${st.type === 'spreadRumors' ? `<label class="field">ให้บาดหมางกับ ${selF('t-f2', st.faction2, st.faction)}</label>` : ''}
           ${needsRegion ? `<label class="field">เมืองเป้าหมาย <select id="t-r">${(isScout ? scoutList : regionsOf(st.faction).map(r => r.id)).map(rid => {
             const v = view(rid);
@@ -1846,6 +1906,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
           const f2 = box.querySelector('#t-f2'); if (f2) f2.onchange = () => { st.faction2 = f2.value; UI.repaint(paint()); };
           const rr = box.querySelector('#t-r'); if (rr) rr.onchange = () => { st.region = rr.value; UI.repaint(paint()); };
           const ro = box.querySelector('#t-role'); if (ro) ro.onchange = () => { st.role = ro.value; UI.repaint(paint()); };
+          const th = box.querySelector('#t-hero'); if (th) th.onchange = () => { st.hero = th.value; UI.repaint(paint()); };
         },
       };
     };

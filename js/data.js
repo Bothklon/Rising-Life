@@ -2280,8 +2280,12 @@ const DATA = {
   "soloMoveAp": 1,
   "successorCost": {
    "gold": 120,
-   "influence": 25
-  }
+   "influence": 25,
+   "ap": 0
+  },
+  "trophyPieces": 1,
+  "ironmanAppliesTo": "player",
+  "successorSkills": []
  },
  "events": [
   {
@@ -3298,6 +3302,1218 @@ const DATA = {
    "infightReduction": 0.6,
    "easyScale": 0.5,
    "supplyCutBonus": 20
+  }
+ },
+ "gear": {
+  "helm_steel_circlet": {
+   "nameTh": "มงกุฎเหล็กกล้า",
+   "slot": "helm",
+   "art": "circlet",
+   "faction": "human",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "armor_royal_tunic": {
+   "nameTh": "เสื้อคลุมราชวงศ์",
+   "slot": "armor",
+   "art": "tunic",
+   "faction": "human",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "wpn_longsword": {
+   "nameTh": "ดาบยาว",
+   "slot": "weapon",
+   "art": "sword",
+   "faction": "human",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "shield_heater": {
+   "nameTh": "โล่ฮีตเตอร์",
+   "slot": "offhand",
+   "art": "heater",
+   "faction": "human",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "banner_standard_cape": {
+   "nameTh": "ผ้าคลุมธงประจำทัพ",
+   "slot": "back",
+   "art": "cape",
+   "faction": "human",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "helm_great": {
+   "nameTh": "หมวกเกราะเต็มหน้า",
+   "slot": "helm",
+   "art": "greathelm",
+   "faction": "human",
+   "doctrine": "human_iron",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_full_plate": {
+   "nameTh": "เกราะเหล็กเต็มตัว",
+   "slot": "armor",
+   "art": "plate",
+   "faction": "human",
+   "doctrine": "human_iron",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "shield_kite": {
+   "nameTh": "โล่ว่าว",
+   "slot": "offhand",
+   "art": "kite",
+   "faction": "human",
+   "doctrine": "human_iron",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_greatsword": {
+   "nameTh": "ดาบใหญ่สองมือ",
+   "slot": "weapon",
+   "art": "greatsword",
+   "faction": "human",
+   "doctrine": "human_iron",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_plumed_hat": {
+   "nameTh": "หมวกขนนก",
+   "slot": "helm",
+   "art": "hat",
+   "faction": "human",
+   "doctrine": "human_blackpowder",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_cuirass": {
+   "nameTh": "เกราะอกเหล็ก",
+   "slot": "armor",
+   "art": "cuirass",
+   "faction": "human",
+   "doctrine": "human_blackpowder",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_flintlock": {
+   "nameTh": "ปืนคาบศิลา",
+   "slot": "weapon",
+   "art": "gun",
+   "faction": "human",
+   "doctrine": "human_blackpowder",
+   "bonus": {
+    "stat": "hero.siegeBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_cog": {
+   "nameTh": "ธงฟันเฟือง",
+   "slot": "back",
+   "art": "cog",
+   "faction": "human",
+   "doctrine": "human_blackpowder",
+   "bonus": {
+    "stat": "hero.siegeBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_inquisitor": {
+   "nameTh": "หมวกผู้พิพากษา",
+   "slot": "helm",
+   "art": "mitre",
+   "faction": "human",
+   "doctrine": "human_faith_arcana",
+   "bonus": {
+    "stat": "hero.espionageDef",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_vestment": {
+   "nameTh": "อาภรณ์นักบวช",
+   "slot": "armor",
+   "art": "robe",
+   "faction": "human",
+   "doctrine": "human_faith_arcana",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_war_staff": {
+   "nameTh": "คทาศึก",
+   "slot": "weapon",
+   "art": "staff",
+   "faction": "human",
+   "doctrine": "human_faith_arcana",
+   "bonus": {
+    "stat": "hero.magicBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_censer": {
+   "nameTh": "กระถางกำยานศักดิ์สิทธิ์",
+   "slot": "back",
+   "art": "censer",
+   "faction": "human",
+   "doctrine": "human_faith_arcana",
+   "bonus": {
+    "stat": "hero.espionageDef",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_raw_hide": {
+   "nameTh": "หมวกหนังดิบ",
+   "slot": "helm",
+   "art": "cap_fur",
+   "faction": "orc",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "armor_studded_hide": {
+   "nameTh": "เกราะหนังหมุด",
+   "slot": "armor",
+   "art": "hide",
+   "faction": "orc",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "wpn_crude_axe": {
+   "nameTh": "ขวานหยาบ",
+   "slot": "weapon",
+   "art": "axe",
+   "faction": "orc",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "shield_wood_spike": {
+   "nameTh": "โล่ไม้หนาม",
+   "slot": "offhand",
+   "art": "spike_round",
+   "faction": "orc",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "banner_bone_cape": {
+   "nameTh": "ผ้าคลุมกระดูก",
+   "slot": "back",
+   "art": "bonecape",
+   "faction": "orc",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "helm_iron_jaw": {
+   "nameTh": "หมวกขากรรไกรเหล็ก",
+   "slot": "helm",
+   "art": "jawhelm",
+   "faction": "orc",
+   "doctrine": "orc_ironjaw",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_spiked_pauldron": {
+   "nameTh": "บ่าเกราะหนาม",
+   "slot": "armor",
+   "art": "pauldron",
+   "faction": "orc",
+   "doctrine": "orc_ironjaw",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "shield_iron_spike": {
+   "nameTh": "โล่เหล็กหนาม",
+   "slot": "offhand",
+   "art": "spike_round",
+   "faction": "orc",
+   "doctrine": "orc_ironjaw",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_great_cleaver": {
+   "nameTh": "มีดสับยักษ์",
+   "slot": "weapon",
+   "art": "cleaver",
+   "faction": "orc",
+   "doctrine": "orc_ironjaw",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_horned_pelt": {
+   "nameTh": "หนังสัตว์มีเขา",
+   "slot": "helm",
+   "art": "horned",
+   "faction": "orc",
+   "doctrine": "orc_raiders",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_wolf_hide": {
+   "nameTh": "หนังหมาป่า",
+   "slot": "armor",
+   "art": "hide",
+   "faction": "orc",
+   "doctrine": "orc_raiders",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_twin_choppas": {
+   "nameTh": "มีดสับคู่",
+   "slot": "weapon",
+   "art": "twin",
+   "faction": "orc",
+   "doctrine": "orc_raiders",
+   "bonus": {
+    "stat": "hero.flankBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_wolf_totem": {
+   "nameTh": "เสาโทเท็มหมาป่า",
+   "slot": "back",
+   "art": "totem",
+   "faction": "orc",
+   "doctrine": "orc_raiders",
+   "bonus": {
+    "stat": "hero.flankBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_skull_mask": {
+   "nameTh": "หน้ากากกะโหลก",
+   "slot": "helm",
+   "art": "skullmask",
+   "faction": "orc",
+   "doctrine": "orc_blood_shaman",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_shaman_mantle": {
+   "nameTh": "ผ้าคลุมชาแมน",
+   "slot": "armor",
+   "art": "mantle",
+   "faction": "orc",
+   "doctrine": "orc_blood_shaman",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_totem_staff": {
+   "nameTh": "ไม้เท้าโทเท็ม",
+   "slot": "weapon",
+   "art": "staff",
+   "faction": "orc",
+   "doctrine": "orc_blood_shaman",
+   "bonus": {
+    "stat": "hero.magicBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_spirit_torch": {
+   "nameTh": "คบไฟวิญญาณ",
+   "slot": "back",
+   "art": "torch",
+   "faction": "orc",
+   "doctrine": "orc_blood_shaman",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_rusted_crest": {
+   "nameTh": "หมวกหงอนสนิม",
+   "slot": "helm",
+   "art": "crested",
+   "faction": "undead",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "armor_tattered_plate": {
+   "nameTh": "เกราะเหล็กผุ",
+   "slot": "armor",
+   "art": "plate_torn",
+   "faction": "undead",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "wpn_rusted_blade": {
+   "nameTh": "ดาบสนิม",
+   "slot": "weapon",
+   "art": "sword",
+   "faction": "undead",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "shield_broken_kite": {
+   "nameTh": "โล่ว่าวแตก",
+   "slot": "offhand",
+   "art": "kite_broken",
+   "faction": "undead",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "banner_tattered_cape": {
+   "nameTh": "ผ้าคลุมขาดวิ่น",
+   "slot": "back",
+   "art": "cape_torn",
+   "faction": "undead",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "helm_bone_crown": {
+   "nameTh": "มงกุฎกระดูก",
+   "slot": "helm",
+   "art": "crown",
+   "faction": "undead",
+   "doctrine": "undead_bone_legion",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_rib_plate": {
+   "nameTh": "เกราะซี่โครง",
+   "slot": "armor",
+   "art": "ribcage",
+   "faction": "undead",
+   "doctrine": "undead_bone_legion",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "shield_crypt": {
+   "nameTh": "โล่สุสาน",
+   "slot": "offhand",
+   "art": "tower",
+   "faction": "undead",
+   "doctrine": "undead_bone_legion",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_grave_greatsword": {
+   "nameTh": "ดาบใหญ่หลุมศพ",
+   "slot": "weapon",
+   "art": "greatsword",
+   "faction": "undead",
+   "doctrine": "undead_bone_legion",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_lich_hood": {
+   "nameTh": "ฮู้ดลิช",
+   "slot": "helm",
+   "art": "hood",
+   "faction": "undead",
+   "doctrine": "undead_necromancy",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_necromancer_robe": {
+   "nameTh": "เสื้อคลุมจอมเวทปลุกศพ",
+   "slot": "armor",
+   "art": "robe",
+   "faction": "undead",
+   "doctrine": "undead_necromancy",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_soul_staff": {
+   "nameTh": "ไม้เท้าดวงวิญญาณ",
+   "slot": "weapon",
+   "art": "staff",
+   "faction": "undead",
+   "doctrine": "undead_necromancy",
+   "bonus": {
+    "stat": "hero.magicBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_soul_lantern": {
+   "nameTh": "ตะเกียงวิญญาณ",
+   "slot": "back",
+   "art": "lantern",
+   "faction": "undead",
+   "doctrine": "undead_necromancy",
+   "bonus": {
+    "stat": "hero.magicBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_wraith_mask": {
+   "nameTh": "หน้ากากภูต",
+   "slot": "helm",
+   "art": "mask",
+   "faction": "undead",
+   "doctrine": "undead_wraith",
+   "bonus": {
+    "stat": "hero.ambushBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_spectral_shroud": {
+   "nameTh": "ผ้าห่อวิญญาณ",
+   "slot": "armor",
+   "art": "robe",
+   "faction": "undead",
+   "doctrine": "undead_wraith",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_wraith_scythe": {
+   "nameTh": "เคียวภูต",
+   "slot": "weapon",
+   "art": "scythe",
+   "faction": "undead",
+   "doctrine": "undead_wraith",
+   "bonus": {
+    "stat": "hero.ambushBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_tattered_wraith": {
+   "nameTh": "ผ้าภูตขาดวิ่น",
+   "slot": "back",
+   "art": "cape_torn",
+   "faction": "undead",
+   "doctrine": "undead_wraith",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_iron_cap": {
+   "nameTh": "หมวกเหล็กครอบ",
+   "slot": "helm",
+   "art": "cap_nasal",
+   "faction": "dwarf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "armor_chain_tunic": {
+   "nameTh": "เสื้อเกราะโซ่",
+   "slot": "armor",
+   "art": "chain",
+   "faction": "dwarf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "wpn_smith_hammer": {
+   "nameTh": "ค้อนช่างตีเหล็ก",
+   "slot": "weapon",
+   "art": "hammer",
+   "faction": "dwarf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "shield_round_iron": {
+   "nameTh": "โล่กลมเหล็ก",
+   "slot": "offhand",
+   "art": "round",
+   "faction": "dwarf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "banner_clan_cloak": {
+   "nameTh": "ผ้าคลุมตระกูล",
+   "slot": "back",
+   "art": "cape",
+   "faction": "dwarf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "helm_bastion_crown": {
+   "nameTh": "มงกุฎป้อมปราการ",
+   "slot": "helm",
+   "art": "crown",
+   "faction": "dwarf",
+   "doctrine": "dwarf_iron_bastion",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_bastion_plate": {
+   "nameTh": "เกราะป้อมปราการ",
+   "slot": "armor",
+   "art": "plate",
+   "faction": "dwarf",
+   "doctrine": "dwarf_iron_bastion",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "shield_tower_dwarf": {
+   "nameTh": "โล่หอคอยขุนเขา",
+   "slot": "offhand",
+   "art": "tower",
+   "faction": "dwarf",
+   "doctrine": "dwarf_iron_bastion",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_war_maul": {
+   "nameTh": "ค้อนศึกใหญ่",
+   "slot": "weapon",
+   "art": "maul",
+   "faction": "dwarf",
+   "doctrine": "dwarf_iron_bastion",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_engineer_goggles": {
+   "nameTh": "แว่นช่างกล",
+   "slot": "helm",
+   "art": "goggles",
+   "faction": "dwarf",
+   "doctrine": "dwarf_runesmith",
+   "bonus": {
+    "stat": "hero.siegeBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_tinker_rig": {
+   "nameTh": "ชุดช่างกล",
+   "slot": "armor",
+   "art": "harness",
+   "faction": "dwarf",
+   "doctrine": "dwarf_runesmith",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_heavy_cannon": {
+   "nameTh": "ปืนใหญ่มือถือ",
+   "slot": "weapon",
+   "art": "cannon",
+   "faction": "dwarf",
+   "doctrine": "dwarf_runesmith",
+   "bonus": {
+    "stat": "hero.siegeBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_rune_gear": {
+   "nameTh": "เฟืองรูน",
+   "slot": "back",
+   "art": "cog",
+   "faction": "dwarf",
+   "doctrine": "dwarf_runesmith",
+   "bonus": {
+    "stat": "hero.siegeBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_slayer_crest": {
+   "nameTh": "หงอนนักล่า",
+   "slot": "helm",
+   "art": "mohawk",
+   "faction": "dwarf",
+   "doctrine": "dwarf_slayer",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_slayer_harness": {
+   "nameTh": "สายรัดนักล่า",
+   "slot": "armor",
+   "art": "harness",
+   "faction": "dwarf",
+   "doctrine": "dwarf_slayer",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_twin_runeblade": {
+   "nameTh": "ขวานรูนคู่",
+   "slot": "weapon",
+   "art": "twin",
+   "faction": "dwarf",
+   "doctrine": "dwarf_slayer",
+   "bonus": {
+    "stat": "hero.flankBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_slayer_oath": {
+   "nameTh": "ธงคำสาบาน",
+   "slot": "back",
+   "art": "banner",
+   "faction": "dwarf",
+   "doctrine": "dwarf_slayer",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_sylvan_hood": {
+   "nameTh": "ฮู้ดพงไพร",
+   "slot": "helm",
+   "art": "hood_leaf",
+   "faction": "elf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.ambushBonus",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "armor_leaf_cloak": {
+   "nameTh": "เสื้อคลุมใบไม้",
+   "slot": "armor",
+   "art": "leaf",
+   "faction": "elf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "wpn_elven_bow": {
+   "nameTh": "ธนูเอลฟ์",
+   "slot": "weapon",
+   "art": "bow",
+   "faction": "elf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.rangedBonus",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "shield_sylvan_buckler": {
+   "nameTh": "โล่เล็กพงไพร",
+   "slot": "offhand",
+   "art": "buckler",
+   "faction": "elf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "banner_leaf_mantle": {
+   "nameTh": "ผ้าคลุมใบไม้",
+   "slot": "back",
+   "art": "cape",
+   "faction": "elf",
+   "doctrine": null,
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.02
+   },
+   "craftGold": null
+  },
+  "helm_waywatcher_hood": {
+   "nameTh": "ฮู้ดผู้เฝ้าทาง",
+   "slot": "helm",
+   "art": "hood_leaf",
+   "faction": "elf",
+   "doctrine": "elf_waywatcher",
+   "bonus": {
+    "stat": "hero.ambushBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_ranger_leathers": {
+   "nameTh": "ชุดหนังพราน",
+   "slot": "armor",
+   "art": "leaf",
+   "faction": "elf",
+   "doctrine": "elf_waywatcher",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_star_longbow": {
+   "nameTh": "ธนูยาวดวงดาว",
+   "slot": "weapon",
+   "art": "bow",
+   "faction": "elf",
+   "doctrine": "elf_waywatcher",
+   "bonus": {
+    "stat": "hero.rangedBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_star_quiver": {
+   "nameTh": "ซองธนูดวงดาว",
+   "slot": "back",
+   "art": "quiver",
+   "faction": "elf",
+   "doctrine": "elf_waywatcher",
+   "bonus": {
+    "stat": "hero.rangedBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_archmage_circlet": {
+   "nameTh": "รัดเกล้าจอมเวท",
+   "slot": "helm",
+   "art": "circlet",
+   "faction": "elf",
+   "doctrine": "elf_high_arcana",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_arcane_robes": {
+   "nameTh": "เสื้อคลุมมหาเวท",
+   "slot": "armor",
+   "art": "robe",
+   "faction": "elf",
+   "doctrine": "elf_high_arcana",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_crystal_staff": {
+   "nameTh": "ไม้เท้าคริสตัล",
+   "slot": "weapon",
+   "art": "staff",
+   "faction": "elf",
+   "doctrine": "elf_high_arcana",
+   "bonus": {
+    "stat": "hero.magicBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_arcane_sigil": {
+   "nameTh": "ตรามหาเวท",
+   "slot": "back",
+   "art": "sigil",
+   "faction": "elf",
+   "doctrine": "elf_high_arcana",
+   "bonus": {
+    "stat": "hero.magicBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "helm_dancer_crest": {
+   "nameTh": "หงอนนักระบำ",
+   "slot": "helm",
+   "art": "crested",
+   "faction": "elf",
+   "doctrine": "elf_wardancer",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "armor_wardancer_mail": {
+   "nameTh": "เกราะนักระบำ",
+   "slot": "armor",
+   "art": "chain",
+   "faction": "elf",
+   "doctrine": "elf_wardancer",
+   "bonus": {
+    "stat": "hero.armyDefMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "wpn_twin_blades": {
+   "nameTh": "ดาบคู่",
+   "slot": "weapon",
+   "art": "twin",
+   "faction": "elf",
+   "doctrine": "elf_wardancer",
+   "bonus": {
+    "stat": "hero.flankBonus",
+    "value": 0.03
+   },
+   "craftGold": 60
+  },
+  "banner_dance_ribbon": {
+   "nameTh": "ริบบิ้นระบำ",
+   "slot": "back",
+   "art": "ribbon",
+   "faction": "elf",
+   "doctrine": "elf_wardancer",
+   "bonus": {
+    "stat": "hero.armyAtkMult",
+    "value": 0.03
+   },
+   "craftGold": 60
+  }
+ },
+ "gearRules": {
+  "slots": [
+   "back",
+   "armor",
+   "helm",
+   "weapon",
+   "offhand"
+  ],
+  "note": "ชุดประจำสายตีได้เมื่อเลือกสายนั้น (ทอง × gearCraftCostMult) · ชุดเริ่มต้นได้มาเป็นถ้วยรางวัลเท่านั้น · ถือได้ชิ้นละ 1 ต่อเผ่า",
+  "craftAp": 0,
+  "equipAp": 0
+ },
+ "heroArt": {
+  "viewBox": "0 0 200 260",
+  "layers": [
+   "back",
+   "body",
+   "armor",
+   "head",
+   "hands"
+  ],
+  "paperCut": "#F7F3E8",
+  "bodyAnchors": {
+   "standard": {
+    "skin": "#E2B48C",
+    "head": {
+     "x": 100,
+     "y": 62,
+     "s": 1
+    },
+    "torso": {
+     "x": 100,
+     "y": 95,
+     "sx": 1,
+     "sy": 1
+    },
+    "legs": {
+     "x": 100,
+     "y": 170,
+     "sx": 1,
+     "sy": 1
+    },
+    "handR": {
+     "x": 54,
+     "y": 166
+    },
+    "handL": {
+     "x": 146,
+     "y": 152
+    },
+    "back": {
+     "x": 100,
+     "y": 96,
+     "s": 1
+    }
+   },
+   "bulky": {
+    "skin": "#7C9A52",
+    "head": {
+     "x": 100,
+     "y": 72,
+     "s": 1.06
+    },
+    "torso": {
+     "x": 100,
+     "y": 100,
+     "sx": 1.3,
+     "sy": 0.95
+    },
+    "legs": {
+     "x": 100,
+     "y": 172,
+     "sx": 1.22,
+     "sy": 0.94
+    },
+    "handR": {
+     "x": 40,
+     "y": 170
+    },
+    "handL": {
+     "x": 160,
+     "y": 156
+    },
+    "back": {
+     "x": 100,
+     "y": 101,
+     "s": 1.2
+    }
+   },
+   "gaunt": {
+    "skin": "#D8D2C0",
+    "head": {
+     "x": 100,
+     "y": 58,
+     "s": 0.95
+    },
+    "torso": {
+     "x": 100,
+     "y": 92,
+     "sx": 0.84,
+     "sy": 1.05
+    },
+    "legs": {
+     "x": 100,
+     "y": 171,
+     "sx": 0.8,
+     "sy": 1.05
+    },
+    "handR": {
+     "x": 62,
+     "y": 168
+    },
+    "handL": {
+     "x": 138,
+     "y": 154
+    },
+    "back": {
+     "x": 100,
+     "y": 93,
+     "s": 0.92
+    }
+   },
+   "stout": {
+    "skin": "#D9A47E",
+    "head": {
+     "x": 100,
+     "y": 88,
+     "s": 1.06
+    },
+    "torso": {
+     "x": 100,
+     "y": 118,
+     "sx": 1.2,
+     "sy": 0.78
+    },
+    "legs": {
+     "x": 100,
+     "y": 177,
+     "sx": 1.16,
+     "sy": 0.79
+    },
+    "handR": {
+     "x": 46,
+     "y": 178
+    },
+    "handL": {
+     "x": 154,
+     "y": 168
+    },
+    "back": {
+     "x": 100,
+     "y": 119,
+     "s": 1.05
+    }
+   },
+   "sleek": {
+    "skin": "#EBCDA8",
+    "head": {
+     "x": 100,
+     "y": 52,
+     "s": 0.95
+    },
+    "torso": {
+     "x": 100,
+     "y": 84,
+     "sx": 0.88,
+     "sy": 1.1
+    },
+    "legs": {
+     "x": 100,
+     "y": 166,
+     "sx": 0.84,
+     "sy": 1.11
+    },
+    "handR": {
+     "x": 60,
+     "y": 162
+    },
+    "handL": {
+     "x": 140,
+     "y": 148
+    },
+    "back": {
+     "x": 100,
+     "y": 85,
+     "s": 0.95
+    }
+   }
   }
  }
 };

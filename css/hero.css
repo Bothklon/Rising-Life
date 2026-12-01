@@ -1,0 +1,89 @@
+/* หุ่น Hero กระดาษตัด (js/heroArt.js) + หน้าต่างหอบัญชาการ */
+.hero-fig { width: 100%; height: auto; display: block; overflow: visible; }
+.hero-fig :is(path, rect, circle, ellipse) { stroke: #F7F3E8; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; paint-order: stroke; }
+.hero-fig .ns { stroke: none; }
+.hero-fig .ground { fill: #1B1410; opacity: .22; stroke: none; }
+/* สีชุด: ผูกกับตัวแปรของ Hero แต่ละตัว */
+.hero-fig .hp { fill: var(--hero-primary); }
+.hero-fig .hs { fill: var(--hero-secondary); }
+.hero-fig .ht { fill: var(--hero-trim); }
+.hero-fig .hk { fill: var(--hero-skin); }
+.hero-fig .hr { fill: var(--hero-hair); }
+.hero-fig .hm { fill: #9AA5AD; }
+.hero-fig .hm.dull { fill: #7B7468; }
+.hero-fig .hd { fill: #2A211C; }
+.hero-fig .hw { fill: #7A5332; }
+.hero-fig .hl { fill: #8A5A36; }
+.hero-fig .hb { fill: #E6DDC6; }
+.hero-fig .hc { fill: #D9CDB8; }
+.hero-fig .nose { filter: brightness(.88); }
+.hero-fig .glow { filter: drop-shadow(0 0 3px var(--hero-trim)); }
+/* เส้นตกแต่ง: ไม่มีพื้น */
+.hero-fig :is(.line, .trim, .trim-s, .strap, .rib, .brow, .eye, .slit, .crack, .bow, .string, .spike, .smoke, .line-w, .rim, .sigil, .ribbon-p, .ribbon-t, .arm, .arm-cut) { fill: none; }
+.hero-fig .line { stroke: #2A211C; stroke-width: 1.6; opacity: .55; }
+.hero-fig .line-w { stroke: #7A5332; stroke-width: 2.4; }
+.hero-fig .trim { stroke: var(--hero-trim); stroke-width: 3; }
+.hero-fig .trim-s { stroke: var(--hero-secondary); stroke-width: 4; }
+.hero-fig .rim { stroke: var(--hero-trim); stroke-width: 3.2; }
+.hero-fig .strap { stroke: #5A3A22; stroke-width: 6; }
+.hero-fig .rib { stroke: #E6DDC6; stroke-width: 4.5; }
+.hero-fig .brow { stroke: #2A211C; stroke-width: 3; }
+.hero-fig .eye, .hero-fig .slit { stroke: #2A211C; stroke-width: 2.6; }
+.hero-fig .slit { stroke: var(--hero-trim); }
+.hero-fig .crack { stroke: #2A211C; stroke-width: 2; }
+.hero-fig .bow { stroke: #7A5332; stroke-width: 5.5; }
+.hero-fig .string { stroke: #F7F3E8; stroke-width: 1.2; }
+.hero-fig .spike { stroke: #E6DDC6; stroke-width: 3.5; }
+.hero-fig .smoke { stroke: #CFC6B4; stroke-width: 3; opacity: .8; stroke-dasharray: 4 5; }
+.hero-fig .sigil { stroke: var(--hero-trim); stroke-width: 2.5; opacity: .75; }
+.hero-fig .sigil.thin { stroke-width: 1.2; stroke-dasharray: 3 4; }
+.hero-fig .ribbon-p { stroke: var(--hero-primary); stroke-width: 7; }
+.hero-fig .ribbon-t { stroke: var(--hero-trim); stroke-width: 5; }
+.hero-fig .arm-cut { stroke: #F7F3E8; stroke-width: 15.5; }
+.hero-fig .arm { stroke: var(--hero-secondary); stroke-width: 11; }
+.hero-fig.is-injured { filter: saturate(.45) brightness(.92); }
+.hero-fig.is-slain { filter: grayscale(1) brightness(.75); opacity: .62; }
+.hero-fig.gear-icon .layer-body { opacity: .18; }
+
+/* ---------- หอบัญชาการ */
+.hall-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.hall-tabs .btn { flex: 1 1 0; min-width: 0; }
+.hall-tabs .btn.on { background: var(--gold, #A8874A); color: #1B1410; }
+.hero-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.hero-card { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px; text-align: center; min-height: 0; }
+.hero-card .hero-fig { max-width: 104px; margin: 0 auto; }
+.hero-card b { font-size: 13px; line-height: 1.25; }
+.hero-card small { font-size: 11px; }
+.hero-card.on { outline: 3px solid var(--gold, #A8874A); outline-offset: -3px; }
+.hero-detail { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 14px; margin-top: 12px; align-items: start; }
+.hero-detail .portrait { position: sticky; top: 0; }
+@media (max-width: 640px) {
+  .hero-detail { grid-template-columns: 1fr; }
+  .hero-detail .portrait { position: static; max-width: 180px; margin: 0 auto; }
+}
+.gear-slots { display: grid; gap: 6px; }
+.gear-slot { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: 6px; border-radius: 8px; background: rgba(0, 0, 0, .06); }
+.gear-slot .gear-icon, .armory-item .gear-icon { width: 52px; height: 68px; }
+.gear-slot select { width: 100%; max-width: 100%; font: inherit; font-size: 13px; padding: 4px; }
+.gear-slot .slot-name { font-size: 12px; opacity: .75; }
+.color-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.color-row label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.color-row input[type=color] { width: 40px; height: 32px; padding: 0; border: 2px solid #F7F3E8; border-radius: 6px; background: none; }
+.armory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.armory-item { display: grid; grid-template-columns: 52px 1fr; gap: 6px; align-items: center; padding: 6px; text-align: left; }
+.armory-item small { display: block; font-size: 11px; opacity: .8; }
+.doctrine-card { padding: 10px; border-radius: 10px; background: rgba(0, 0, 0, .06); margin-bottom: 8px; }
+.doctrine-card.on { outline: 3px solid var(--gold, #A8874A); }
+.doctrine-card ul { margin: 6px 0; padding-left: 18px; font-size: 13px; }
+.lead-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.lead-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; }
+.lead-chip .hero-fig { width: 28px; }
+.lead-chip.on { background: var(--gold, #A8874A); color: #1B1410; }
+.city-heroes { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.city-heroes .lead-chip { cursor: pointer; }
+.hero-fate { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.hero-fate .hero-fig { width: 46px; flex: 0 0 auto; }
+.unit-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.unit-pick .btn { flex-direction: column; align-items: flex-start; text-align: left; }
+.ironman-toggle { display: inline-flex; align-items: center; gap: 8px; margin: 6px auto 0; font-size: 14px; cursor: pointer; }
+.ironman-toggle input { width: 18px; height: 18px; }

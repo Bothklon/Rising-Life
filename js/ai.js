@@ -3,7 +3,7 @@
 
 /* global ADV, REP, COUNCIL_ROLES, repTier, isolationIfLost, advisorActive, getVisibleRegionInfo, attackMult, matchupOf, TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
    aliveMain, rel, isAllied, alliesOf, isNeutral, attackTargets, battlePreview, wallCost, recruitGoldCost,
-   espionageCost, incomeOf, chance, rand, pick, clamp, abilityOf */
+   espionageCost, incomeOf, chance, rand, pick, clamp, abilityOf, heroesAt, heroesOf, HERO_RULES, GEAR */
 
 // ---------------------------------------------------------------- สิ่งที่ AI มองเห็น (ผ่านหมอกเหมือนผู้เล่น)
 // AI อ่านข้อมูลเมืองของคนอื่นผ่าน getVisibleRegionInfo() เท่านั้น: ระดับ 1 ใช้ค่ากลางของช่วงทัพ ระดับ 0 ใช้ค่าเดาเฉลี่ย
@@ -127,9 +127,22 @@ function aiHireMercs(id) {
   return !!r && !Cmd.hireMercs(id, r.x.id).error;
 }
 
+// Hero: แต่งตั้งผู้สืบทอดแทนคนที่ตายเมื่อมีเงินเหลือ · ตีชุดประจำสายเมื่อทองล้น (0 AP ทั้งคู่)
+function aiHeroUpkeep(id) {
+  const f = F(id), c = HERO_RULES.successorCost;
+  heroesOf(id, 'slain').filter(h => !h.succeededBy).forEach(h => {
+    if (f.gold >= c.gold + 80 && f.influence >= c.influence + 10) Cmd.appointSuccessor(id, h.id);
+  });
+  if (f.doctrine && f.gold >= 260) {
+    const g = Object.keys(GEAR).find(gid => !Cmd.checkCraft(id, gid));
+    if (g) Cmd.craftGear(id, g);
+  }
+}
+
 function aiTakeTurn(id) {
   const memo = { betrayRoll: {}, proposed: false };
   const d = diff();
+  aiHeroUpkeep(id);
   aiUpdateStances(id);
   aiHireMercs(id);
   // 0) ฉุกเฉินหน้าหนาว (0 AP)
@@ -218,13 +231,15 @@ function aiAct(id, memo, d) {
       } else if (holder && !isNeutral(tr.owner)) s *= 1 - CO.infightReduction * coScale;
       if (t.target === THRONE_ID) s += 40;
       if (!isNeutral(tr.owner)) s -= rel(id, tr.owner) / 4;
-      options.push({ from: src.id, to: t.target, send, s });
+      options.push({ from: src.id, to: t.target, send, s, ratio });
     });
   });
   options.sort((a, b) => b.s - a.s);
   if (options.length) {
     const o = options[0];
-    if (!Cmd.attack(id, o.from, o.to, o.send, chooseAttackTactic(id, o.from, o.to)).error) return true;
+    // Hero นำทัพเฉพาะศึกที่ได้เปรียบชัด (แพ้แล้วเสี่ยงบาดเจ็บ/ตายถาวร)
+    const leaders = o.ratio >= 1.7 ? heroesAt(o.from, id).map(h => h.id) : [];
+    if (!Cmd.attack(id, o.from, o.to, o.send, chooseAttackTactic(id, o.from, o.to), { heroes: leaders }).error) return true;
   }
 
   // 4) แผนลับ

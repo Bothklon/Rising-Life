@@ -7,7 +7,7 @@ const assert = require('assert');
 // ค่าที่มาจาก vm อยู่คนละ realm กับ Node: เทียบผ่าน JSON แทนการเทียบ prototype
 const same = (a, b, msg) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), msg);
 const root = path.join(__dirname, '..');
-const src = ['js/data.js', 'js/engine.js', 'js/ai.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n');
+const src = ['js/data.js', 'js/engine.js', 'js/heroArt.js', 'js/ai.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n');
 
 function memStorage(init = {}) {
   const m = { ...init };
@@ -21,7 +21,7 @@ function fresh(player = 'human', difficulty = 'normal', opts = {}, storage = mem
       checkGameOver, score, Rng, DATA, F, R, REGION, rel, isAllied, alliesOf, battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo,
       attackMult, troopsOf, regionsOf, citiesOf, mod, unitAvailable, recruitCost, takeProportional, lossPlan, frontlineWeight, counterModifier,
       wallPierceOf, synergyOf, armyStrength, unitBonus, heroesAt, heroesOf, spawnHero, maxAlliancesOf, saveGame, readSave, loadGame,
-      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
+      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
       get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty, opts);
   return ctx.api;
@@ -272,7 +272,7 @@ test('บุกด้วยกองระบุชนิด { ชนิด: จ
 test('ปลุกศพ: คนตายได้ทหารราบ = ผู้ตายรวม × (15% + Hero 10%)', () => {
   const A = fresh('undead'); fixed(A);
   A.R('N03').units = { vanguard: 200 };
-  const rep = A.Cmd.attack('undead', 'U_CAP', 'N03', 150, 'assault').report;
+  const rep = A.Cmd.attack('undead', 'U_CAP', 'N03', 150, 'assault', { heroes: ['undead_starter_fallen_lord'] }).report;
   const dead = rep.atkLoss + rep.defLoss;
   assert.ok(dead > 0);
   assert.strictEqual(rep.raised, Math.floor(dead * 0.25));
@@ -365,6 +365,168 @@ test('Hero พักฟื้นครบแล้วกลับมาประ
   h.status = 'injured'; h.recoverTurns = 1;
   A.phaseStartSeason();
   assert.strictEqual(h.status, 'active');
+});
+
+
+console.log('Hero: นำทัพ บาดเจ็บ ตายถาวร ถ้วยรางวัล');
+const H = 'dwarf_starter_high_king';
+test('ชุดเกราะ 85 ชิ้น +2%–3% และทุกชิ้นวาดเป็น SVG ได้', () => {
+  const A = fresh();
+  const ids = Object.keys(A.GEAR);
+  assert.strictEqual(ids.length, 85);
+  ids.forEach(gid => {
+    const g = A.GEAR[gid];
+    assert.ok(g.bonus.value >= 0.02 && g.bonus.value <= 0.03, gid);
+    assert.ok(A.HeroArt.ARTS[g.slot].includes(g.art), `${gid} → ${g.art}`);
+    const svg = A.HeroArt.renderGearIcon(gid, { primary: '#111111', secondary: '#222222', trim: '#333333' }, 'standard');
+    assert.ok(svg.includes('layer-back') && !/undefined|NaN/.test(svg), gid);
+  });
+  A.DATA.factions.forEach(f => {
+    const svg = A.HeroArt.render(A.G.heroes[f.starterHero.id]);
+    ['layer-back', 'layer-body', 'layer-armor', 'layer-head', 'layer-hands', '--hero-primary', '--hero-secondary', '--hero-trim'].forEach(k => assert.ok(svg.includes(k), `${f.id} ${k}`));
+    assert.ok(svg.indexOf('layer-back') < svg.indexOf('layer-body') && svg.indexOf('layer-body') < svg.indexOf('layer-armor')
+      && svg.indexOf('layer-armor') < svg.indexOf('layer-head') && svg.indexOf('layer-head') < svg.indexOf('layer-hands'));
+    assert.ok(!/undefined|NaN/.test(svg), f.id);
+  });
+});
+test('ชุดที่สวมนับเข้าโบนัสในศึก และรวมไม่เกิน +25%', () => {
+  const A = fresh('dwarf');
+  const h = A.G.heroes[H];
+  assert.ok(Math.abs(A.heroCombatBonus([h], 'defense', 'hold', {}) - (0.10 + 0.02 * 3)) < 1e-9); // หมวก เกราะ โล่ = รับ
+  h.skills.push({ stat: 'hero.armyDefMult', value: 0.5 });
+  assert.strictEqual(A.heroCombatBonus([h], 'defense', 'hold', {}), 0.25);
+});
+test('ไม่เลือกนำทัพ = Hero อยู่ที่เดิมและไม่ให้โบนัส', () => {
+  const A = fresh('dwarf'); fixed(A);
+  A.R('N02').units = { vanguard: 5 };
+  const rep = A.Cmd.attack('dwarf', 'D_CAP', 'N02', 100, 'assault').report;
+  assert.ok(rep.captured);
+  same(rep.heroes, []);
+  assert.strictEqual(A.G.heroes[H].location, 'D_CAP');
+});
+test('นำทัพยึดเมืองได้ → Hero เข้าประจำเมืองใหม่', () => {
+  const A = fresh('dwarf'); fixed(A);
+  A.R('N02').units = { vanguard: 5 };
+  const rep = A.Cmd.attack('dwarf', 'D_CAP', 'N02', 100, 'assault', { heroes: [H] }).report;
+  assert.strictEqual(A.G.heroes[H].location, 'N02');
+  assert.strictEqual(rep.heroFates[0].fate, 'advance');
+  assert.ok(A.Cmd.attack('dwarf', 'D_SUB', 'N01', 10, 'assault', { heroes: [H] }).error); // Hero ไม่ได้อยู่เมืองต้นทาง
+});
+test('แพ้ศึกทั่วไป → บาดเจ็บพักฟื้น 3 ฤดูที่เมืองหลวง', () => {
+  const A = fresh('dwarf'); fixed(A, 0.5);
+  A.R('D_SUB').units = { vanguard: 300 };
+  A.G.heroes[H].location = 'D_SUB';
+  A.R('N01').units = { vanguard: 400 }; A.R('N01').wall = 3;
+  const rep = A.Cmd.attack('dwarf', 'D_SUB', 'N01', 200, 'flank', { heroes: [H] }).report;
+  assert.ok(!rep.win && rep.atkLossRatio <= 0.85, `${rep.atkLossRatio}`);
+  const h = A.G.heroes[H];
+  same([h.status, h.recoverTurns, h.location], ['injured', 3, 'D_CAP']);
+  assert.ok(A.F('dwarf').leaderDeadTurns >= 3); // ประมุขนอนเจ็บ
+});
+test('ล้างบาง: แพ้โดยทัพตายเกิน 85% → ตายถาวร · ถ้วยรางวัล 1 ชิ้นไปผู้สังหาร · ที่เหลือกลับคลังเรา', () => {
+  const A = fresh('dwarf'); fixed(A, 0.01); // ทัพที่หนีกลับได้น้อยสุด → เสียเกิน 85%
+  A.R('N02').owner = 'undead'; A.R('N02').units = { vanguard: 900 }; A.R('N02').wall = 3;
+  const rep = A.Cmd.attack('dwarf', 'D_CAP', 'N02', 100, 'assault', { heroes: [H] }).report;
+  const h = A.G.heroes[H];
+  assert.ok(rep.atkLossRatio > 0.85, `${rep.atkLossRatio}`);
+  assert.strictEqual(h.status, 'slain');
+  same(Object.keys(h.gear), []);
+  assert.strictEqual(A.F('undead').armory.length + Object.values(A.heroesOf('undead').reduce((o, x) => Object.assign(o, x.gear), {})).filter(g => A.GEAR[g].faction === 'dwarf').length, 1);
+  assert.strictEqual(A.F('dwarf').armory.length, 4);
+  assert.strictEqual(A.F('dwarf').leadersLost, 1);
+});
+test('ไร้ทางหนี: เมืองถูกตัดขาดทุกด้านแตก → Hero ตายถาวร ผู้ยึดได้ถ้วยรางวัล', () => {
+  const A = fresh('orc'); fixed(A, 0.5);
+  A.R('E_SUB').owner = 'orc'; A.R('LM_02').owner = 'orc';
+  A.R('E_CAP').units = { vanguard: 2 };
+  A.R('LM_02').units = { vanguard: 500 };
+  A.Cmd.attack('orc', 'LM_02', 'E_CAP', 400, 'assault');
+  const h = A.G.heroes.elf_starter_warden;
+  assert.strictEqual(h.status, 'slain');
+  assert.strictEqual(h.killedBy, 'orc');
+  assert.strictEqual(A.F('orc').armory.length, 1);       // ผู้เล่นได้ถ้วยรางวัลเข้าคลัง (ไม่สวมอัตโนมัติ)
+  assert.strictEqual(A.GEAR[A.F('orc').armory[0]].faction, 'elf');
+});
+test('ย้าย Hero เดี่ยว 1 AP เฉพาะโหนดเราที่ติดกัน · โหนดละไม่เกิน 2', () => {
+  const A = fresh('dwarf');
+  assert.ok(A.Cmd.checkMoveHero('dwarf', H, 'N02'));            // ไม่ใช่ของเรา
+  assert.ok(A.Cmd.moveHero('dwarf', H, 'D_SUB').ok);
+  same([A.G.heroes[H].location, A.G.ap], ['D_SUB', 2]);
+  A.F('dwarf').influence = 99;
+  A.Cmd.unlockDoctrine('dwarf', 'dwarf_slayer');
+  A.Cmd.moveHero('dwarf', 'dwarf_hero_slayer', 'D_SUB');
+  A.G.heroes.extra = { ...A.G.heroes[H], id: 'extra', location: 'D_CAP', isLeader: false };
+  assert.ok(/ครบ/.test(A.Cmd.checkMoveHero('dwarf', 'extra', 'D_SUB')));
+});
+test('ย้ายทัพพร้อม Hero (0 AP เพิ่ม) และเช็กช่องปลายทาง', () => {
+  const A = fresh('dwarf');
+  assert.ok(A.Cmd.move('dwarf', 'D_CAP', 'D_SUB', 50, { heroes: [H] }).ok);
+  same([A.G.heroes[H].location, A.G.ap], ['D_SUB', 2]);
+});
+test('ลอบสังหาร: สำเร็จ = พักฟื้น 4 ฤดู · ซ้ำขณะพักฟื้น = ตายถาวร', () => {
+  const A = fresh('human'); fixed(A, 0.01);
+  A.F('human').gold = 999;
+  const r1 = A.Cmd.espionage('human', 'assassinate', { faction: 'orc' });
+  assert.ok(r1.success);
+  const h = A.G.heroes.orc_starter_warlord;
+  same([h.status, h.recoverTurns, r1.heroFate], ['injured', 4, 'injured']);
+  A.F('human').espionageTargetsUsed = []; A.G.ap = 3;
+  const r2 = A.Cmd.espionage('human', 'assassinate', { faction: 'orc', hero: h.id });
+  same([r2.heroFate, h.status], ['slain', 'slain']);
+});
+test('แต่งตั้งผู้สืบทอด: 120 ทอง + 25 อิทธิพล · ไม่มีทักษะเดิม · รับตำแหน่งประมุข', () => {
+  const A = fresh('human');
+  const h = A.G.heroes.human_starter_heir;
+  A.heroSlay(h, 'ทดสอบ');
+  assert.ok(A.Cmd.checkSuccessor('human', h.id));             // อิทธิพลไม่พอ
+  A.F('human').influence = 30;
+  const res = A.Cmd.appointSuccessor('human', h.id);
+  assert.ok(res.ok, res.error);
+  const n = A.G.heroes[res.hero];
+  same([A.F('human').gold, A.F('human').influence, n.skills.length, n.isLeader, n.status], [0, 5, 0, true, 'active']);
+  assert.strictEqual(A.F('human').leaderName, n.nameTh);
+  assert.ok(A.Cmd.checkSuccessor('human', h.id));             // แต่งตั้งซ้ำไม่ได้
+});
+test('Ironman: ผู้เล่นแต่งตั้งผู้สืบทอดไม่ได้ (AI ยังทำได้)', () => {
+  const A = fresh('human', 'normal', { ironman: true });
+  A.F('human').gold = A.F('orc').gold = 500; A.F('human').influence = A.F('orc').influence = 50;
+  A.heroSlay(A.G.heroes.human_starter_heir, 'ทดสอบ');
+  A.heroSlay(A.G.heroes.orc_starter_warlord, 'ทดสอบ');
+  assert.ok(/Ironman/.test(A.Cmd.checkSuccessor('human', 'human_starter_heir')));
+  assert.strictEqual(A.Cmd.checkSuccessor('orc', 'orc_starter_warlord'), null);
+});
+test('ตีชุด: ต้องเลือกสายนั้น · คนแคระราคา ×0.7 · ได้ชิ้นละ 1 · Hero ประจำสายถืออาวุธประจำสาย', () => {
+  const A = fresh('dwarf');
+  A.F('dwarf').gold = 500; A.F('dwarf').influence = 50;
+  assert.ok(A.Cmd.checkCraft('dwarf', 'helm_engineer_goggles'));
+  A.Cmd.unlockDoctrine('dwarf', 'dwarf_runesmith');
+  assert.strictEqual(A.G.heroes.dwarf_hero_runesmith.gear.weapon, 'wpn_heavy_cannon');
+  assert.ok(A.Cmd.checkCraft('dwarf', 'wpn_heavy_cannon'));     // มีแล้ว
+  assert.strictEqual(A.gearCraftCost('dwarf', 'helm_engineer_goggles'), 42);
+  assert.ok(A.Cmd.craftGear('dwarf', 'helm_engineer_goggles').ok);
+  assert.strictEqual(A.F('dwarf').gold, 458);
+  assert.ok(A.Cmd.checkCraft('dwarf', 'wpn_longsword'));        // ชุดเริ่มต้นตีไม่ได้
+});
+test('สวม/ถอดชุด: ชิ้นเก่ากลับคลัง · ย้อมสี 3 ช่องตรวจรูปแบบ', () => {
+  const A = fresh('dwarf');
+  A.F('dwarf').armory.push('helm_great');
+  assert.ok(A.Cmd.equipGear('dwarf', H, 'helm_great').ok);
+  same(A.F('dwarf').armory, ['helm_iron_cap']);
+  assert.ok(A.Cmd.unequipGear('dwarf', H, 'helm').ok);
+  same(A.F('dwarf').armory.sort(), ['helm_great', 'helm_iron_cap']);
+  assert.ok(A.Cmd.setHeroColors('dwarf', H, { primary: 'red' }).error);
+  assert.ok(A.Cmd.setHeroColors('dwarf', H, { trim: '#00ff88' }).ok);
+  assert.strictEqual(A.G.heroes[H].colors.trim, '#00FF88');
+});
+test('เซฟแล้วโหลด: Hero ชุด สี และคลังกลับมาครบ', () => {
+  const st = memStorage();
+  const A = fresh('elf', 'normal', { ironman: true }, st);
+  A.F('elf').armory.push('wpn_greatsword');
+  A.Cmd.setHeroColors('elf', 'elf_starter_warden', { primary: '#123456' });
+  A.saveGame();
+  const B = fresh('human', 'normal', {}, st);
+  B.loadGame();
+  same([B.G.ironman, B.F('elf').armory, B.G.heroes.elf_starter_warden.colors.primary], [true, ['wpn_greatsword'], '#123456']);
 });
 
 console.log('เงื่อนไขชนะ');
