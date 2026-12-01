@@ -221,6 +221,9 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 - **เพิ่มชุดใหม่** = เพิ่ม 1 entry ใน JSON (ถ้าใช้ art เดิม) หรือเพิ่ม 1 ฟังก์ชัน art · **เพิ่มโครงร่างใหม่** = เพิ่ม `bodyAnchors` + ใบหน้าใน `bodyLayer()`
 
 ### 4.1 คัตซีนปะทะ (v2.1)
+![คัตซีนปะทะ 4 กรณี × 4 จังหวะ](screenshots/clash-cutscene.png)
+*แถว: Hero ชน Hero (ยึดได้ + Hero ฝ่ายรับสิ้นชีพ) · นครหลวงอัสดง · ติดกับดักค่าย · Hero ผู้เล่นตายถาวร + ชิงชุด + ปลุกศพ — คอลัมน์: 0.3s · 0.85s · 1.3s · 2.9s*
+
 **สัญญาข้อมูล (engine ไม่แตะ DOM):** `resolveAttack()` แนบ `report.clash` = **BattleReport** และ `Cmd.attack()` คืน `{ ok, report, clash }`
 - ฟิลด์: `regionId, regionName, nodeType, isThrone, isCapital, wallBefore, wallBroken, ambushTriggered, winner, captured, highlightTag, highlightLabel` + `attacker/defender { factionId, tactic|stance, tacticLabel|stanceLabel, dominantTag, troopsBefore, losses, raisedDead, heroIds, heroOutcomes[] }`
 - `heroOutcomes[] = { heroId, nameTh, status: survived|injured|slain, trophyGearId, trophyGearName }` · ถ้วยรางวัลอ่านจาก `battleTrophies` (ตัวแปรระดับโมดูล ไม่อยู่ใน `G`)

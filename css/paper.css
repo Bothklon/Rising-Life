@@ -461,7 +461,7 @@ body.calm .city.cue .c-crest path { animation: none; stroke: #E5B84B; stroke-wid
 .cs-clash .cl-trophy { opacity: 0; animation: cl-trophy .6s cubic-bezier(.4, 0, .4, 1) both; }
 @keyframes cl-trophy { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: 1; transform: translate(0, -26px) scale(1); } 100% { opacity: 1; transform: translate(var(--tx), -14px) scale(1); } }
 .cs-clash .cl-spirit { opacity: 0; animation: cl-spirit .7s ease-out both; }
-@keyframes cl-spirit { 0% { opacity: 0; transform: translateY(10px) scale(.4); } 30% { opacity: .95; } 100% { opacity: .85; transform: translateY(-46px) scale(1); } }
+@keyframes cl-spirit { 0% { opacity: 0; transform: translateY(10px) scale(.4); } 30% { opacity: .95; } 100% { opacity: .85; transform: translateY(-24px) scale(1); } }
 
 /* ลดการเคลื่อนไหว: การ์ดสรุปผลนิ่ง (เฟรมสุดท้าย) — ซ่อนเอฟเฟกต์ชั่วคราวและไม่สั่น */
 .cs-static.cs-clash .cl-shake { animation: none !important; }
