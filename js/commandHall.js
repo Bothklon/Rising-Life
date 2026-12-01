@@ -62,14 +62,14 @@ Object.assign(UI, {
   bindCommand(box) {
     const p = G.player;
     const again = () => { UI.render(); UI.openCommand(); };
-    const run = (res, okMsg) => { if (res.error) UI.toast(res.error); else { Sfx.play('coin'); if (okMsg) UI.toast(okMsg); } again(); };
+    const run = (res, okMsg) => { if (res.error) UI.toast(res.error); else { if (!res.doctrine) Sfx.play('coin'); if (okMsg) UI.toast(okMsg); } again(); };
     box.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => UI.openCommand(b.dataset.tab); });
     box.querySelectorAll('[data-hero]').forEach(b => { b.onclick = () => UI.openCommand('heroes', b.dataset.hero); });
     box.querySelectorAll('select[data-equip]').forEach(s => { s.onchange = () => { if (s.value) run(Cmd.equipGear(p, s.dataset.equip, s.value)); }; });
     box.querySelectorAll('[data-unequip]').forEach(b => { b.onclick = () => run(Cmd.unequipGear(p, b.dataset.h, b.dataset.unequip)); });
     box.querySelectorAll('[data-craft]').forEach(b => { b.onclick = () => run(Cmd.craftGear(p, b.dataset.craft), `ตี${GEAR[b.dataset.craft].nameTh}เสร็จแล้ว`); });
     box.querySelectorAll('select[data-give]').forEach(s => { s.onchange = () => { if (s.value) run(Cmd.equipGear(p, s.value, s.dataset.give)); }; });
-    box.querySelectorAll('[data-doctrine]').forEach(b => { b.onclick = () => { const res = Cmd.unlockDoctrine(p, b.dataset.doctrine); if (!res.error) Sfx.play('capture'); run(res, res.ok ? `เลือก${DOCTRINE[b.dataset.doctrine].nameTh}แล้ว` : null); }; });
+    box.querySelectorAll('[data-doctrine]').forEach(b => { b.onclick = () => { const res = Cmd.unlockDoctrine(p, b.dataset.doctrine); if (!res.error) Sfx.sfxDoctrine(); run(res, res.ok ? `เลือก${DOCTRINE[b.dataset.doctrine].nameTh}แล้ว` : null); }; });
     box.querySelectorAll('[data-successor]').forEach(b => { b.onclick = () => { const res = Cmd.appointSuccessor(p, b.dataset.successor); if (res.ok) UI.hall.hero = res.hero; run(res, res.ok ? 'แต่งตั้งผู้สืบทอดแล้ว' : null); }; });
     const mv = box.querySelector('select[data-movehero]');
     if (mv) mv.onchange = () => { if (mv.value) run(Cmd.moveHero(p, mv.dataset.movehero, mv.value)); };

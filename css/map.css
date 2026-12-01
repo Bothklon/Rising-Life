@@ -33,3 +33,12 @@
 body.calm #map .c-encamp.ready rect { animation: none; }
 
 .zoom-ctl .z-tilt { font-size: 13px; font-weight: 700; letter-spacing: -.02em; }
+
+/* ปุ่มลัดจัดทัพ (แผงคำสั่ง/Bottom Sheet) */
+.quick-army { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.quick-army .qa-main { flex: 1 1 100%; justify-content: center; min-height: 40px; }
+.quick-army .qa { flex: 1 1 0; min-width: 52px; min-height: 36px; }
+.quick-army .qa.on { background: var(--gold, #A8874A); color: #1B1410; }
+.army-mix { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; font-size: 12px; }
+.mix-chip { padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .08); }
+@media (max-width: 899px) { .quick-army .qa-main { min-height: 44px; font-size: 14px; } .quick-army .qa { min-height: 40px; } }

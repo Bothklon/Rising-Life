@@ -21,7 +21,7 @@ function fresh(player = 'human', difficulty = 'normal', opts = {}, storage = mem
       checkGameOver, score, Rng, DATA, F, R, REGION, rel, isAllied, alliesOf, battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo,
       attackMult, troopsOf, regionsOf, citiesOf, mod, unitAvailable, recruitCost, takeProportional, lossPlan, frontlineWeight, counterModifier,
       wallPierceOf, synergyOf, armyStrength, unitBonus, heroesAt, heroesOf, spawnHero, maxAlliancesOf, saveGame, readSave, loadGame,
-      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
+      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
       get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty, opts);
   return ctx.api;
@@ -625,6 +625,42 @@ test('AI ใช้ระบบใหม่จริงในเกม: เลื
   assert.ok(doctrine >= 12, `doctrine ${doctrine}/20`);
   assert.ok(camps >= 8, `camps ${camps}/24`);
   assert.ok(special >= 4, `special unit stacks ${special}`);
+});
+
+
+console.log('จัดทัพอัตโนมัติ (ปุ่มทัพหลัก)');
+test('ทัพหลัก: เหลือเฝ้าเมืองครึ่งหนึ่งของศัตรูรอบเมืองที่มองเห็น ส่งที่เหลือ', () => {
+  const A = fresh();
+  A.R('H_SUB').owner = 'orc'; A.R('H_SUB').units = { vanguard: 200 };
+  A.G.intel.human = { H_SUB: 3 };
+  const sg = A.suggestArmy('human', 'H_CAP', 'N01');
+  same([sg.garrison, sg.n], [100, 180]);
+  same(A.suggestArmy('human', 'H_CAP', 'N01', 'move').tactic, null);
+});
+test('ทัพหลัก: เลือกแผนที่ชนะทางและยึดเมืองได้ (ไม่เลือกล้อมตัดเสบียงที่ไม่ยึดเมือง)', () => {
+  const A = fresh();
+  A.R('N01').owner = 'orc';
+  A.G.intel.human = { N01: 3 };
+  A.R('N01').defenseStance = 'ambush';
+  assert.strictEqual(A.suggestArmy('human', 'H_CAP', 'N01').tactic, 'flank');
+  A.R('N01').defenseStance = 'hold';
+  assert.strictEqual(A.suggestArmy('human', 'H_CAP', 'N01').tactic, 'assault');
+  A.R('N01').owner = 'neutral_lord';
+  assert.strictEqual(A.suggestArmy('human', 'H_CAP', 'N01').tactic, 'assault');
+});
+test('ทัพหลัก: ผู้บัญชาการนำทัพเฉพาะเมื่อได้เปรียบมาก', () => {
+  const A = fresh();
+  A.R('N01').units = { vanguard: 20 };
+  same(A.suggestArmy('human', 'H_CAP', 'N01').heroes, ['human_starter_heir']);
+  A.R('N01').units = { vanguard: 600 };
+  same(A.suggestArmy('human', 'H_CAP', 'N01').heroes, []);
+});
+test('ผู้บัญชาการที่สิ้นชีพเก็บชุดตอนตายไว้ให้คัตซีนวาด', () => {
+  const A = fresh();
+  const h = A.G.heroes.human_starter_heir, g = { ...h.gear };
+  A.heroSlay(h, 'ทดสอบ', 'orc');
+  same(h.lastGear, g);
+  assert.ok(A.HeroArt.render(h).includes('is-slain'));
 });
 
 console.log('เงื่อนไขชนะ');

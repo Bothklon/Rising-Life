@@ -3,7 +3,8 @@
 // แต่ละขั้นรอให้ผู้เล่นทำจริง (done) หรือกด "ต่อไป" · ไม่แก้กติกาใน engine.js · บทเรียนไม่บันทึกทับเซฟจริง
 'use strict';
 
-/* global UI, G, R, F, REGION, META, THRONE_ID, TAC, ADV, Rng, newGame, revealIntel, updateSupplyLines, incomeOf, isMobile, MapView, icon, $ */
+/* global UI, G, R, F, REGION, META, THRONE_ID, TAC, ADV, Rng, newGame, revealIntel, updateSupplyLines, incomeOf, isMobile, MapView, icon, $,
+   UNIT, CITY_IDS, TB, HERO_RULES, heroById, MapRenderer */
 
 const rn = id => `<b>${REGION[id].name}</b>`;
 const tn = t => `<b>${TAC.attack[t] ? TAC.attack[t].name : TAC.defense[t].name}</b>`;
@@ -22,364 +23,231 @@ function attackFlow(from, target, tactic, formText) {
   return { target: `city:${target}`, text: `${formText}<br>แตะ ${rn(target)} บนแผนที่` };
 }
 
-// ---------------------------------------------------------------- บทเรียน
+// ---------------------------------------------------------------- บทเรียน (v2.0: ภาคีมนุษย์ · แผนที่ 21 โหนด)
 // step: title · view() คืน { text, target } · next = ปุ่มต่อไป · done() = ทำสำเร็จ · finish = ขั้นสุดท้าย
-// require = { tactic, n }: บังคับแผนบุก/จำนวนทหารตอนยืนยัน (ให้ผลการรบออกมาตามบท)
+// require = { tactic, n, lead }: บังคับแผนบุก/จำนวนทหาร/ให้ผู้บัญชาการนำทัพตอนยืนยัน (ให้ผลการรบออกมาตามบท)
+// ผลการรบทุกฉากตรวจด้วยสูตรจริงที่ Rng = 0.5 แล้ว (ดู tools/test-rules.js หัวข้อโรงเรียนนายทัพ)
+const P0 = 'human';
+const unitIn = (rid, pred) => Object.keys(R(rid).units).some(k => pred(UNIT[k]));
+// ขั้น "เปิดหน้าต่าง/กดปุ่มที่ภาพรวมอาณาจักร": ต้องปิดแผงเมืองก่อน
+const kingdomBtn = (sel, text) => (UI.sel || UI.form ? { target: '[data-cmd="deselect"], [data-cmd="form-cancel"]', text: `${text}<br>กด ${icon('close')} ที่แผงเมืองเพื่อกลับภาพรวมอาณาจักรก่อน` } : { target: sel, text });
 const LESSONS = [
   {
     id: 'basics', title: 'ก้าวแรก', minutes: 3,
-    desc: 'แตะเมือง เกณฑ์ทหาร ตั้งแผนรับ ย้ายทัพ และจบฤดู',
+    desc: 'แตะเมือง เกณฑ์ทหาร ตั้งแผนรับ ย้ายทัพด้วยปุ่มลัด และจบฤดู',
     setup() {},
     steps: [
       {
         title: 'ยินดีต้อนรับสู่โรงเรียนนายทัพ', next: true,
         view: () => ({
           target: `city:${THRONE_ID}`,
-          text: `คุณคือ<b>${F(G.player).leaderName}</b> ประมุขตระกูลอัศวาร ห้าตระกูลกำลังชิงบัลลังก์ ชนะได้ 3 ทาง:
-            <ul><li>ครอง ${rn(THRONE_ID)} (กลางแผนที่) <b>${META.throneWinSeasons} ฤดูติดกัน</b></li><li>กำจัดตระกูลอื่นทั้งหมด</li><li>คะแนนสูงสุดเมื่อครบ ${META.maxYears} ปี</li></ul>
-            ในบทเรียนนี้ ตระกูลอื่นจะยังไม่ขยับ ลองกดได้ตามสบาย`,
+          text: `คุณคือ<b>${F(G.player).leaderName}</b> ผู้นำภาคีมนุษย์ ห้าเผ่ากำลังชิงบัลลังก์อัสดง ชนะได้ 3 ทาง:
+            <ul><li>ครอง ${rn(THRONE_ID)} (กลางแผนที่) <b>${META.throneWinSeasons} ฤดูติดกัน</b> — ระหว่างนั้นทุกเผ่าจะรุมตีคุณ</li>
+            <li>ครองเมือง <b>${META.conquestCityGoal} จาก ${CITY_IDS.length} เมือง</b></li><li>คะแนนสูงสุดเมื่อครบ ${META.maxYears} ปี</li></ul>
+            ในบทเรียนนี้ เผ่าอื่นจะยังไม่ขยับ ลองกดได้ตามสบาย`,
         }),
       },
       {
         title: 'ทรัพยากรและแต้มคำสั่ง', next: true,
         view: () => ({
           target: '#hud',
-          text: `แถบบนคือ ${icon('coin')} ทอง ${icon('wheat')} เสบียง ${icon('scroll')} อิทธิพล ${icon('laurel')} ชื่อเสียง ${icon('troops')} ทหาร
-            และ ${icon('bolt')} <b>แต้มคำสั่ง ฤดูละ ${META.apPerTurn} แต้ม</b> คำสั่งเกือบทุกอย่างใช้ 1 แต้ม
+          text: `แถบบนคือ ${icon('coin')} ทอง ${icon('wheat')} เสบียง ${icon('scroll')} อิทธิพล ${icon('troops')} ทหาร
+            และ ${icon('bolt')} <b>แต้มคำสั่ง ฤดูละ ${META.apPerTurn} แต้ม</b> คำสั่งส่วนใหญ่ใช้ 1 แต้ม
             ตัวเลขเขียว/แดงข้าง ๆ คือรายได้สุทธิของฤดูนี้${isMobile() ? ' (แตะแถบบนเพื่อดูครบทุกค่า)' : ''}`,
         }),
       },
       {
-        title: 'เลือกเมือง', done: () => UI.sel === 'R03',
-        view: () => ({ target: 'city:R03', text: `แตะเมือง ${rn('R03')} บนแผนที่ นี่คือเมืองหน้าด่านของคุณ ติดกับ ${rn('R12')} และ ${rn('R14')} ของลอร์ดอิสระ` }),
+        title: 'เลือกเมือง', done: () => UI.sel === 'H_CAP',
+        view: () => ({ target: 'city:H_CAP', text: `แตะ ${rn('H_CAP')} เมืองหลวงของคุณ บนแผนที่${MapRenderer.mode === '25d' ? ' (ตัวหมากกระดาษตั้งเด้งขึ้นจากกระดาน ปุ่ม <b>2D</b> ข้างแผนที่สลับเป็นแผนที่แบนได้)' : ''}` }),
       },
       {
-        title: 'เกณฑ์ทหาร', done: () => R('R03').troops >= 280,
-        view: () => (UI.sel !== 'R03'
-          ? { target: 'city:R03', text: `แตะ ${rn('R03')} อีกครั้งเพื่อเปิดแผงของเมือง` }
-          : { target: '[data-cmd="recruit"]', text: 'แผงเมืองบอกจำนวนทหาร กำแพง และความไม่สงบ กด <b>เกณฑ์ +80</b> เพื่อเพิ่มทหาร ใช้ทอง เสบียง และ 1 แต้ม (ความไม่สงบของเมืองจะเพิ่มขึ้นเล็กน้อย)' }),
+        title: 'เกณฑ์ทหาร', done: () => R('H_CAP').troops > 280,
+        view: () => (UI.sel !== 'H_CAP'
+          ? { target: 'city:H_CAP', text: `แตะ ${rn('H_CAP')} อีกครั้งเพื่อเปิดแผงของเมือง` }
+          : { target: '[data-cmd="recruit"]', text: `กด <b>เกณฑ์</b> แล้วเลือกชนิดทหาร ทหารพื้นฐาน 3 ชนิดแพ้ชนะกันเป็นวง:
+              <ul><li><b>ทหารราบแนวหน้า</b> ชนะหน่วยจู่โจม (ทนสุด รับดาเมจแทนแนวหลัง)</li><li><b>หน่วยจู่โจมเร็ว</b> ชนะพลยิงและยูนิตเวท</li><li><b>พลยิงระยะไกล</b> ชนะทหารราบ</li></ul>ใช้ทอง เสบียง และ 1 แต้ม` }),
       },
       {
-        title: 'แผนรับประจำเมือง', done: () => R('R03').defenseStance !== 'hold',
-        view: () => (UI.sel !== 'R03'
-          ? { target: 'city:R03', text: `แตะ ${rn('R03')} เพื่อตั้งแผนรับ` }
-          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `แผนรับ<b>ไม่ใช้แต้ม</b> และจะมีผลตอนเมืองถูกบุก แต่ละแผนแพ้ทางกันเป็นวงกลม (บทที่ 2 จะได้ลองจริง) ลองเลือก ${tn('ambush')}` }),
+        title: 'แผนรับประจำเมือง', done: () => R('H_CAP').defenseStance !== 'hold',
+        view: () => (UI.sel !== 'H_CAP'
+          ? { target: 'city:H_CAP', text: `แตะ ${rn('H_CAP')} เพื่อตั้งแผนรับ` }
+          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `แผนรับตั้งได้ฟรี มีผลตอนถูกบุก ลองเปลี่ยนเป็น ${tn('ambush')} ซึ่ง<b>ชนะทางการโหมตี</b> (ปักหลักชนะทางตีโอบ · ซุ่มแพ้ทางตีโอบ)` }),
       },
       {
-        title: 'ย้ายทัพไปหน้าด่าน', done: () => R('R02').troops < 250,
+        title: 'ย้ายทัพด้วยปุ่มลัด', done: () => R('H_SUB').troops > 180,
         view: () => {
-          if (UI.form && UI.form.type === 'move') return { target: '[data-cmd="form-go"]', text: 'เลื่อนเลือกจำนวนทหาร (เหลือไว้เฝ้าเมืองหลวงบ้างก็ได้) แล้วกด <b>ยืนยันการย้ายทัพ</b>' };
-          if (UI.mode && UI.mode.type === 'move') return { target: 'city:R03', text: `แตะ ${rn('R03')} ที่มีวงกะพริบ เพื่อเลือกปลายทาง` };
-          if (UI.sel === 'R02') return { target: '[data-cmd="move"]', text: 'กด <b>ย้ายทัพ</b>' };
-          return { target: 'city:R02', text: `ก่อนบุก ควรรวมทหารไว้ที่เดียวกัน แตะเมืองหลวง ${rn('R02')} แล้วสั่งย้ายทัพไป ${rn('R03')}` };
+          if (UI.form && UI.form.type === 'move') return { target: '[data-cmd="autoarmy"]', text: `ไม่ต้องลากแถบจำนวน กด <b>${icon('bolt')} ทัพหลัก</b> (เหลือเฝ้าเมืองพอดีกับศัตรูรอบ ๆ) หรือ ¼ ½ ¾ แล้วกด <b>ยืนยันการย้ายทัพ</b>` };
+          if (UI.mode && UI.mode.type === 'move') return { target: 'city:H_SUB', text: `แตะ ${rn('H_SUB')} ที่มีวงกะพริบ` };
+          if (UI.sel === 'H_CAP') return { target: '[data-cmd="move"]', text: 'กด <b>ย้ายทัพ</b>' };
+          return { target: 'city:H_CAP', text: `แตะ ${rn('H_CAP')} แล้วย้ายทัพไป ${rn('H_SUB')}` };
         },
       },
       {
         title: 'จบฤดู', done: () => G.turn >= 2,
-        view: () => ({
-          target: '.btn-end',
-          text: 'กด <b>จบฤดู</b> แต้มที่เหลือจะไม่สะสมไปฤดูหน้า ในเกมจริง ตระกูลอื่นจะเดินทัพต่อจากนี้ แล้วจึงคิดรายได้ ต้นฤดูใหม่จะมีข่าว และบางครั้งมี<b>เหตุการณ์สุ่ม</b>ให้เลือกทางแก้',
-        }),
+        view: () => ({ target: '.btn-end', text: 'ใช้แต้มครบหรือพอใจแล้ว กด <b>จบฤดู</b> เผ่าอื่นจะเดินทัพ แล้วรับรายได้ฤดูถัดไป (ฤดูหนาวไร่นาไม่ให้ผล และทหารกินเสบียงเพิ่ม)' }),
       },
       {
-        title: 'จบบทที่ 1', finish: true,
-        view: () => ({
-          target: null,
-          text: `ฤดู${G.turn === 2 ? 'คิมหันต์' : 'ใหม่'}มาถึงแล้ว ทองและเสบียงเพิ่มจากรายได้ และแต้มคำสั่งกลับมาเต็ม ${META.apPerTurn} แต้ม
-            <ul><li><b>เหมันต์</b> (ฤดูที่ 4) ไร่นาไม่ให้ผลผลิต และทหารกินเสบียงเพิ่ม 50%</li><li>ถ้าสงสัยอะไร กด ${icon('gear')} เมนู → <b>วิธีเล่น</b></li></ul>
-            บทถัดไปจะได้ลองบุกจริง`,
-        }),
+        title: 'ผ่านบทที่ 1', finish: true,
+        view: () => ({ text: 'คุณสั่งการได้ครบวงจรแล้ว: เลือกเมือง → คำสั่ง (1 แต้ม) → จบฤดู บทถัดไปจะสอนเลือกแผนบุกให้ชนะทาง' }),
       },
     ],
   },
   {
-    id: 'combat', title: 'ศิลปะการรบ', minutes: 4,
-    desc: 'แผนบุก 3 แบบ ชนะทางหรือแพ้ทางแผนรับ 3 แบบ ได้ลองแพ้ก่อนชนะ',
-    fixedRng: true, // ผลสุ่มกลาง ๆ ทุกครั้ง ศึกในบทจึงออกตามที่เขียนไว้
+    id: 'tactics', title: 'แผนบุกและแผนรับ', minutes: 4, fixedRng: true,
+    desc: 'โหมตีใส่ซุ่มแล้วแพ้ทาง จากนั้นตีโอบให้ชนะทาง',
     setup() {
-      Object.assign(R('R03'), { troops: 600 });
-      Object.assign(R('R02'), { troops: 300 });
-      Object.assign(R('R12'), { owner: 'silathan', troops: 280, wall: 0, defenseStance: 'ambush' });
-      Object.assign(R('R14'), { owner: 'ploengsuriya', troops: 220, wall: 1, defenseStance: 'hold' });
-      revealIntel(G.player, 'R12', 3); revealIntel(G.player, 'R14', 3);
+      Object.assign(R('N01'), { owner: 'orc', wall: 1, defenseStance: 'ambush' });
+      R('N01').units = { vanguard: 300, raider: 60, ranged: 60 };
+      R('H_CAP').units = { vanguard: 420, raider: 160, ranged: 160 };
+      revealIntel(G.player, 'N01', 3);
     },
     steps: [
       {
-        title: 'สายลับรายงานแล้ว', next: true,
+        title: 'อ่านแผนรับของศัตรู', next: true,
         view: () => ({
-          target: 'city:R12',
-          text: `ศัตรูยึด ${rn('R12')} และ ${rn('R14')} ไว้ สายลับของคุณรายงานแผนรับมาแล้ว (ดูได้จากไอคอนข้างเมือง)
-            <ul><li>${rn('R12')}: ${tn('ambush')}</li><li>${rn('R14')}: ${tn('hold')}</li></ul>
-            แผนบุกแต่ละแบบชนะทางหรือแพ้ทางแผนรับเหล่านี้ บทนี้จะได้ลองทั้ง 3 แบบ`,
+          target: 'city:N01',
+          text: `ออร์คยึด ${rn('N01')} ไว้ สายลับรายงานว่าตั้ง ${tn('ambush')} (ไอคอนข้างเมือง)
+            <ul><li>${tn('assault')} แพ้ทางซุ่ม</li><li>${tn('flank')} ชนะทางซุ่ม</li><li>${tn('siege')} ชนะทางปักหลัก แต่ไม่ยึดเมือง</li></ul>`,
         }),
       },
       {
         title: 'ลองโหมตีใส่ซุ่ม', require: { tactic: 'assault', n: 300 }, done: () => Tutorial.flags.battles >= 1,
-        view: () => attackFlow('R03', 'R12', 'assault',
-          `ลองบุก ${rn('R12')} ด้วย ${tn('assault')} 300 นาย (บทเรียนตั้งจำนวนให้แล้ว) ป้ายบนปุ่มแผนบุกจะบอกว่า <b>แพ้ทาง</b> ซุ่มตีสวน เพราะทัพที่บุกตรง ๆ จะถูกซุ่มโจมตีจากด้านข้าง`),
+        view: () => attackFlow('H_CAP', 'N01', 'assault', `ลองบุก ${rn('N01')} ด้วย ${tn('assault')} 300 นาย (บทเรียนตั้งจำนวนให้) ป้ายบนปุ่มแผนบุกจะบอกว่า <b>แพ้ทาง</b>`),
       },
       {
-        title: 'แพ้ทาง!', next: true,
-        view: () => ({
-          target: 'city:R12',
-          text: `โหมตีเจอซุ่มตีสวน ทหารเราเสียหนักและยึดเมืองไม่ได้ แต่ศัตรูก็บาดเจ็บไปส่วนหนึ่ง (ตอนนี้เหลือ ${R('R12').troops} นาย)
-            <br>ก่อนบุกจึงควรรู้แผนรับของศัตรู จะส่งสายลับไปดู หรือเดาจากนิสัยตระกูลก็ได้`,
-        }),
+        title: 'แพ้ทางเสียหนัก', next: true,
+        view: () => ({ target: 'city:N01', text: `โหมตีเจอซุ่ม ทัพเราแตกและยึดไม่ได้ แต่ศัตรูก็บาดเจ็บ (เหลือ ${R('N01').troops} นาย) แผงยืนยันการบุกบอกตัวคูณทุกตัว รวมถึง <b>ชนิดทหารแพ้/ชนะทาง</b> และ <b>เวท/ดินปืนเจาะกำแพง</b>` }),
       },
       {
-        title: 'ตีโอบชนะทางซุ่ม', require: { tactic: 'flank' }, done: () => R('R12').owner === G.player,
-        view: () => attackFlow('R03', 'R12', 'flank',
-          `บุก ${rn('R12')} อีกครั้งด้วย ${tn('flank')} ซึ่ง<b>ชนะทาง</b>ซุ่มตีสวน เพราะทัพแยกอ้อมไปตีกองซุ่มจากด้านหลัง ส่งทหารเกือบทั้งหมดได้เลย`),
+        title: 'ตีโอบชนะทางซุ่ม', require: { tactic: 'flank' }, done: () => R('N01').owner === G.player,
+        view: () => attackFlow('H_CAP', 'N01', 'flank', `บุก ${rn('N01')} อีกครั้งด้วย ${tn('flank')} ซึ่ง<b>ชนะทาง</b>ซุ่ม กด <b>${icon('bolt')} ทัพหลัก</b> เพื่อส่งกำลังส่วนใหญ่ได้เลย`),
       },
       {
-        title: 'ยึดได้!', next: true,
-        view: () => ({
-          target: 'city:R12',
-          text: `${rn('R12')} เป็นของคุณแล้ว เลือกแผนถูกทางทำให้เสียทหารน้อยลงมาก
-            <br>อย่าลืมว่าตีโอบก็<b>แพ้ทาง</b>${tn('hold')} ถ้าเจอเมืองที่ปักหลัก ต้องใช้แผนอื่น`,
-        }),
-      },
-      {
-        title: 'ล้อมเมืองที่ปักหลัก', require: { tactic: 'siege' }, done: () => Tutorial.flags.battles >= 3,
-        view: () => attackFlow('R02', 'R14', 'siege',
-          `${rn('R14')} ตั้ง${tn('hold')} ลองบุกจาก ${rn('R02')} ด้วย ${tn('siege')} ซึ่งชนะทางปักหลัก`),
-      },
-      {
-        title: 'ล้อมได้เสบียง ไม่ได้เมือง', next: true,
-        view: () => ({
-          target: 'city:R14',
-          text: `การล้อมสำเร็จ แต่<b>ไม่ได้ยึดเมือง</b> ทัพเผาเสบียงศัตรู ทำให้เมืองวุ่นวาย และทำป้อมพัง แล้วถอยกลับเมืองเดิม
-            <br>ถ้าอยากได้เมืองที่ปักหลัก ให้ใช้ ${tn('assault')} พร้อมทหารที่มากกว่าชัดเจน`,
-        }),
-      },
-      {
-        title: 'จบบทที่ 2', finish: true,
-        view: () => ({
-          target: null,
-          text: `สรุปวงจรแพ้ทาง:
-            <ul><li>${tn('flank')} ชนะทาง ${tn('ambush')}</li><li>${tn('ambush')} ชนะทาง ${tn('assault')} และ ${tn('siege')}</li>
-            <li>${tn('siege')} ชนะทาง ${tn('hold')} (แต่ไม่ได้เมือง)</li><li>${tn('hold')} ชนะทาง ${tn('flank')}</li>
-            <li>${tn('scorched')}: ฝ่ายรับถอยแล้วเผาเมือง ผู้บุกติดกับดักไฟ (โหมตีหนักสุด) แล้วโดนตีกลับทันที</li></ul>`,
-        }),
+        title: 'ผ่านบทที่ 2', finish: true,
+        view: () => ({ text: `${rn('N01')} เป็นของคุณแล้ว เลือกแผนถูกทางเสียทหารน้อยกว่ามาก ปุ่ม <b>ทัพหลัก</b> จะเลือกแผนที่ชนะทางให้เองเมื่อรู้แผนรับของศัตรู` }),
       },
     ],
   },
   {
-    id: 'defense', title: 'ตั้งรับ', minutes: 4,
-    desc: 'สายลับบอกว่าศัตรูจะบุกด้วยแผนไหน ต้องตั้งแผนรับให้ชนะทาง',
-    fixedRng: true,
+    id: 'units', title: 'ทหารแพ้ทางและสายพัฒนา', minutes: 4, fixedRng: true,
+    desc: 'เลือกสายพัฒนา เกณฑ์ยูนิตพิเศษ แล้วใช้ทหารที่ชนะทางตีทัพจู่โจม',
     setup() {
-      Object.assign(R('R03'), { troops: 300, wall: 1 });
-      Object.assign(R('R12'), { owner: 'silathan', troops: 400, wall: 0 });
-      Object.assign(R('R14'), { owner: 'ploengsuriya', troops: 510, wall: 1 });
-      revealIntel(G.player, 'R12', 3); revealIntel(G.player, 'R14', 3);
-      G.lesson.attacks = [
-        { turn: 1, by: 'silathan', from: 'R12', to: 'R03', n: 385, tactic: 'assault' },
-        { turn: 2, by: 'ploengsuriya', from: 'R14', to: 'R03', n: 450, tactic: 'flank' },
-      ];
+      Object.assign(R('N01'), { owner: 'orc', wall: 0, defenseStance: 'hold' });
+      R('N01').units = { raider: 220 };
+      revealIntel(G.player, 'N01', 3);
+      Object.assign(F(G.player), { influence: 40, gold: 400, food: 300 });
     },
     steps: [
       {
-        title: 'ข่าวด่วนจากสายลับ', next: true,
-        view: () => ({
-          target: 'city:R12',
-          text: `ศิลาธารรวมทัพ 400 นายไว้ที่ ${rn('R12')} และจะ<b>${TAC.attack.assault.name}</b>ใส่ ${rn('R03')} ตอนจบฤดูนี้
-            <br>ฝ่ายเรามีทหาร 300 นาย กำแพง 1 ระดับ ถ้าตั้งรับธรรมดาจะต้านไม่อยู่ ต้องเลือกแผนรับที่<b>ชนะทาง</b>โหมตี`,
-        }),
+        title: 'ดูชนิดทหารของศัตรู', done: () => UI.sel === 'N01',
+        view: () => ({ target: 'city:N01', text: `แตะ ${rn('N01')} ทัพออร์คที่นี่เป็น <b>หน่วยจู่โจมเร็ว</b> ทั้งหมด ซึ่งแพ้ทางทหารราบ ส่วนพลยิงของเราจะเสียเปรียบ` }),
       },
       {
-        title: 'ตั้งซุ่มรับโหมตี', done: () => R('R03').defenseStance === 'ambush',
-        view: () => (UI.sel !== 'R03'
-          ? { target: 'city:R03', text: `แตะ ${rn('R03')}` }
-          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `เลือก ${tn('ambush')} ซึ่งชนะทางโหมตี เพราะทัพที่บุกตรงเข้ามาจะถูกซุ่มตีด้านข้าง แผนรับ<b>ไม่ใช้แต้ม</b>` }),
+        title: 'เลือกสายพัฒนา', done: () => !!F(G.player).doctrine,
+        view: () => kingdomBtn('[data-cmd="command"]', `แต่ละเผ่ามีสายพัฒนา 3 สาย เลือกได้ <b>สายเดียวต่อเกม</b> (25 อิทธิพล · 0 แต้ม) ได้ยูนิตพิเศษ ผู้บัญชาการคนที่สอง ชุดเกราะ และบางสายมีพิธีกรรม
+          <br>กด <b>หอบัญชาการ</b> → แท็บ <b>สายพัฒนา</b> แล้วเลือกสายที่ชอบ (สายเหล็กกล้าได้อัศวินเกราะเหล็ก เป็นทหารราบเกราะหนัก)`),
       },
       {
-        title: 'รอรับศึก', done: () => G.turn >= 2,
-        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b> ศิลาธารจะบุกเข้ามา ผลการรบจะอยู่ในข่าวต้นฤดูหน้า' }),
+        title: 'เกณฑ์ยูนิตพิเศษ', done: () => unitIn('H_CAP', u => !!u.doctrine),
+        view: () => (UI.sel !== 'H_CAP'
+          ? { target: 'city:H_CAP', text: `แตะ ${rn('H_CAP')} แล้วกด <b>เกณฑ์</b>` }
+          : { target: '[data-cmd="recruit"]', text: 'กด <b>เกณฑ์</b> แล้วเลือกยูนิตประจำสายที่เพิ่งปลดล็อก (แพงกว่าแต่แข็งกว่ามาก)' }),
       },
       {
-        title: 'ผลการตั้งรับ', next: true,
-        view: () => (R('R03').owner === G.player
-          ? { target: 'city:R03', text: `ต้านได้! ซุ่มตีสวนทำให้ทัพโหมตีของศิลาธารแตกพ่าย ${rn('R03')} เหลือทหาร ${R('R03').troops} นาย
-              <br>ถ้าตั้งปักหลักไว้ เมืองนี้จะแตก เพราะโหมตีไม่แพ้ทางปักหลัก` }
-          : { target: 'city:R03', text: `${rn('R03')} แตกแล้ว ถ้าตั้ง ${tn('ambush')} ไว้จะต้านได้ ลองเริ่มบทนี้ใหม่จากโรงเรียนนายทัพได้` }),
+        title: 'ใช้ทหารที่ชนะทาง', done: () => R('N01').owner === G.player,
+        view: () => (UI.form && UI.form.to === 'N01'
+          ? { target: '[data-cmd="autoarmy"]', text: 'ดูแถว <b>ชนิดทหารแพ้/ชนะทาง</b> ในตัวคูณ ทหารราบของเราได้เปรียบหน่วยจู่โจม กด <b>ทัพหลัก</b> แล้วยืนยันการบุก' }
+          : attackFlow('H_CAP', 'N01', 'assault', `บุก ${rn('N01')} จาก ${rn('H_CAP')}`)),
       },
       {
-        title: 'ศัตรูก็อ่านทางเรา', skipIf: () => R('R03').owner !== G.player, done: () => R('R02').troops < 250,
-        view: () => {
-          const intro = `เพลิงสุริยาเห็นว่าเราซุ่ม จึงเตรียม<b>${TAC.attack.flank.name}</b> 450 นายจาก ${rn('R14')} ทหารเราเหลือน้อย ต้องเสริมก่อน`;
-          if (UI.form && UI.form.type === 'move') return { target: '[data-cmd="form-go"]', text: 'ส่งทหารเกือบทั้งหมดแล้วกด <b>ยืนยันการย้ายทัพ</b>' };
-          if (UI.mode && UI.mode.type === 'move') return { target: 'city:R03', text: `แตะ ${rn('R03')} ที่มีวงกะพริบ` };
-          if (UI.sel === 'R02') return { target: '[data-cmd="move"]', text: `${intro}<br>กด <b>ย้ายทัพ</b>` };
-          return { target: 'city:R02', text: `${intro}<br>แตะ ${rn('R02')} แล้วย้ายทัพไป ${rn('R03')}` };
-        },
-      },
-      {
-        title: 'เปลี่ยนเป็นปักหลัก', skipIf: () => R('R03').owner !== G.player, done: () => R('R03').defenseStance === 'hold',
-        view: () => (UI.sel !== 'R03'
-          ? { target: 'city:R03', text: `แตะ ${rn('R03')} เพื่อเปลี่ยนแผนรับ` }
-          : { target: '[data-cmd="stance"][data-s="hold"]', text: `${tn('flank')} <b>ชนะทาง</b>ซุ่มตีสวน ถ้ายังซุ่มอยู่เมืองจะแตก เลือก ${tn('hold')} ซึ่งชนะทางตีโอบ (และได้ประโยชน์จากกำแพงเต็มที่)` }),
-      },
-      {
-        title: 'รอรับศึกรอบสอง', skipIf: () => R('R03').owner !== G.player, done: () => G.turn >= 3,
-        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
-      },
-      {
-        title: 'ผลรอบสอง', next: true, skipIf: () => G.turn < 3,
-        view: () => ({
-          target: 'city:R03',
-          text: R('R03').owner === G.player
-            ? `ต้านได้อีกครั้ง! ปักหลักหลังกำแพงหยุดทัพตีโอบได้ ${rn('R03')} เหลือทหาร ${R('R03').troops} นาย`
-            : `${rn('R03')} แตก ถ้าตั้ง ${tn('hold')} พร้อมทหารเสริมจะต้านได้`,
-        }),
-      },
-      {
-        title: 'จบบทที่ 3', finish: true,
-        view: () => ({
-          target: null,
-          text: `ในเกมจริงไม่มีใครบอกแผนบุกให้ ต้องอ่านเอง:
-            <ul><li><b>ส่งสายลับ</b>ส่องเมืองศัตรูที่ติดชายแดน จะเห็นจำนวนทหารจริง</li><li><b>ดูนิสัยตระกูล</b> แผงเมืองศัตรูบอกว่าตระกูลนั้นชอบแผนแบบไหน</li>
-            <li>ศัตรูก็เห็นแผนรับของเราเมื่อเคยปะทะกัน จึงควรเปลี่ยนแผนไม่ให้อ่านทางออก</li><li>ถ้าสู้ไม่ไหวจริง ๆ ${tn('scorched')} ถอยทหารไปเมืองข้างเคียงได้</li></ul>`,
-        }),
+        title: 'ผ่านบทที่ 3', finish: true,
+        view: () => ({ text: 'ทหารแพ้/ชนะทางเพิ่มหรือลดพลังได้ −20% ถึง +25% ตามสัดส่วนในกอง · ยูนิตเวทและดินปืนเจาะกำแพงได้ครึ่งหนึ่ง · คนแคระทนเวท · คนตายปลุกศพจากสนามรบ' }),
       },
     ],
   },
   {
-    id: 'winter', title: 'เหมันต์และสายเสบียง', minutes: 4,
-    desc: 'เสบียงใกล้หมดก่อนหน้าหนาว และมีเมืองถูกตัดขาดจากเมืองหลวง',
-    fixedRng: true,
+    id: 'heroes', title: 'ผู้บัญชาการ', minutes: 3, fixedRng: true,
+    desc: 'หอบัญชาการ ชุด 5 ช่อง ให้ผู้บัญชาการนำทัพ และความเสี่ยงตายถาวร',
     setup() {
-      G.turn = 3; // ใบไม้ร่วง ปีที่ 1
-      Object.assign(R('R02'), { troops: 150 });
-      Object.assign(R('R03'), { owner: 'silathan', troops: 120, wall: 0, defenseStance: 'hold' });
-      Object.assign(R('R12'), { owner: G.player, troops: 320, wall: 0 });
-      F(G.player).food = 10; F(G.player).gold = 150;
-      revealIntel(G.player, 'R03', 3);
-      updateSupplyLines();
+      R('N01').units = { vanguard: 60 };
+      R('H_CAP').units = { vanguard: 300, raider: 60, ranged: 60 };
     },
     steps: [
       {
-        title: 'ใบไม้ร่วง: เสบียงวิกฤต', next: true,
-        view: () => ({
-          target: '.res-food',
-          text: `เหลือเสบียง <b>${F(G.player).food}</b> และได้สุทธิแค่ <b>${incomeOf(G.player).food >= 0 ? '+' : ''}${incomeOf(G.player).food}</b> ต่อฤดู
-            <br>ฤดูหน้าคือ<b>เหมันต์</b> ไร่นาไม่ให้ผลผลิตเลย และทหารกินเสบียงเพิ่ม 50% ถ้าเสบียงหมด ทหารจะหนีทัพและเมืองจะวุ่นวาย`,
-        }),
+        title: 'ผู้บัญชาการของคุณ', next: true,
+        view: () => ({ target: '#layer-heroes .hero-token.mine', text: `ตัวหมากเล็กข้างเมืองคือ <b>${F(G.player).leaderName}</b> ผู้บัญชาการประจำ ${rn('H_CAP')} ให้โบนัสทัพที่นำ (ทักษะ + ชุด รวมไม่เกิน +25%) และลดทหารหนีทัพครึ่งหนึ่ง` }),
       },
       {
-        title: 'เมืองถูกตัดขาด', done: () => UI.sel === 'R12',
-        view: () => ({
-          target: 'city:R12',
-          text: `ศิลาธารยึด ${rn('R03')} ไว้ ทำให้ ${rn('R12')} ลากเส้นกลับเมืองหลวงไม่ได้ แตะ ${rn('R12')} เพื่อดูผล`,
-        }),
+        title: 'เปิดหอบัญชาการ', done: () => !!Tutorial.flags.hall,
+        view: () => (UI.sel === 'H_CAP'
+          ? { target: '[data-cmd="hero"]', text: 'แตะชื่อผู้บัญชาการในแผงเมือง เพื่อดูชุด 5 ช่อง (หมวก เกราะ อาวุธ มือรอง แผ่นหลัง) และย้อมสี 3 ช่องได้ตามใจ ปิดหน้าต่างเมื่อดูเสร็จ' }
+          : { target: 'city:H_CAP', text: `แตะ ${rn('H_CAP')}` }),
       },
       {
-        title: 'ยึดเส้นทางคืน', require: { tactic: 'assault' }, done: () => R('R03').owner === G.player,
-        view: () => attackFlow('R12', 'R03', 'assault',
-          `เมืองที่ <b>${icon('chainBroken')} ถูกตัดขาด</b> ได้ผลผลิตครึ่งเดียว เกณฑ์ทหารไม่ได้ ความไม่สงบเพิ่มทุกฤดู และหน้าหนาวทหารอดตาย 15%
-            <br>บุก ${rn('R03')} จาก ${rn('R12')} ด้วย ${tn('assault')} (ศัตรูปักหลัก ซึ่งไม่ได้ชนะทางโหมตี และเรามีทหารมากกว่าเกือบสามเท่า)`),
+        title: 'ให้ผู้บัญชาการนำทัพ', require: { lead: true }, done: () => heroById('human_starter_heir').location === 'N01',
+        view: () => (UI.form && UI.form.to === 'N01'
+          ? { target: '[data-cmd="lead"]', text: 'แตะชื่อผู้บัญชาการในแถว <b>ผู้บัญชาการนำทัพ</b> (ไม่เสียแต้มเพิ่ม) แล้วยืนยันการบุก เมื่อยึดได้ เขาจะย้ายไปประจำเมืองใหม่' }
+          : attackFlow('H_CAP', 'N01', 'assault', `บุก ${rn('N01')} ที่มีลอร์ดอิสระเฝ้าอยู่น้อย`)),
       },
       {
-        title: 'สายเสบียงกลับมาแล้ว', next: true,
-        view: () => ({
-          target: '.res-food',
-          text: `${rn('R12')} ต่อกลับเมืองหลวงได้แล้ว และ ${rn('R03')} ก็ให้ผลผลิตด้วย เสบียงสุทธิตอนนี้ <b>${incomeOf(G.player).food >= 0 ? '+' : ''}${incomeOf(G.player).food}</b> ต่อฤดู
-            <br>ใบไม้ร่วงผลผลิตดีที่สุดของปี ต้องสะสมไว้ใช้ตอนหน้าหนาว`,
-        }),
+        title: 'ความเสี่ยงของผู้บัญชาการ', next: true,
+        view: () => ({ target: '#layer-heroes .hero-token.mine', text: `<ul><li>แพ้ศึกที่นำ หรือเมืองที่ประจำแตก: บาดเจ็บพักฟื้น ${HERO_RULES.injuredSeasons} ฤดู</li>
+          <li><b>ตายถาวร</b> เมื่อ: ทัพที่นำตายเกิน ${Math.round(HERO_RULES.overrunLossThreshold * 100)}% · ถูกลอบสังหาร/เมืองแตกขณะพักฟื้น · เมืองแตกโดยไม่มีทางหนี</li>
+          <li>ศัตรูที่สังหารได้ชุด 1 ชิ้นไปเป็น<b>ถ้วยรางวัล</b> · แต่งตั้งผู้สืบทอดได้ ${HERO_RULES.successorCost.gold} ทอง + ${HERO_RULES.successorCost.influence} อิทธิพล (ปิดในโหมด Ironman)</li></ul>` }),
       },
       {
-        title: 'เข้าสู่เหมันต์', done: () => G.turn >= 4,
-        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
-      },
-      {
-        title: 'ตลาดมืด', done: () => F(G.player).blackMarketUsed,
-        view: () => (UI.sel || UI.form
-          ? { target: '[data-cmd="deselect"], [data-cmd="form-cancel"]', text: 'ปิดแผงเมืองก่อน (กดปุ่ม × หรือยกเลิก) เพื่อกลับไปที่คำสั่งระดับอาณาจักร' }
-          : { target: '[data-cmd="market"]', text: `เหมันต์มาแล้ว เสบียงสุทธิฤดูนี้ <b>${incomeOf(G.player).food}</b> ตลาดมืดเปิดเฉพาะหน้าหนาว ซื้อเสบียงด้วยทองได้ฤดูละครั้ง และ<b>ไม่ใช้แต้ม</b> กด <b>ตลาดมืด</b>` }),
-      },
-      {
-        title: 'จบบทที่ 4', finish: true,
-        view: () => ({
-          target: null,
-          text: `เคล็ดลับเอาตัวรอดหน้าหนาว:
-            <ul><li>สะสมเสบียงตอนคิมหันต์และใบไม้ร่วง ซึ่งผลผลิตสูง</li><li>รักษาสายเสบียง: เมืองที่ถูกตัดขาดผลผลิตครึ่งเดียว และหน้าหนาวทหารอดตาย</li>
-            <li>ทหารยิ่งมากยิ่งกินเสบียงมาก อย่าเกณฑ์ทหารก่อนหน้าหนาวถ้าเลี้ยงไม่ไหว</li><li>ตลาดมืดช่วยได้ฤดูละครั้งตอนเหมันต์</li>
-            <li>ฝั่งเราก็ตัดสายเสบียงศัตรูได้ ยึดเมืองที่เป็นทางผ่านกลับเมืองหลวงของเขา</li></ul>`,
-        }),
+        title: 'ผ่านบทที่ 4', finish: true,
+        view: () => ({ text: 'ให้ผู้บัญชาการนำเฉพาะศึกที่มั่นใจ ปุ่ม <b>ทัพหลัก</b> จะให้นำทัพเองเมื่อพยากรณ์ได้เปรียบมาก' }),
       },
     ],
   },
   {
-    id: 'throne', title: 'ชิงบัลลังก์', minutes: 5,
-    desc: 'ยึดนครบัลลังก์ แล้วรักษาไว้ขณะที่ตระกูลอื่นรุม',
-    fixedRng: true,
+    id: 'camps', title: 'ค่ายช่องเขาและบัลลังก์', minutes: 4, fixedRng: true,
+    desc: 'ตั้งค่าย บุกฟรีจากค่าย ปิดช่องเขา ซ่อนทัพ และสงครามชิงบัลลังก์',
     setup() {
-      Object.assign(R('R03'), { troops: 700 });
-      Object.assign(R('R07'), { troops: 420 });
-      F(G.player).food = 220;
-      revealIntel(G.player, 'R07', 4);
-      G.lesson.attacks = [{ turn: 2, by: 'kalawari', from: 'R07', to: THRONE_ID, n: 400, tactic: 'assault' }];
+      Object.assign(R('N01'), { owner: 'orc', defenseStance: 'hold' });
+      R('N01').units = { vanguard: 120 };
+      R('H_CAP').units = { vanguard: 300, raider: 60, ranged: 60 };
+      revealIntel(G.player, 'N01', 3);
     },
     steps: [
       {
-        title: 'นครบัลลังก์', next: true,
-        view: () => ({
-          target: `city:${THRONE_ID}`,
-          text: `ครอง ${rn(THRONE_ID)} ให้ได้ <b>${META.throneWinSeasons} ฤดูติดกัน</b> เพื่อชนะ เมืองนี้มีองครักษ์หลวงเฝ้า กำแพง 2 ระดับ และได้โบนัสป้องกันพิเศษ
-            <br>คุณรวมทัพ 700 นายไว้ที่ ${rn('R03')} แล้ว`,
-        }),
+        title: 'ค่ายและแลนด์มาร์ก', next: true,
+        view: () => ({ target: 'city:OUT_01', text: `โหนดรั้วไม้+กระโจมคือ<b>ค่ายช่องเขา</b> เกณฑ์ทหารไม่ได้ แต่เป็นฐานหน้า:
+          <ul><li><b>ตั้งค่าย</b> (เดินทัพเข้า 1 แต้ม) → ตั้งแต่ฤดูหน้า<b>บุกจากค่ายฟรี</b>ฤดูละครั้ง</li><li>ค่ายที่มีทัพ ≥ ${TB.chokepointMinTroops} <b>ปิดช่องเขา</b> ศัตรูข้ามไปตีโหนดรอบค่ายไม่ได้</li>
+          <li>ค่ายตั้งซุ่ม <b>ซ่อนทัพ</b> ศัตรูเห็นเป็นค่ายเปล่า</li><li>ค่ายที่ถูกตัดขาดเสียทหาร ${Math.round(TB.encircledAttrition * 100)}%/ฤดู</li></ul>` }),
       },
       {
-        title: 'บุกนครบัลลังก์', require: { tactic: 'assault' }, done: () => R(THRONE_ID).owner === G.player,
-        view: () => attackFlow('R03', THRONE_ID, 'assault',
-          `องครักษ์หลวง<b>ปักหลักเสมอ</b> ถ้าอยากได้เมืองต้องใช้ ${tn('assault')} ส่งทหารเกือบทั้งหมด`),
+        title: 'ยึดค่ายช่องเขามังกร', done: () => R('OUT_01').owner === G.player,
+        view: () => (UI.form && UI.form.to === 'OUT_01'
+          ? { target: '[data-cmd="autoarmy"]', text: 'ค่ายยังว่าง กด <b>ทัพหลัก</b> แล้วยืนยัน ทัพที่เข้าไปจะตั้งค่ายทันที' }
+          : attackFlow('H_CAP', 'OUT_01', 'assault', `ส่งทัพเข้า ${rn('OUT_01')}`)),
       },
       {
-        title: 'ยึดบัลลังก์ได้!', next: true,
-        view: () => ({
-          target: `city:${THRONE_ID}`,
-          text: `ตอนนี้คุณเป็นผู้ครองนครบัลลังก์ การนับฤดูจะเริ่มเมื่อจบฤดูนี้
-            <ul><li>ได้อิทธิพลเพิ่มทุกฤดู และออก<b>พระราชโองการ</b>ได้</li><li>แต่ตระกูลอื่นจะ<b>ร่วมมือกันรุม</b>ผู้ครองบัลลังก์ ยิ่งใกล้ชนะยิ่งถูกรุมหนัก</li></ul>`,
-        }),
+        title: 'ซ่อนทัพในค่าย', done: () => R('OUT_01').defenseStance === 'ambush',
+        view: () => (UI.sel !== 'OUT_01'
+          ? { target: 'city:OUT_01', text: `แตะ ${rn('OUT_01')}` }
+          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `ตั้ง ${tn('ambush')} ศัตรูที่มีแค่ข่าวชายแดนจะเห็นเป็น <b>ค่ายเปล่า</b> ถ้าบุกเข้ามาจะติดกับดัก (วงแหวนแดงรอบค่ายคือช่องเขาที่ปิดอยู่)` }),
       },
       {
-        title: 'ฤดูแรกบนบัลลังก์', done: () => G.turn >= 2,
-        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
+        title: 'รอหนึ่งฤดู', done: () => G.turn >= 2,
+        view: () => ({ target: '.btn-end', text: 'ค่ายเพิ่งตั้ง บุกฟรีได้ตั้งแต่ฤดูหน้า กด <b>จบฤดู</b>' }),
       },
       {
-        title: 'วารีทมิฬจะบุก', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => R(THRONE_ID).defenseStance === 'ambush',
-        view: () => (UI.sel !== THRONE_ID
-          ? { target: `city:${THRONE_ID}`, text: `ครองแล้ว ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู สายลับรายงานว่าวารีทมิฬจะ<b>${TAC.attack.assault.name}</b> 400 นายจาก ${rn('R07')} แตะ ${rn(THRONE_ID)}` }
-          : { target: '[data-cmd="stance"][data-s="ambush"]', text: `ตั้ง ${tn('ambush')} ซึ่งชนะทางโหมตี` }),
+        title: 'บุกฟรีจากค่าย', done: () => R('N01').owner === G.player,
+        view: () => (UI.form && UI.form.to === 'N01'
+          ? { target: '[data-cmd="autoarmy"]', text: `ป้าย <b>ฟรี</b> บนค่ายแปลว่าพร้อม การบุกนี้ไม่ใช้แต้ม (ยังเหลือ ${G.ap} แต้ม) กด <b>ทัพหลัก</b> แล้วยืนยัน` }
+          : attackFlow('OUT_01', 'N01', 'assault', `บุก ${rn('N01')} จาก ${rn('OUT_01')}`)),
       },
       {
-        title: 'พระราชโองการ', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => F(G.player).decreeCooldown > 0,
-        view: () => (UI.sel || UI.form
-          ? { target: '[data-cmd="deselect"], [data-cmd="form-cancel"]', text: 'พระราชโองการอยู่ในคำสั่งระดับอาณาจักร ปิดแผงเมืองก่อน (กดปุ่ม ×)' }
-          : { target: '[data-cmd="decree"][data-d="royalLevy"]', text: `ผู้ครองบัลลังก์ออกโองการได้ปีละครั้ง กด <b>ระดมพลหลวง</b> เพื่อเพิ่มทหาร ${ADV.royalDecrees.list.royalLevy.troopsGain} นายที่นครบัลลังก์ (ใช้เสบียง ${ADV.royalDecrees.list.royalLevy.foodCost})` }),
+        title: 'สงครามชิงบัลลังก์', next: true,
+        view: () => ({ target: `city:${THRONE_ID}`, text: `${rn(THRONE_ID)} มีกำแพง 3 ชั้นและองครักษ์หลวงหนาแน่น วงแหวน ${META.throneWinSeasons} ช่องคือฤดูที่ต้องครอง
+          <ul><li>ระหว่างครอง <b>ทุกเผ่าประกาศสงคราม</b> ฉีกสัญญาพันธมิตรกับคุณ</li><li>ใช้ค่ายรอบ ๆ เป็นฐาน ล้อมตัดเสบียงให้ป้อมพังก่อน แล้วตีด้วยแผนที่ชนะทาง</li>
+          <li>เวท/ดินปืนเจาะกำแพง · สายดินปืนระเบิดกำแพงพังถาวรได้</li></ul>` }),
       },
       {
-        title: 'รับศึกบนบัลลังก์', skipIf: () => R(THRONE_ID).owner !== G.player, done: () => G.turn >= 3,
-        view: () => ({ target: '.btn-end', text: 'กด <b>จบฤดู</b>' }),
-      },
-      {
-        title: 'บัลลังก์ยังมั่นคง', next: true, skipIf: () => G.turn < 3,
-        view: () => ({
-          target: `city:${THRONE_ID}`,
-          text: R(THRONE_ID).owner === G.player
-            ? `ต้านวารีทมิฬได้ และครองบัลลังก์แล้ว <b>${G.throneHoldSeasons}/${META.throneWinSeasons}</b> ฤดู ในเกมจริงต้องรักษาต่อให้ครบ`
-            : `เสียนครบัลลังก์ไปแล้ว การนับฤดูจะเริ่มใหม่เมื่อเปลี่ยนมือ`,
-        }),
-      },
-      {
-        title: 'จบบทที่ 5', finish: true,
-        view: () => ({
-          target: null,
-          text: `ก่อนชิงบัลลังก์ในเกมจริง:
-            <ul><li>รวมทัพให้ใหญ่ไว้ที่เมืองติดนครบัลลังก์ก่อน เพราะยึดแล้วต้องรับศึกทันที</li><li>เมืองที่เพิ่งยึดได้ ย้ายทหารออกไม่ได้ในฤดูนั้น แต่ย้ายเข้ามาเสริมได้ตั้งแต่ฤดูถัดไป</li>
-            <li>อย่าลืมเมืองหลังบ้าน ระหว่างที่ทุกคนรุมบัลลังก์ อาจมีคนแอบตีเมืองหลวงของคุณ</li><li>ผู้ทรงธรรม (ชื่อเสียง +40) ถูกรุมน้อยลง 25%</li></ul>
-            คุณผ่านโรงเรียนนายทัพครบทุกบทแล้ว ขอให้ได้ครองบัลลังก์ในเกมจริง!`,
-        }),
+        title: 'จบหลักสูตร', finish: true,
+        view: () => ({ text: 'คุณผ่านโรงเรียนนายทัพครบทุกบทแล้ว ขอให้ได้ครองบัลลังก์อัสดงในเกมจริง!' }),
       },
     ],
   },
@@ -417,7 +285,7 @@ const Tutorial = {
   start(id) {
     const lesson = LESSONS.find(l => l.id === id && !l.soon);
     if (!lesson) return;
-    newGame('asawar', 'easy');
+    newGame(P0, 'easy');
     G.tutorial = true;                              // ไม่บันทึกทับเซฟจริง
     G.lesson = { id, freezeAI: true, noEvents: true }; // แช่แข็งโลก
     Rng.random = lesson.fixedRng ? () => 0.5 : Math.random;
@@ -536,6 +404,7 @@ const Tutorial = {
   after('renderPanel', refresh); // เลือกแผนบุก/เลื่อนจำนวน วาดแค่แผงคำสั่งใหม่
   after('modal', refresh);
   after('closeModal', refresh);
+  after('openCommand', () => { if (Tutorial.active) Tutorial.flags.hall = true; });
   // ตั้งจำนวนทหารตามบทเมื่อเปิดหน้าบุก
   after('openForm', () => {
     const st = Tutorial.current();
@@ -547,7 +416,8 @@ const Tutorial = {
     const st = Tutorial.current(), f = UI.form;
     const isAtk = !!(f && f.type === 'attack');
     if (st && st.require && isAtk) {
-      if (f.tactic !== st.require.tactic) { UI.toast(`บทเรียนนี้ให้ลองใช้ ${TAC.attack[st.require.tactic].name}`); return undefined; }
+      if (st.require.tactic && f.tactic !== st.require.tactic) { UI.toast(`บทเรียนนี้ให้ลองใช้ ${TAC.attack[st.require.tactic].name}`); return undefined; }
+      if (st.require.lead && !(f.heroes || []).length) { UI.toast('บทเรียนนี้ให้ผู้บัญชาการนำทัพ แตะชื่อในแถว "ผู้บัญชาการนำทัพ" ก่อน'); return undefined; }
       if (st.require.n) f.n = Math.min(st.require.n, R(f.from).troops - 1);
     }
     const out = confirm.apply(this, args);
@@ -559,12 +429,6 @@ const Tutorial = {
 document.addEventListener('DOMContentLoaded', () => {
   const b = $('#btn-tutorial');
   if (!b) return;
-  // v2.0: บทเรียนชุดเดิมผูกกับแผนที่ 14 เมืองของ v1 — ปิดไว้จนกว่าบทเรียน 5 บทของแผนที่ใหม่จะพร้อม (เฟส 4)
-  if (!REGION.R03) {
-    b.innerHTML = `${icon('help')} โรงเรียนนายทัพ <small>กำลังปรับบทเรียนให้เข้ากับแผนที่ 2.0</small>`;
-    b.onclick = () => UI.toast('โรงเรียนนายทัพกำลังเขียนบทเรียนใหม่สำหรับ 5 เผ่าและแผนที่ 21 โหนด');
-    return;
-  }
   const done = Tutorial.doneSet().size, open = LESSONS.filter(l => !l.soon).length;
   b.innerHTML = `${icon('help')} โรงเรียนนายทัพ <small>บทเรียนสั้น ๆ ทีละเรื่อง${done ? ` · ผ่านแล้ว ${Math.min(done, open)}/${open} บท` : ' · เหมาะกับครั้งแรก'}</small>`;
   b.onclick = () => Tutorial.openList();

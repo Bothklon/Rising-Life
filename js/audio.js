@@ -2,6 +2,7 @@
 //
 // เสียงเอฟเฟกต์ (SFX)
 //   Sfx.play('click' | 'coin' | 'war' | 'capture' | 'covert' | 'season' | 'winter' | 'victory' | 'defeat')
+//   v2: Sfx.sfxDoctrine() · Sfx.sfxEncamp() · Sfx.sfxRitual() · Sfx.sfxPermadeath()  (= play('doctrine' | 'encamp' | 'ritual' | 'permadeath'))
 // เพลงพื้นหลัง (BGM) แบบสุ่มสร้างสด ไม่วนลูป
 //   ชั้นบรรยากาศ: ลม + เตาผิงแผ่ว ๆ (เหมันต์ = ลมหนาวหวีดเบา ๆ)
 //   ชั้นทำนอง: พิณ/ฮาร์ปโทนอุ่นในสเกล D Dorian เดินโน้ตแบบสุ่ม เว้นวลีละ 4–8 วินาที
@@ -18,7 +19,7 @@ const Sfx = (() => {
   const SFX_LEVEL = 0.55, BGM_LEVEL = 0.5;
   const COOLDOWN = 50;
   // เสียงยาวเว้นนานกว่า กันแตรซ้อนเมื่อหลายจุดสั่งพร้อมกัน (เช่น ยึดเมือง + ฉากยึดบัลลังก์)
-  const LONG_COOLDOWN = { war: 400, capture: 1200, victory: 2500, defeat: 2500, winter: 2500 };
+  const LONG_COOLDOWN = { war: 400, capture: 1200, victory: 2500, defeat: 2500, winter: 2500, doctrine: 1500, ritual: 900, permadeath: 2500, encamp: 600 };
   let ctx = null, out = null, noiseBuf = null;
   const last = {};
   const store = {
@@ -168,6 +169,37 @@ const Sfx = (() => {
     victory(t) {
       [[523.3, 0, 0.16], [659.3, 0.17, 0.16], [784, 0.34, 0.16], [1046.5, 0.52, 0.8]].forEach(([f, d, dur]) => horn(t + d, f, dur, 0.15, 2400));
       drum(t, 0.35); drum(t + 0.52, 0.45);
+    },
+    // v2 · เลือกสายพัฒนา: ระฆังทองสามใบไล่ขึ้น (D5 A5 D6) + แตรค้างเป็นคอร์ดเปิด
+    doctrine(t) {
+      [[587.3, 0], [880, 0.14], [1174.7, 0.28]].forEach(([f, d]) => {
+        tone(t + d, { freq: f, type: 'triangle', peak: 0.18, a: 0.003, dec: 0.9 });
+        tone(t + d, { freq: f * 2.4, peak: 0.05, a: 0.003, dec: 0.35 });
+      });
+      horn(t + 0.3, 293.7, 0.7, 0.09, 1400); horn(t + 0.3, 440, 0.7, 0.06, 1400);
+    },
+    // v2 · ตั้งค่าย: ตอกหลักไม้สองครั้ง + ผ้ากระโจมสะบัด
+    encamp(t) {
+      [0, 0.16].forEach(d => {
+        tone(t + d, { freq: 210, type: 'triangle', to: 95, peak: 0.35, a: 0.002, dec: 0.09 });
+        noise(t + d, { type: 'bandpass', freq: 900, q: 2.2, peak: 0.35, dec: 0.05 });
+      });
+      noise(t + 0.32, { freq: 700, sweepTo: 2400, q: 0.6, peak: 0.32, a: 0.03, dec: 0.18 });
+      noise(t + 0.44, { freq: 2200, sweepTo: 800, q: 0.6, peak: 0.22, a: 0.02, dec: 0.16 });
+    },
+    // v2 · พิธีกรรม: ประกายเวทวาบขึ้นเป็นระลอก (Dorian) + เสียงทุ้มสั่นใต้พื้น
+    ritual(t) {
+      [587.3, 659.3, 784, 987.8, 1174.7, 1318.5].forEach((f, i) => tone(t + i * 0.06, { freq: f, type: 'sine', peak: 0.09, a: 0.01, dec: 0.5 }));
+      tone(t, { freq: 73.4, type: 'sawtooth', peak: 0.12, a: 0.25, dec: 0.9, lp: 260 });
+      noise(t + 0.1, { type: 'highpass', freq: 5200, sweepTo: 9000, peak: 0.08, a: 0.2, dec: 0.5 });
+    },
+    // v2 · ผู้บัญชาการตายถาวร: ฆ้องทุ้ม + เสียงโลหะร่วงลงพื้น + แตรต่ำไว้อาลัย
+    permadeath(t) {
+      tone(t, { freq: 98, type: 'sine', peak: 0.4, a: 0.004, dec: 2.2 });
+      tone(t, { freq: 98 * 2.7, type: 'sine', peak: 0.1, a: 0.004, dec: 1.2 });
+      noise(t + 0.45, { type: 'bandpass', freq: 3200, q: 3, peak: 0.2, dec: 0.12 });
+      noise(t + 0.62, { type: 'bandpass', freq: 2600, q: 3, peak: 0.12, dec: 0.1 });
+      horn(t + 0.8, 146.8, 1.1, 0.08, 600);
     },
     // พ่ายแพ้: โน้ตต่ำไล่ลง + กลองหม่น
     defeat(t) {
@@ -443,6 +475,7 @@ const Sfx = (() => {
 
   return {
     play, unlock, setEnabled,
+    sfxDoctrine: () => play('doctrine'), sfxEncamp: () => play('encamp'), sfxRitual: () => play('ritual'), sfxPermadeath: () => play('permadeath'),
     enabled: () => on,
     bgmEnabled: () => bgmOn, setBgmEnabled, bgmStart, mood, duck,
     // ปุ่มลำโพงบนแถบบน: เงียบทั้งหมด / เปิดทั้งหมด

@@ -4,7 +4,7 @@
 /* global ADV, REP, COUNCIL_ROLES, REP_TIER_NAME, repTier, advisorActive, freeScoutAvailable, getVisibleRegionInfo, getIntelLevel, FOG, defenseMult, TAC, ATTACK_TACTICS, DEFENSE_STANCES, effectiveStance, matchupOf, tacticLossMults, tacticAttackMult, DATA, META, ACT, FACTION, MAIN_IDS, REGION, REGION_IDS, THRONE_ID, EVENT, ESPIONAGE_TYPES, ESPIONAGE_LABEL,
    G, F, R, Cmd, newGame, endSeason, loadGame, readSave, saveGame, season, year, diff, regionsOf, troopsOf, aliveMain,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, moveTargets,
-   MapRenderer, nodeStandeeSVG, campBadgesSVG,
+   MapRenderer, nodeStandeeSVG, campBadgesSVG, suggestArmy, takeProportional, UNIT, isCamp,
    battlePreview, seaCost, abilityOf, recruitGoldCost, recruitCost, maxAlliancesOf, consumeLegacySaveNotice, heroesAt, heroesOf, heroById, HeroArt, DOCTRINE, unitSum, HERO_RULES, wallCost, espionageCost, espionageChance, effectiveWall, defenseMult,
    resolveEvent, eventChoiceEnabled, eventSubject, ranking, score, checkConquest, seasonIcon,
    icon, FACTION_ICON, ICON_PATHS, powerChartHTML, bindPowerChart, clamp */
@@ -1098,12 +1098,27 @@ const UI = {
       ${sc ? `<div class="callout">ข้ามทะเลต้องจ่าย ${sc} ทอง</div>` : ''}
       ${tunnel ? '<div class="callout">แผนผังท่อระบายน้ำ: กำแพงนครหลวงอัสดงไม่มีผลในการบุกครั้งนี้</div>' : ''}
       <div class="slider-row"><label for="amt">จำนวนทหาร</label><input type="range" id="amt" min="1" max="${max}" value="${f.n}"><output id="amt-out">${f.n}</output></div>
+      ${UI.quickArmy(f, max)}
       ${UI.leadPicker(f)}
       ${isAtk ? UI.tacticPicker(f.to, f.tactic) + UI.combatBreakdown(f.from, f.to, f.n, f.tactic) : ''}
       <div class="form-actions">
         <button class="btn" type="button" data-cmd="form-cancel">ยกเลิก</button>
         <button class="btn ${isAtk && route.betrayal ? 'btn-danger' : 'btn-primary'}" type="button" data-cmd="form-go">${isAtk ? (route.betrayal ? 'ทรยศและบุก' : 'ยืนยันการบุก') : 'ยืนยันการย้ายทัพ'} (1 แต้ม)</button>
       </div>`;
+  },
+  // ปุ่มลัดจัดทัพ: ไม่ต้องลากแถบซ้ำ ๆ บนมือถือ · "ทัพหลัก" = จัดจำนวน แผนบุก และผู้บัญชาการให้อัตโนมัติ
+  quickArmy(f, max) {
+    const sg = suggestArmy(G.player, f.from, f.to, f.type);
+    const btn = (v, label, on) => `<button class="btn btn-sm qa${on ? ' on' : ''}" type="button" data-cmd="qamt" data-v="${v}">${label}</button>`;
+    const mix = takeProportional(R(f.from).units, f.n);
+    return `<div class="quick-army">
+      <button class="btn btn-sm btn-primary qa-main" type="button" data-cmd="autoarmy" title="เหลือเฝ้าเมือง ${sg.garrison} นาย (ครึ่งหนึ่งของศัตรูรอบเมืองที่มองเห็น)">${icon('bolt')} ทัพหลัก ${sg.n}${f.type === 'attack' ? ` · ${TAC.attack[sg.tactic].name}${sg.heroes.length ? ' · มีผู้บัญชาการนำ' : ''}` : ''}</button>
+      ${btn(0.25, '¼', f.n === Math.max(1, Math.round(max * 0.25)))}${btn(0.5, '½', f.n === Math.max(1, Math.round(max * 0.5)))}${btn(0.75, '¾', f.n === Math.max(1, Math.round(max * 0.75)))}${btn(1, 'ทั้งหมด', f.n === max)}
+    </div>
+    <div class="army-mix" id="army-mix">${UI.armyMixHTML(mix)}</div>`;
+  },
+  armyMixHTML(mix) {
+    return Object.entries(mix).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="mix-chip">${esc(UNIT[k].nameTh)} <b>${n}</b></span>`).join('') || '<span class="muted">—</span>';
   },
   // ผู้บัญชาการที่อยู่เมืองต้นทางเลือกนำทัพได้ (0 แต้มเพิ่ม)
   leadPicker(f) {
@@ -1120,6 +1135,9 @@ const UI = {
     s.oninput = () => {
       UI.form.n = +s.value;
       panel.querySelector('#amt-out').textContent = s.value;
+      const mixEl = panel.querySelector('#army-mix');
+      if (mixEl) mixEl.innerHTML = UI.armyMixHTML(takeProportional(R(UI.form.from).units, UI.form.n));
+      panel.querySelectorAll('.qa').forEach(b => b.classList.remove('on'));
       if (UI.form.type !== 'attack') return;
       if (view(UI.form.to).level < 2) {
         const st2 = knownStance(UI.form.to) || 'hold';
@@ -1146,6 +1164,7 @@ const UI = {
       if (res.error) { UI.toast(res.error); return; }
       UI.form = null; UI.sel = f.to;
       UI.render();
+      if (isCamp(f.to)) Sfx.sfxEncamp();
       FX.march(f.from, f.to, 'move');
       FX.float(f.from, `−${f.n}`, 'info');
       FX.float(f.to, `+${f.n}`, 'gain', 500);
@@ -1158,7 +1177,7 @@ const UI = {
     const rep = res.report;
     Sfx.play('war');
     if (rep.betrayal) setTimeout(() => Sfx.play('covert'), 450);
-    if (rep.captured) setTimeout(() => Sfx.play('capture'), FX.reduced() ? 300 : 1100);
+    if (rep.captured) setTimeout(() => Sfx.play(isCamp(f.to) ? 'encamp' : 'capture'), FX.reduced() ? 300 : 1100);
     UI.form = null; UI.sel = rep.captured ? f.to : f.from;
     UI.render();
     // ลูกศรเดินทัพ → ดาบปะทะ + เมืองสั่น → ผลแพ้ทาง/ชนะทาง แล้วจึงเปิดรายงาน
@@ -1594,8 +1613,15 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
       case 'recruit': UI.openRecruit(rid); break;
       case 'command': UI.openCommand('heroes'); break;
       case 'hero': UI.openCommand('heroes', ds.h); break;
+      case 'qamt': if (UI.form) { const max = R(UI.form.from).troops - 1; UI.form.n = Math.max(1, Math.round(max * +ds.v)); UI.renderPanel(); } break;
+      case 'autoarmy': if (UI.form) {
+        const sg = suggestArmy(G.player, UI.form.from, UI.form.to, UI.form.type);
+        Object.assign(UI.form, { n: sg.n, heroes: sg.heroes.slice() });
+        if (sg.tactic) UI.form.tactic = sg.tactic;
+        UI.renderPanel();
+      } break;
       case 'lead': if (UI.form) { const i = UI.form.heroes.indexOf(ds.h); if (i >= 0) UI.form.heroes.splice(i, 1); else UI.form.heroes.push(ds.h); UI.renderPanel(); } break;
-      case 'ritual': { const res = UI.run(Cmd.ritual(G.player, rid)); if (!res.error) { Sfx.play('covert'); FX.float(rid, res.effects[0] || 'พิธีกรรม', 'gold'); } break; }
+      case 'ritual': { const res = Cmd.ritual(G.player, rid); if (res.error) UI.toast(res.error); else { Sfx.sfxRitual(); FX.float(rid, res.effects[0] || 'พิธีกรรม', 'gold'); } UI.render(); break; }
       case 'wall': if (!UI.run(Cmd.wall(G.player, rid)).error) FX.float(rid, 'กำแพง +1', 'gold'); break;
       case 'feast': if (!UI.run(Cmd.feast(G.player, rid)).error) FX.float(rid, `ไม่สงบ ${ACT.feast.unrestDelta}`, 'gain'); break;
       case 'court': UI.openCourt(); break;
@@ -1605,6 +1631,14 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
     }
   },
 
+  // เสียงฆ้องไว้อาลัยเมื่อผู้บัญชาการของเราตาย หรือเราสังหารผู้บัญชาการศัตรู (ดังครั้งเดียวต่อคน)
+  watchPermadeath() {
+    const seen = UI._slainSeen || (UI._slainSeen = new Set());
+    if (UI._slainGame !== G) { UI._slainGame = G; seen.clear(); heroesOf(G.player).concat(Object.values(G.heroes)).forEach(h => { if (h.status === 'slain') seen.add(h.id); }); return; }
+    const fresh = Object.values(G.heroes).filter(h => h.status === 'slain' && !seen.has(h.id));
+    fresh.forEach(h => seen.add(h.id));
+    if (fresh.some(h => h.faction === G.player || h.killedBy === G.player)) Sfx.sfxPermadeath();
+  },
   run(res, okMsg) {
     if (res.error) UI.toast(res.error);
     else { Sfx.play('coin'); if (okMsg) UI.toast(okMsg); }
@@ -1614,6 +1648,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
 
   render() {
     if (!G) return;
+    UI.watchPermadeath();
     Achievements.watch();
     Sfx.mood({ winter: season().id === 'winter', tension: !!G.throneHolder && !G.over });
     UI.renderHUD(); UI.renderMap(); UI.renderPanel(); UI.renderSheetChrome(); Guide.renderLegend(); UI.renderCue();

@@ -298,6 +298,7 @@ function lootTrophy(h, killer) {
 function heroSlay(h, cause, killer = null) {
   const wasLeader = h.isLeader;
   h.status = 'slain'; h.recoverTurns = 0; h.slainTurn = G.turn; h.slainCause = cause; h.killedBy = killer;
+  h.lastGear = { ...h.gear }; // ชุดที่สวมตอนสิ้นชีพ (ให้คัตซีน/หอบัญชาการวาดหุ่นเต็มชุด)
   const f = F(h.faction);
   f.heroesLost = (f.heroesLost || 0) + 1;
   const trophy = lootTrophy(h, killer);
@@ -954,6 +955,35 @@ function battlePreview(attacker, targetId, troops, tactic = null, stance = null,
   const verdict = ratio >= 1.35 ? 'strong' : ratio >= 1.05 ? 'edge' : ratio >= 0.8 ? 'even' : 'weak';
   return { atk: Math.round(atk), def: Math.round(P.def), ratio, verdict, betrayal, tag: tactic ? matchupOf(tactic, st).tag : null, counter: P.counter, pierce: P.pierce,
     heroAtk: heroCombatBonus(fromId ? leadersFrom(attacker, fromId, heroIds) : [], 'attack', tactic || 'assault', army), heroDef: heroCombatBonus(P.defHeroes, 'defense', st, t.units) };
+}
+
+// ---------- จัดทัพอัตโนมัติ (ปุ่ม "ทัพหลัก" บนมือถือ): เหลือเฝ้าเมืองครึ่งหนึ่งของภัยคุกคามรอบเมืองที่มองเห็น ส่งที่เหลือ
+// แผนบุก: รู้แผนรับ → แผนที่ชนะทาง (ตีโอบก่อน) · ฝ่ายอิสระ → โหมตี · ไม่รู้ → ตีโอบ (เสียทหารน้อย)
+// Hero: นำทัพเมื่อพยากรณ์ได้เปรียบมาก (≥ 1.35 เท่า)
+function suggestArmy(id, fromId, targetId, type = 'attack') {
+  const from = R(fromId), total = from.troops;
+  if (total < 2) return { n: 0, garrison: total, tactic: 'assault', heroes: [] };
+  const threat = REGION[fromId].neighbors.filter(n => n !== targetId).reduce((t, n) => {
+    const o = R(n).owner;
+    return o === id || isNeutral(o) || isAllied(id, o) ? t : t + getVisibleRegionInfo(id, n).troopsEst;
+  }, 0);
+  const garrison = clamp(Math.round(threat * 0.5), 1, total - 1);
+  const n = total - garrison;
+  if (type !== 'attack') return { n, garrison, tactic: null, heroes: [] };
+  const info = getVisibleRegionInfo(id, targetId);
+  // เลือกเฉพาะแผนที่ยึดเมืองได้ (ล้อมตัดเสบียงไม่ยึดเมือง เว้นฝ่ายรับทิ้งเมือง)
+  let tactic = 'flank';
+  const st = isNeutral(info.owner) ? 'hold' : info.defenseStance;
+  if (st) {
+    const capturing = ATTACK_TACTICS.filter(t => !TAC.attack[t].noCapture || st === 'scorched');
+    const wins = capturing.filter(t => matchupOf(t, st).tag === 'atk_win');
+    const even = capturing.filter(t => matchupOf(t, st).tag === 'neutral');
+    tactic = wins.includes('flank') ? 'flank' : wins[0] || (even.includes('assault') ? 'assault' : even[0]) || 'assault';
+  }
+  const all = heroesAt(fromId, id).map(h => h.id);
+  const pv = all.length ? battlePreview(id, targetId, n, tactic, info.defenseStance || 'hold', fromId, all) : null;
+  const heroes = pv && pv.ratio >= 1.35 && info.level >= 1 ? all : [];
+  return { n, garrison, tactic, heroes, threat };
 }
 
 function betray(traitor, victim) {

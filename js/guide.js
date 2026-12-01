@@ -2,7 +2,7 @@
 // ตอบคำถามที่ผู้เล่นใหม่ถามบ่อย: "สู้กับใคร" "ชนะยังไง" "ตานี้ต้องกดอะไร" "ทำไมถึงชนะ/แพ้"
 'use strict';
 
-/* global UI, G, F, R, META, ACT, REGION, REGION_IDS, THRONE_ID, MAIN_IDS, FACTION, Cmd, season, year, regionsOf, troopsOf, aliveMain,
+/* global UI, G, F, R, META, ACT, REGION, REGION_IDS, THRONE_ID, MAIN_IDS, FACTION, Cmd, season, year, regionsOf, troopsOf, aliveMain, citiesOf, CITY_IDS,
    rel, isAllied, alliesOf, isNeutral, factionName, shortName, incomeOf, attackTargets, attackMult, seaCost, recruitGoldCost,
    ranking, scoreParts, emblem, esc, icon, defenseView, knownStance, isMobile, fcolor, fedge, view */
 
@@ -35,8 +35,11 @@ const Guide = {
     if (owner === p) throne = { pct: held / S, cls: 'good', text: `คุณครองอยู่ <b>${held}/${S}</b> ฤดู — รักษาไว้ให้ครบ ${S} ฤดูติดกัน` };
     else if (!isNeutral(owner)) throne = { pct: held / S, cls: held >= 2 ? 'bad' : 'warn', text: `<b>${shortName(owner)}</b> ครองอยู่ ${held}/${S} ฤดู — ถ้าครบ ${S} คุณแพ้ ต้องยึดคืนก่อน` };
     else throne = { pct: 0, cls: '', text: `ยังเป็นขององครักษ์หลวง · ${adj.length ? `บุกได้จาก ${adj.join(', ')}` : 'ต้องยึดเมืองที่ติดนครหลวงอัสดงก่อน'}` };
-    const rivals = aliveMain().filter(id => id !== p);
-    const conquest = { pct: (4 - rivals.length) / 4, cls: '', text: `เหลือคู่แข่ง <b>${rivals.length}</b> ตระกูล: ${rivals.map(id => shortName(id)).join(', ') || '—'}` };
+    // v2: พิชิตแผ่นดิน = ครองเมือง conquestCityGoal จาก 15 (ค่ายและแลนด์มาร์กไม่นับ)
+    const goal = META.conquestCityGoal, mine = citiesOf(p).length;
+    const lead = aliveMain().filter(id => id !== p).sort((a, b) => citiesOf(b).length - citiesOf(a).length)[0];
+    const conquest = { pct: mine / goal, cls: mine >= goal - 2 ? 'good' : lead && citiesOf(lead).length >= goal - 2 ? 'bad' : '',
+      text: `คุณครองเมือง <b>${mine}/${goal}</b>${lead ? ` · ${shortName(lead)} ${citiesOf(lead).length} เมือง` : ''}` };
     const rank = ranking(), me = rank.indexOf(p) + 1, myScore = scoreParts(p).total;
     const other = rank[0] === p ? rank[1] : rank[0];
     const gap = other ? scoreParts(other).total - myScore : 0;
@@ -55,7 +58,7 @@ const Guide = {
     return `<div class="goal-card">
       <div class="h-sec" style="margin-top:4px">เป้าหมาย: ชนะได้ 3 ทาง</div>
       ${row('crown', `ครองนครหลวงอัสดง ${META.throneWinSeasons} ฤดูติดกัน`, g.throne)}
-      ${row('sword', 'กำจัดอีก 4 ตระกูล', g.conquest)}
+      ${row('sword', `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length}`, g.conquest)}
       ${row('chart', `คะแนนสูงสุดเมื่อจบปีที่ ${META.maxYears}`, g.score)}
       <button class="btn btn-sm" type="button" data-cmd="goals">${icon('help')} ใครเป็นใคร · คะแนนมาจากไหน</button></div>`;
   },
@@ -65,14 +68,14 @@ const Guide = {
     if (G.tutorial) return '';
     const p = G.player, S = META.throneWinSeasons, g = Guide.goals();
     const owner = R(THRONE_ID).owner, held = G.throneHolder ? G.throneHoldSeasons : 0;
-    const rivals = aliveMain().filter(id => id !== p).length;
+    const mineC = citiesOf(p).length;
     const plain = h => h.replace(/<[^>]+>/g, '');
     const chip = (ic, val, cls, title) => `<span class="gs ${cls}" title="${esc(plain(title))}">${icon(ic)}<b>${val}</b></span>`;
     const throne = owner === p ? chip('crown', `${held}/${S}`, 'good', `คุณครองนครหลวงอัสดง ${held}/${S} ฤดู`)
       : !isNeutral(owner) ? chip('crown', `${shortName(owner)} ${held}/${S}`, held >= 2 ? 'bad' : 'warn', g.throne.text)
       : chip('crown', `0/${S}`, '', `ครองนครหลวงอัสดง ${S} ฤดูติดกัน · ${g.throne.text}`);
     return `<div class="goal-strip" aria-label="เป้าหมาย">${throne}
-      ${chip('sword', `${4 - rivals}/4`, '', `กำจัดอีก 4 ตระกูล · ${g.conquest.text}`)}
+      ${chip('sword', `${mineC}/${META.conquestCityGoal}`, '', `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length} · ${g.conquest.text}`)}
       ${chip('chart', `#${g.rank}`, g.rank === 1 ? 'good' : '', g.score.text)}
       ${chip('hourglass', `ปี ${year()}/${META.maxYears}`, '', `เหลือ ${Guide.seasonsLeft()} ฤดู`)}</div>`;
   },
@@ -202,7 +205,7 @@ const Guide = {
     if (r.reason === 'throne') return r.win
       ? `คุณยึดนครหลวงอัสดงและป้องกันไว้ได้ครบ ${S} ฤดูติดกัน จึงได้ขึ้นครองราชย์ทันทีโดยไม่ต้องรอจบปีที่ ${META.maxYears}`
       : `${factionName(r.winner)} ครองนครหลวงอัสดงครบ ${S} ฤดูติดกันก่อน — ถ้ามีตระกูลไหนครองถึง 2–3 ฤดู ต้องรีบบุกยึดคืนหรือบ่อนทำลาย`;
-    if (r.reason === 'conquest') return r.win ? 'คุณกำจัดทั้ง 4 ตระกูลจนไม่เหลือคู่แข่ง' : `${factionName(r.winner)} กำจัดตระกูลอื่นจนหมด`;
+    if (r.reason === 'conquest') return r.win ? `คุณครองเมืองครบ ${META.conquestCityGoal} แห่ง พิชิตแผ่นดินอัสดง` : `${factionName(r.winner)} ครองเมืองครบ ${META.conquestCityGoal} แห่ง`;
     if (r.reason === 'eliminated') return 'คุณเสียเมืองสุดท้าย — รักษาทหารไว้ที่ชายแดนและอย่าส่งทัพออกจนเมืองว่าง';
     // ตัดสินด้วยคะแนน
     const me = scoreParts(p), w = r.winner, ws = scoreParts(w);
@@ -232,9 +235,9 @@ const Guide = {
         <div class="h-sec">ชนะได้ 3 ทาง (ทางไหนก่อนก็ได้)</div>
         <ul class="news">
           <li>${icon('crown')} <b>ครองนครหลวงอัสดง ${META.throneWinSeasons} ฤดูติดกัน</b> — ${g.throne.text}</li>
-          <li>${icon('sword')} <b>กำจัดอีก 4 ตระกูล</b> — ${g.conquest.text}</li>
+          <li>${icon('sword')} <b>ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length}</b> — ${g.conquest.text}</li>
           <li>${icon('chart')} <b>คะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears}</b> — ${g.score.text}</li>
-          <li class="warn">คุณ<b>แพ้</b>ถ้าเสียเมืองสุดท้าย หรือตระกูลอื่นทำเงื่อนไขชนะได้ก่อน</li>
+          <li class="warn">คุณ<b>แพ้</b>ถ้าเสียเมืองสุดท้าย หรือเผ่าอื่นทำเงื่อนไขชนะได้ก่อน</li>
           <li>${icon('winter')} เหมันต์ไร่นาไม่ให้ผล และทหารกินเสบียงเพิ่ม 50% — เตรียมเสบียงไว้ตั้งแต่ใบไม้ร่วง</li>
         </ul>
         <div class="h-sec">ใครเป็นใคร</div>
@@ -246,7 +249,7 @@ const Guide = {
         <ol class="news steps">
           <li>ดู <b>คำแนะนำฤดูนี้</b> ในแผงคำสั่ง หรือแตะเมืองของคุณที่ติดศัตรู</li>
           <li>ใช้ <b>3 แต้มคำสั่ง</b>: บุกเมืองข้าง ๆ ที่ได้เปรียบ · เกณฑ์ทหาร · ย้ายทัพไปชายแดน · เสริมกำแพง</li>
-          <li>กด <b>จบฤดู</b> — ตระกูลอื่นเดินทัพ แล้วรายได้เข้า</li>
+          <li>กด <b>จบฤดู</b> — เผ่าอื่นเดินทัพ แล้วรายได้เข้า</li>
         </ol>`,
       // ปุ่มในคำแนะนำ (ไปที่เมือง / เตรียมบุก ...) ปิดหน้าต่างแล้วสั่งงานเหมือนกดจากแผงคำสั่ง
       onOpen: box => box.querySelectorAll('.tips [data-cmd]').forEach(b => { b.onclick = () => { UI.closeModal(); UI.panelCommand(b.dataset.cmd, b.dataset); }; }),

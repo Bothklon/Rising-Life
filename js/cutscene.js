@@ -4,7 +4,7 @@
 //   Cutscene.run([{ id: 'throne', data: { owner } }, ...]) → Promise ที่จบเมื่อเล่นครบคิว (หรือถูกข้าม/ปิดอยู่)
 //   Cutscene.snap() ก่อนคำสั่ง แล้ว Cutscene.diff(snap) หลังคำสั่ง → รายการฉากที่เกิดขึ้น เรียงตามลำดับเหตุการณ์
 //
-// ฉาก: intro · throne · victory · defeat · assassination · betrayal · eliminated
+// ฉาก: intro · throne · victory · defeat · assassination · betrayal · eliminated · heroFall (v2)
 'use strict';
 
 const Cutscene = (() => {
@@ -85,6 +85,19 @@ const Cutscene = (() => {
     'M4 -6 L16 30 L0 50 L-14 32.5 Z',
     'M-40 -14 L4 -6 L-14 32.5 L-40 0 Z',
   ];
+  // หุ่นผู้บัญชาการของผู้เล่น (SVG 5 เลเยอร์จาก heroArt.js) ฐานเท้าที่ (x, y) สูง h
+  const playerHero = () => {
+    if (typeof G === 'undefined' || !G || typeof HeroArt === 'undefined') return null;
+    return leaderOf(G.player) || heroesOf(G.player).filter(h => h.status !== 'slain')[0] || heroesOf(G.player)[0] || null;
+  };
+  const heroFig = (h, x, y, hh, o = {}) => {
+    if (!h) return '';
+    const w = hh * (200 / 260);
+    const gear = h.status === 'slain' && h.lastGear ? h.lastGear : h.gear;
+    const fig = HeroArt.renderParts({ bodyType: FACTION[h.faction].bodyType, colors: h.colors, gear, status: o.status || null },
+      { attrs: `x="${(x - w / 2).toFixed(1)}" y="${(y - hh).toFixed(1)}" width="${w.toFixed(1)}" height="${hh}"`, label: h.nameTh });
+    return o.cls ? `<g class="${o.cls}"${o.delay != null ? at(o.delay) : ''}>${fig}</g>` : fig;
+  };
   const shield = id => `${piece(SHIELD, colorOf(id), { sw: 2.4 })}
     <path d="M0 -48 H40 V0 L0 50 Z" fill="${edgeOf(id)}" opacity=".3"/>${glyph(id, 0, -4, 46)}`;
 
@@ -130,6 +143,7 @@ const Cutscene = (() => {
     // 1) เปิดเกม: ม่านเปิด → จอกล้ม → มงกุฎร่วง → ธง 5 ตระกูลขึ้น
     intro() {
       const ids = MAIN_IDS;
+      const hero = playerHero();
       const xs = [62, 128, 272, 338, 200];
       const flags = ids.map((id, i) => `<g transform="translate(${xs[i] - 18} ${i === 4 ? 232 : 246}) scale(${i === 4 ? 0.9 : 1})"><g class="cs-rise"${at(2.1 + i * 0.16)}>${banner(id)}</g></g>`).join('');
       const drops = [0, 1, 2].map(i => `<path class="cs-spill" d="M0 -3 L3 0 L0 3 L-3 0 Z" fill="#8E1F1A" transform="translate(${150 + i * 9} ${236})"${at(1.35 + i * 0.08)}/>`).join('');
@@ -138,8 +152,9 @@ const Cutscene = (() => {
         svg: stage(`${flags}
           <g transform="translate(126 238)"><g class="cs-topple"${at(0.75)}>${goblet()}</g></g>${drops}
           <g transform="translate(200 236)"><ellipse class="cs-pool" rx="34" ry="5" fill="${P.shadow}" opacity=".3"${at(1.55)}/>
-            <g class="cs-drop"${at(1.1)}>${crown(1.25)}</g></g>`, { curtains: 'open' }),
-        title: 'กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์', sub: 'บัลลังก์ว่างลง · ห้าตระกูลชักธงรบ',
+            <g class="cs-drop"${at(1.1)}>${crown(1.25)}</g></g>
+          ${hero ? `<g transform="translate(0 0)"><g class="cs-rise"${at(2.95)}>${heroFig(hero, 236, 262, 96)}</g></g>` : ''}`, { curtains: 'open' }),
+        title: 'กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์', sub: hero ? `บัลลังก์ว่างลง · ${hero.nameTh}แห่ง${nameOf(hero.faction)}ก้าวออกมาชิงบัลลังก์` : 'บัลลังก์ว่างลง · ห้าเผ่าชักธงรบ',
       };
     },
     // 2) ยึดนครหลวงอัสดง: ปราสาทพับตั้งขึ้น 3 ชั้น → ธงผู้ยึดปักลงกลาง → เริ่มนับ 4 ฤดู
@@ -175,8 +190,9 @@ const Cutscene = (() => {
       return {
         dur: 4.2, curtains: 'open',
         svg: stage(`<g transform="translate(200 122) scale(1.1)"><g class="cs-rise"${at(0.7)}>${shield(p)}</g></g>
-          <g transform="translate(200 236)">${prop}</g>`, { curtains: 'open', front: `<g pointer-events="none">${confetti}</g>` }),
-        title: 'ชัยชนะ!', sub: { throne: 'ขึ้นครองราชบัลลังก์แห่งอัสดง', conquest: 'พิชิตทุกตระกูลทั่วแผ่นดิน', score: 'สภาขุนนางยกให้คุณทรงอำนาจที่สุด' }[reason] || '', tone: 'good',
+          <g transform="translate(200 236)">${prop}</g>
+          <g class="cs-rise"${at(1.0)}>${heroFig(playerHero(), 92, 258, 128)}</g>`, { curtains: 'open', front: `<g pointer-events="none">${confetti}</g>` }),
+        title: 'ชัยชนะ!', sub: { throne: 'ขึ้นครองราชบัลลังก์แห่งอัสดง', conquest: `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length} พิชิตแผ่นดินอัสดง`, score: 'สภาขุนนางยกให้คุณทรงอำนาจที่สุด' }[reason] || '', tone: 'good',
       };
     },
     // 4) พ่ายแพ้: ธงผู้เล่นเอนล้ม → เศษกระดาษปลิว → ไฟเวทีหรี่
@@ -190,7 +206,8 @@ const Cutscene = (() => {
         : winner ? `${reason === 'throne' ? `${nameOf(winner)} ขึ้นครองบัลลังก์` : reason === 'conquest' ? `${nameOf(winner)} พิชิตทั้งแผ่นดิน` : `สภาขุนนางเลือก${nameOf(winner)}`}` : '';
       return {
         dur: 4, curtains: 'static', dim: true,
-        svg: stage(`<g transform="translate(200 240) scale(1.7)"><g class="cs-fall"${at(0.6)}>${banner(p)}</g></g>${scraps}`),
+        svg: stage(`<g transform="translate(200 240) scale(1.7)"><g class="cs-fall"${at(0.6)}>${banner(p)}</g></g>${scraps}
+          <g transform="rotate(-10 112 256)"><g class="cs-fade-in"${at(1.0)}>${heroFig(playerHero(), 112, 262, 104, { status: 'injured' })}</g></g>`),
         title: 'พ่ายแพ้', sub: why, tone: 'bad',
       };
     },
@@ -229,6 +246,20 @@ const Cutscene = (() => {
             <text y="-34" text-anchor="middle" class="cs-svg-t">สัญญาพันธมิตร</text>
           </g>`),
         title: 'การทรยศ!', sub: `${nameOf(traitor)} หักหลังพันธมิตร ${nameOf(victim)}`, tone: 'bad', flash: true,
+      };
+    },
+    // 8) ผู้บัญชาการสิ้นชีพ (v2): หุ่นเอนล้มบนเวที ชิ้นถ้วยรางวัลหลุดปลิวไปหาผู้สังหาร · ไฟเวทีหรี่
+    heroFall({ hero }) {
+      const h = G.heroes[hero];
+      const mine = h.faction === G.player;
+      const killer = h.killedBy && FACTION[h.killedBy] ? h.killedBy : null;
+      return {
+        dur: 3.4, curtains: 'static', dim: true,
+        svg: stage(`<g transform="translate(200 250)"><g class="cs-fall"${at(0.7)}>${heroFig({ ...h, status: 'active', gear: h.lastGear || h.gear }, 0, 6, 150)}</g></g>
+          ${killer ? `<g transform="translate(330 120)"><g class="cs-fade-in"${at(1.5)}>${piece('M-20 -22 H20 V2 L0 24 L-20 2 Z', colorOf(killer), { sw: 1.6 })}${glyph(killer, 0, -3, 22)}</g></g>` : ''}
+          <g transform="translate(70 120)"><g class="cs-fade-in"${at(0.4)}>${piece('M-20 -22 H20 V2 L0 24 L-20 2 Z', colorOf(h.faction), { sw: 1.6 })}${glyph(h.faction, 0, -3, 22)}</g></g>`, { sky: '#5A4A3A' }),
+        title: `${h.nameTh} สิ้นชีพ`, sub: `${h.slainCause || ''}${killer ? ` · ${nameOf(killer)}ยึดชิ้นส่วนชุดไปเป็นถ้วยรางวัล` : ''}${mine && !h.succeededBy ? (G.ironman ? ' · โหมด Ironman: ไม่มีผู้สืบทอด' : ' · แต่งตั้งผู้สืบทอดได้ที่หอบัญชาการ') : ''}`,
+        tone: mine ? 'bad' : 'good',
       };
     },
     // 7) ตระกูลล่มสลาย: ตราร้าว แตกเป็นชิ้น แล้วร่วงหายลงขอบล่าง
@@ -281,7 +312,7 @@ const Cutscene = (() => {
       el.querySelector('.cs-wrap').innerHTML = `${sc.svg}
         <div class="cs-cap ${sc.tone || ''}"><b>${sc.title}</b>${sc.sub ? `<span>${sc.sub}</span>` : ''}</div>`;
       // เสียงประกอบฉาก (ชนะ/แพ้เล่นจาก UI.gameOver เพื่อให้ดังแม้ปิดคัตซีน)
-      const sfx = { intro: 'war', throne: 'capture', assassination: 'covert', betrayal: 'covert', eliminated: 'war' }[item.id];
+      const sfx = { intro: 'war', throne: 'capture', assassination: 'covert', betrayal: 'covert', eliminated: 'war', heroFall: 'permadeath' }[item.id];
       if (typeof Sfx !== 'undefined') { Sfx.duck(true); if (sfx) Sfx.play(sfx); } // หรี่เพลงพื้นหลังระหว่างฉาก
       const prevFocus = document.activeElement;
       el.querySelector('.cs-skip').focus({ preventScroll: true });
@@ -330,6 +361,7 @@ const Cutscene = (() => {
       leader: Object.fromEntries(MAIN_IDS.map(id => [id, F(id).leaderName])),
       council: Object.fromEntries(MAIN_IDS.map(id => [id, Object.fromEntries(COUNCIL_ROLES.map(r => [r, F(id).council ? F(id).council[r].status : null]))])),
       head: G.log[0] || null,
+      slain: Object.values(G.heroes).filter(h => h.status === 'slain').map(h => h.id),
     };
   }
 
@@ -349,7 +381,9 @@ const Cutscene = (() => {
     MAIN_IDS.forEach(id => {
       const f = F(id), fn = factionName(id);
       if ((f.leadersLost || 0) > s.lost[id]) {
-        ev.push({ at: firstIdx(t => t.includes('ถูกลอบสังหาร') && t.includes(s.leader[id])), id: 'assassination', data: { faction: id, name: s.leader[id] } });
+        // v2: ประมุขตายในสนามรบก็นับ leadersLost — ใช้ฉากลอบสังหารเฉพาะเมื่อมีบันทึกการลอบสังหารจริง
+        const i = firstIdx(t => t.includes('ถูกลอบสังหาร') && t.includes(s.leader[id]));
+        if (i < 1e6) ev.push({ at: i, id: 'assassination', data: { faction: id, name: s.leader[id] } });
       }
       COUNCIL_ROLES.forEach(role => {
         if (!f.council || s.council[id][role] === 'vacant' || f.council[role].status !== 'vacant') return;
@@ -359,6 +393,10 @@ const Cutscene = (() => {
       });
       if (s.alive[id] && !f.alive && id !== G.player) ev.push({ at: firstIdx(t => t.includes(`${fn} ล่มสลาย`)), id: 'eliminated', data: { faction: id } });
     });
+    // ผู้บัญชาการที่เพิ่งตายถาวร: ของเรา หรือที่เราสังหาร (ประมุขที่ถูกลอบสังหารใช้ฉากลอบสังหารแทน)
+    Object.values(G.heroes).filter(h => h.status === 'slain' && !(s.slain || []).includes(h.id) && (h.faction === G.player || h.killedBy === G.player))
+      .filter(h => !ev.some(x => x.id === 'assassination' && x.data.faction === h.faction && x.data.name === h.nameTh))
+      .forEach(h => ev.push({ at: firstIdx(t => t.includes(`${h.nameTh} แห่ง`) && t.includes('สิ้นชีพ')), id: 'heroFall', data: { hero: h.id } }));
     const owner = R(THRONE_ID).owner;
     if (owner !== s.throne && !isNeutral(owner)) {
       const elim = ev.filter(x => x.id === 'eliminated').map(x => x.at);

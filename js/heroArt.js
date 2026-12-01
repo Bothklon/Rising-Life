@@ -181,7 +181,8 @@ const HeroArt = (() => {
   }
   function render(hero, opts = {}) {
     if (!hero) return '';
-    return renderParts({ bodyType: FACTION[hero.faction].bodyType, colors: hero.colors, gear: hero.gear, status: hero.status }, { label: hero.nameTh, ...opts });
+    const gear = hero.status === 'slain' && hero.lastGear ? hero.lastGear : hero.gear; // ผู้สิ้นชีพ: วาดชุดที่สวมตอนตาย
+    return renderParts({ bodyType: FACTION[hero.faction].bodyType, colors: hero.colors, gear, status: hero.status }, { label: hero.nameTh, ...opts });
   }
   // ภาพชิ้นส่วนเดี่ยวสำหรับไอคอนในคลังสรรพาวุธ (ใส่บนหุ่นโปร่งของเผ่านั้น)
   function renderGearIcon(gid, colors, bodyType = 'standard') {
