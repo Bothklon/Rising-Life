@@ -17,15 +17,16 @@
 | เก็บงาน | ป้ายแผนที่ไม่ซ้อน (`mapNodes[].label`) · `mod()` หลายขั้น · แท็กเผ่า · นิสัย AI/ตารางรายเผ่าย้ายเข้า JSON · AI รุมผู้นำ + แผนยึดเมือง (ระดับโหด) · รายงานสมดุล | `9b42eee` `cf9936e` |
 
 ### 0.2 ตัวชี้วัด ณ ตอนนี้
-- **เทสต์:** กติกา 77 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) — ผ่านทั้งหมด
+- **เทสต์:** กติกา 78 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) — ผ่านทั้งหมด
 - **เซฟ:** ~16 KB ตอนเริ่ม → ~57 KB ที่ฤดู 47 · เซฟ v1 ถูกลบอัตโนมัติพร้อมแจ้งผู้เล่น
-- **สมดุล (200 เกม):** ระดับปกติ: คะแนนเฉลี่ยทุกเผ่า 708–850 (ไม่มีเผ่าโกง) แต่สัดส่วนอันดับ 1 เอียง (คนแคระ 1%) · ระดับโหด: ออร์คได้อันดับ 1 56% — รายละเอียดส่วนที่ 7
+- **สมดุล (200 เกม หลังปรับรอบ pre-merge):** ระดับปกติ: คะแนนเฉลี่ย 746–866 · อันดับ 1 ทุกเผ่าอยู่ช่วง 6–39% (คนแคระ 1% → 13%) · ระดับโหด: ออร์คยังได้อันดับ 1 52% (เดิม 56%) — รายละเอียดส่วนที่ 7
 
 ### 0.3 เรื่องที่รอ Designer ตัดสิน
-1. **แผนที่ (ต้นเหตุหลักของความเอียง):** ค่าย `OUT_04` ของออร์คติดเมืองอิสระ 2 เมือง · ฝั่งมนุษย์เข้าถึงเมืองอิสระได้แค่ N01 → ปรับเส้นทางหรือเพิ่มทาง
-2. **คนแคระ:** `recruitCountMult 0.8` + เสบียงฐาน 55 → โตช้า พิจารณา 0.9 หรือเพิ่ม `baseFood` เหมืองศิลาแดง
-3. **ระดับโหด:** ยอมรับออร์ครุนแรงได้ไหม · ทางเลือก: ปล้นทอง +0.5 → +0.25 หรือปิด `aiCampaign`
-4. **ค่าที่เพิ่มนอกสเปก:** คนตาย `goldUpkeepMult 1.5` (คุมขนาดทัพ) · Hero ประจำสายเกิดพร้อมอาวุธประจำสาย · Ironman มีผลเฉพาะผู้เล่น
+**ตัดสินแล้ว (ใช้ในข้อมูลแล้ว):** ตัดเส้นทาง `OUT_04`–`N03` · คนแคระ `recruitCountMult` 0.8 → 0.9 และ `D_SUB.baseFood` 25 → 35 · ออร์ค `plunderGoldMultBonus` 0.5 → 0.25 (คง `aiCampaign` ระดับโหด) · ยืนยันค่านอกสเปก: คนตาย `goldUpkeepMult 1.5` · Hero ประจำสายเกิดพร้อมอาวุธประจำสาย · `ironmanAppliesTo: "player"` · เหตุการณ์ใช้คำว่า "เผ่า" และ E05 ชี้ `human`
+
+**ยังเปิดอยู่:**
+1. **ระดับโหด:** ออร์คยังได้อันดับ 1 52% · มนุษย์/เอลฟ์รอดเพียง 28% / 22% → ยอมรับเป็นลักษณะของระดับโหด หรือปรับต่อ (เช่น ปิด `aiCampaign` ของออร์ค หรือเพิ่มทางให้ฝั่งมนุษย์เข้าถึงเมืองอิสระอีก 1 เมือง)
+2. **ข้อความ UI ใน JS:** ยังมีคำว่า "ตระกูล" ในโค้ด UI (`guide.js`, `cutscene.js`, `achievements.js`, `chart.js` ฯลฯ) · รอบนี้แก้เฉพาะข้อมูล JSON
 
 ### 0.4 งานถัดไปที่วางไว้
 - ฉากเปิดแผนที่สไตล์ Intro Game of Thrones (ใช้ `MapView` + `.popup` เดิม · ดู 6.5)
@@ -55,7 +56,7 @@
 | `js/audio.js` | 491 | SFX + BGM สังเคราะห์สดด้วย Web Audio (ไม่มีไฟล์เสียง) | UI |
 | `js/icons.js` | 75 | ไอคอน path 24×24 + `FACTION_ICON` | SVG |
 | `css/style.css` · `theme.css` · `paper.css` · `hero.css` · `map.css` | ~1.4k | โครงหน้าจอ · ธีม/อนิเมชัน · ธีมกระดาษ · หุ่น Hero · 2.5D/ตัวหมาก | UI |
-| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` | ~1.0k | เทสต์กติกา 77 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน | Tool |
+| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` | ~1.0k | เทสต์กติกา 78 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน | Tool |
 | `tools/build-data.js` · `build-handoff-appendix.js` | ~135 | สร้าง `data.js`/`version.json` + cache-bust · สร้างภาคผนวกของเอกสารนี้จาก JSON | Tool |
 
 **ลำดับโหลดและทิศทางการพึ่งพา**
@@ -78,7 +79,7 @@ data.js → icons → audio → achievements → engine.js → heroArt → ai.js
 { "id": "dwarf", "nameTh": "กลุ่มอาณาจักรขุนเขา", "bodyType": "stout", "emblemKey": "anvil",
   "palette": { "primary": "#B85A2A", "secondary": "#4A3525", "trim": "#E5B84B" },
   "traits": { "maxAlliances": 2, "decreeCooldown": 4, "wallUpgradeCostMult": 0.75, "gearCraftCostMult": 0.7,
-              "magicDamageTakenMult": 0.8, "recruitGoldMult": 1.0, "recruitCountMult": 0.8, "foodUpkeepMult": 1.0, "unrestDecayPerTurn": 5 },
+              "magicDamageTakenMult": 0.8, "recruitGoldMult": 1.0, "recruitCountMult": 0.9, "foodUpkeepMult": 1.0, "unrestDecayPerTurn": 5 },
   "starterHero": { "id": "dwarf_starter_high_king", "unique": true, "baseSkills": [{ "stat": "hero.armyDefMult", "value": 0.10 }],
                    "defaultGear": { "helm": "...", "armor": "...", "weapon": "...", "offhand": "...", "back": "..." } },
   "doctrineUnlockCost": { "influence": 25, "ap": 0 },
@@ -301,19 +302,20 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 
 | ระดับ | มนุษย์ | ออร์ค | คนตาย | คนแคระ | เอลฟ์ | หมายเหตุ |
 |---|---|---|---|---|---|---|
-| ปกติ · อันดับ 1 | 35% | 8% | 19% | **1%** | 39% | เกมนิ่ง: AI ไม่ยึดเมืองอิสระ จบด้วยคะแนน |
-| ปกติ · คะแนนเฉลี่ย / รอด | 708 / 70% | 850 / 99% | 812 / 97% | 807 / 98% | 816 / 80% | พลังแต่ละเผ่าใกล้กัน |
-| โหด · อันดับ 1 | 5% | **56%** | 25% | 11% | 4% | เปิดแผนยึดเมือง (`aiCampaign`) |
+| ปกติ · อันดับ 1 | 33% (เดิม 35%) | 6% (8%) | 10% (19%) | 13% (**1%**) | 39% (39%) | เกมนิ่ง: AI ไม่ยึดเมืองอิสระ จบด้วยคะแนน |
+| ปกติ · คะแนนเฉลี่ย / รอด | 775 / 73% | 849 / 98% | 816 / 96% | 866 / 97% | 746 / 72% | เดิม 708 / 850 / 812 / 807 / 816 |
+| โหด · อันดับ 1 | 7% (5%) | **52%** (56%) | 24% (25%) | 11% (11%) | 6% (4%) | เปิดแผนยึดเมือง (`aiCampaign`) |
+| โหด · คะแนนเฉลี่ย / รอด | 232 / 28% | 1173 / 86% | 977 / 89% | 516 / 60% | 185 / 22% | 60% ของเกมจบแบบเหลือเผ่าเดียว |
+
+*ตัวเลขหลังปรับรอบ pre-merge (ตัด `OUT_04`–`N03` · คนแคระ 0.9 + `D_SUB` เสบียง 35 · ออร์คปล้นทอง +0.25) · ในวงเล็บ = รอบก่อนปรับ*
 
 - **ไม่มีเผ่าไหนโกงในเชิงพลัง** (ระดับปกติ คะแนนเฉลี่ยห่างกันไม่ถึง 20% และรอดเกือบทุกเผ่า) · คนตายถูกคุมด้วยค่าบำรุงทอง ×1.5 แล้ว
 - **สัดส่วนอันดับ 1 เอียงเพราะแผนที่** (ทดลองตัดตัวแปร: ทุกเผ่าใช้นิสัย AI และความสามารถเหมือนกัน เหลือแต่ตำแหน่ง → ออร์ค 36% · มนุษย์ 9%)
-  - ค่ายด่านหินผา (`OUT_04`) ของออร์คติดเมืองอิสระ 2 เมือง (N03, N04) · ค่ายช่องเขามังกร (`OUT_01`) ของมนุษย์ติดแค่ N01 และมนุษย์ถูกเอลฟ์/คนแคระประกบ
+  - เดิมค่ายด่านหินผา (`OUT_04`) ของออร์คติดเมืองอิสระ 2 เมือง (N03, N04) → ตัด N03 แล้ว · ค่ายช่องเขามังกร (`OUT_01`) ของมนุษย์ยังติดแค่ N01 และมนุษย์ถูกเอลฟ์/คนแคระประกบ
   - ระดับปกติ: มนุษย์/เอลฟ์แย่งค่ายฝั่งตะวันตกกัน ใครรอดได้ที่ 1 · ระดับโหด: ออร์คขยายเร็วที่สุดแล้วกลืนแผนที่
 - **AI ที่เพิ่มในรอบนี้:** แผนยึดเมือง (รวมพลข้ามฤดู ล้อมทุบป้อมก่อนตี · เฉพาะระดับโหด) · รุมผู้นำที่ทิ้งห่าง ≥ 2 เมือง (ทุกระดับ)
-- **ข้อเสนอให้ Designer ตัดสิน** (แตะตัวเลข/แผนที่ในสเปก):
-  1. ปรับเส้นทาง `OUT_04` ให้ติดเมืองอิสระเพียง 1 เมือง หรือเพิ่มเส้นทางให้ `OUT_01`/ฝั่งมนุษย์เข้าถึงเมืองอิสระอีก 1 เมือง
-  2. คนแคระ: `recruitCountMult 0.8` + เสบียงฐานต่ำ (55) ทำให้โตช้า → พิจารณา 0.9 หรือเพิ่ม `baseFood` เหมืองศิลาแดง
-  3. ออร์ค (ระดับโหด): ลดโบนัสปล้นทอง +0.5 → +0.25 ลดอันดับ 1 จาก ~50% → ~40% (ทดลองแล้ว)
+- **ผลการปรับ:** ระดับปกติแก้ปัญหาคนแคระได้ (1% → 13%, คะแนนสูงสุด 866) · ระดับโหดออร์คลดลงเพียงเล็กน้อย (56% → 52%) เพราะยังเข้าถึง N04 ผ่าน `OUT_04`/`O_SUB` และแผนยึดเมืองทำงานเต็มที่
+- **ทางเลือกถัดไป (ถ้าต้องการให้ระดับโหดสมดุลขึ้น):** ปิด `aiCampaign` เฉพาะออร์ค · เพิ่มเส้นทางให้ฝั่งมนุษย์ (`OUT_01`) เข้าถึงเมืองอิสระอีก 1 เมือง · หรือยอมรับเป็นลักษณะของระดับโหด
 
 ## 8. คู่มือต่อยอด (Checklists)
 
@@ -357,7 +359,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | `dusk-sound` · `dusk-bgm` · `dusk-calm` · `dusk-speed` | เสียง · เพลง · ลดการเคลื่อนไหว · ความเร็วตาบอท |
 
 ---
-*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (77 ข้อ) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
+*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (78 ข้อ) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
 
 ---
 
@@ -369,9 +371,9 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | id | ชื่อ | โครงร่าง · ตรา | สี primary / secondary / trim | แท็กเผ่า | ลักษณะ (traits ที่ไม่ใช่ค่าเริ่มต้น) |
 | --- | --- | --- | --- | --- | --- |
 | human | ภาคีมนุษย์ | standard · star | #2B5B84 / #A63429 / #D4AF37 | living, human | maxAlliances 3 · decreeCooldown 3 |
-| orc | ชนเผ่าเขี้ยวอสูร | bulky · fang | #8C2318 / #262322 / #D9CDB8 | living, greenskin | maxAlliances 2 · decreeCooldown 4 · plunderGoldMultBonus 0.5 · plunderFoodBonus 25 · winAttackBuffNextTurn 0.1 · unrestDecayPerTurn 3 · idleDesertRate 0.05 |
+| orc | ชนเผ่าเขี้ยวอสูร | bulky · fang | #8C2318 / #262322 / #D9CDB8 | living, greenskin | maxAlliances 2 · decreeCooldown 4 · plunderGoldMultBonus 0.25 · plunderFoodBonus 25 · winAttackBuffNextTurn 0.1 · unrestDecayPerTurn 3 · idleDesertRate 0.05 |
 | undead | อาณาจักรคนตาย | gaunt · skull | #4A3259 / #36393F / #9BD4E4 | undead | maxAlliances 1 · decreeCooldown 4 · foodUpkeepMult 0 · immuneToStarvation true · immuneToDesertion true · raiseDeadBaseRate 0.15 · recruitGoldMult 1.25 · goldUpkeepMult 1.5 |
-| dwarf | กลุ่มอาณาจักรขุนเขา | stout · anvil | #B85A2A / #4A3525 / #E5B84B | living, dwarf | maxAlliances 2 · decreeCooldown 4 · wallUpgradeCostMult 0.75 · gearCraftCostMult 0.7 · magicDamageTakenMult 0.8 · recruitCountMult 0.8 |
+| dwarf | กลุ่มอาณาจักรขุนเขา | stout · anvil | #B85A2A / #4A3525 / #E5B84B | living, dwarf | maxAlliances 2 · decreeCooldown 4 · wallUpgradeCostMult 0.75 · gearCraftCostMult 0.7 · magicDamageTakenMult 0.8 · recruitCountMult 0.9 |
 | elf | ภาคีพงไพรและมหาเวท | sleek · leaf_star | #236B4E / #F2EAD3 / #D9B85C | living, elf | maxAlliances 2 · decreeCooldown 4 · visionTierBonus 1 · scoutDurationBonus 1 · tacticAmbushBonus 0.15 · recruitGoldMult 1.15 · recruitCountMult 0.75 |
 
 **ผู้นำเริ่มต้นและนิสัย AI**
@@ -434,7 +436,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | H_CAP | นครอัศวาร | city | ภาคีมนุษย์ | 120, 330 | 45 / 35 | 2 / 3 | vanguard 160, raider 60, ranged 60 | H_SUB N01 OUT_01 | เมืองหลวง human |
 | H_SUB | เมืองท่าชายฝั่ง | city | ภาคีมนุษย์ | 150, 450 | 35 / 30 | 1 / 3 | vanguard 100, raider 40, ranged 40 | H_CAP OUT_01 LM_02 | — |
 | D_CAP | ป้อมขุนเขาเหล็ก | city | กลุ่มอาณาจักรขุนเขา | 480, 75 | 45 / 30 | 2 / 3 | vanguard 160, raider 40, ranged 60 | D_SUB N02 OUT_02 | เมืองหลวง dwarf |
-| D_SUB | เหมืองศิลาแดง | city | กลุ่มอาณาจักรขุนเขา | 330, 110 | 40 / 25 | 1 / 3 | vanguard 100, raider 30, ranged 40 | D_CAP N01 OUT_02 | ป้าย {"anchor":"end","dx":22,"dy":0} |
+| D_SUB | เหมืองศิลาแดง | city | กลุ่มอาณาจักรขุนเขา | 330, 110 | 40 / 35 | 1 / 3 | vanguard 100, raider 30, ranged 40 | D_CAP N01 OUT_02 | ป้าย {"anchor":"end","dx":22,"dy":0} |
 | U_CAP | มหาสุสานทมิฬ | city | อาณาจักรคนตาย | 850, 150 | 50 / 20 | 2 / 3 | vanguard 180, raider 50, ranged 50 | U_SUB N03 OUT_03 | เมืองหลวง undead · ป้าย {"anchor":"middle","dx":0,"dy":-104} |
 | U_SUB | ทุ่งเถ้ากระดูก | city | อาณาจักรคนตาย | 730, 110 | 40 / 20 | 1 / 3 | vanguard 110, raider 40, ranged 30 | U_CAP N02 OUT_03 | — |
 | O_CAP | ค่ายเขี้ยวอสูร | city | ชนเผ่าเขี้ยวอสูร | 860, 520 | 45 / 35 | 2 / 3 | vanguard 170, raider 70, ranged 40 | O_SUB N03 OUT_04 | เมืองหลวง orc |
@@ -443,12 +445,12 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | E_SUB | ป่าหมอกเงิน | city | ภาคีพงไพรและมหาเวท | 300, 610 | 35 / 30 | 1 / 3 | vanguard 90, raider 40, ranged 50 | E_CAP N04 LM_02 | — |
 | N01 | เมืองหน้าด่านตะวันตก | city | neutral | 330, 310 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 H_CAP D_SUB OUT_01 OUT_02 | ป้าย {"anchor":"start","dx":-22,"dy":0} |
 | N02 | นครหุบเขาเหนือ | city | neutral | 530, 200 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 D_CAP U_SUB OUT_02 OUT_03 LM_01 | — |
-| N03 | เมืองปราการตะวันออก | city | neutral | 690, 340 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 U_CAP O_CAP OUT_03 OUT_04 LM_01 | — |
+| N03 | เมืองปราการตะวันออก | city | neutral | 690, 340 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 U_CAP O_CAP OUT_03 LM_01 | — |
 | N04 | เมืองลุ่มน้ำใต้ | city | neutral | 480, 510 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 O_SUB E_SUB OUT_04 LM_02 | — |
 | OUT_01 | ค่ายช่องเขามังกร | outpost | neutral | 230, 390 | 0 / 0 | 0 / 1 | ว่าง | H_CAP H_SUB N01 LM_02 | chokepoint · ซุ่ม +0.1 |
 | OUT_02 | ค่ายสะพานศิลา | outpost | neutral | 410, 190 | 0 / 0 | 0 / 1 | ว่าง | D_CAP D_SUB N01 N02 | chokepoint · ซุ่ม +0.1 |
 | OUT_03 | ค่ายช่องแคบเถ้าถ่าน | outpost | neutral | 760, 240 | 0 / 0 | 0 / 1 | ว่าง | U_CAP U_SUB N02 N03 | chokepoint · ซุ่ม +0.1 |
-| OUT_04 | ค่ายด่านหินผา | outpost | neutral | 610, 540 | 0 / 0 | 0 / 1 | ว่าง | O_CAP O_SUB N03 N04 | chokepoint · ซุ่ม +0.1 |
+| OUT_04 | ค่ายด่านหินผา | outpost | neutral | 610, 540 | 0 / 0 | 0 / 1 | ว่าง | O_CAP O_SUB N04 | chokepoint · ซุ่ม +0.1 |
 | LM_01 | หอคอยเนตรนภา | landmark | neutral | 600, 340 | 0 / 0 | 0 / 0 | ว่าง | C00 N02 N03 | visionRadiusBonus 1 · ป้าย {"anchor":"middle","dx":0,"dy":-128} |
 | LM_02 | ท่าเรือการค้าโบราณ | landmark | neutral | 260, 500 | 15 / 0 | 0 / 0 | ว่าง | H_SUB E_CAP E_SUB N04 OUT_01 | goldIncomeBonus 15 |
 
@@ -506,10 +508,10 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | id | ชื่อ | เงื่อนไข | ทางเลือก A | ทางเลือก B |
 | --- | --- | --- | --- | --- |
 | E01 | โรคระบาดที่ชายแดน | {"type":"always","needsRandomPlayerRegion":true} | ปิดเมืองกักกัน: รายได้ทองเมืองนี้เป็น 0 ในฤดูนี้, ความไม่สงบ +10% | ปล่อยผ่านเพื่อรักษาการค้า: เสียทหาร 15% ในเมืองนี้, ความไม่สงบ +15%, ได้ทอง +20 |
-| E02 | คาราวานพ่อค้าต่างแดน | {"type":"always"} | เก็บภาษีผ่านทางอย่างเป็นธรรม: ได้ทอง +40, อิทธิพล +5 | ยึดกองคาราวาน: ได้ทอง +95, เสบียง +30, อิทธิพล -15, ทุกตระกูลความสัมพันธ์ -5 |
+| E02 | คาราวานพ่อค้าต่างแดน | {"type":"always"} | เก็บภาษีผ่านทางอย่างเป็นธรรม: ได้ทอง +40, อิทธิพล +5 | ยึดกองคาราวาน: ได้ทอง +95, เสบียง +30, อิทธิพล -15, ทุกเผ่าความสัมพันธ์ -5 |
 | E03 | กองโจรภูเขาอาละวาด | {"type":"minRegionTroops","minTroops":50,"needsRandomPlayerRegion":true} | ส่งทหารออกปราบปราม: เสียทหาร -30 นาย, ความไม่สงบ -10%, อิทธิพล +5 | จ่ายค่าคุ้มครองให้สงบ: เสียทอง -35, ความไม่สงบ +8% |
-| E04 | อัศวินพเนจรขอสวามิภักดิ์ | {"type":"always","needsRandomPlayerRegion":true} | รับเข้ากองทัพ: จ่ายทอง -45, ได้ทหาร +60 นาย, ความไม่สงบเมืองนี้ +8% | ปฏิเสธและขับไล่: ได้อิทธิพล +5, สุ่ม 1 ตระกูลศัตรูได้ทหาร +40 นาย |
-| E05 | นักบวชปลุกระดมกลางจัตุรัส | {"type":"always","needsRandomPlayerRegion":true} | จับกุมและประหารเชือดไก่: อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์เพลิงสุริยา -15 | บริจาคทองให้โบสถ์ช่วยไกล่เกลี่ย: จ่ายทอง -40, อิทธิพล +8, ความไม่สงบเมืองนี้ -15% |
+| E04 | อัศวินพเนจรขอสวามิภักดิ์ | {"type":"always","needsRandomPlayerRegion":true} | รับเข้ากองทัพ: จ่ายทอง -45, ได้ทหาร +60 นาย, ความไม่สงบเมืองนี้ +8% | ปฏิเสธและขับไล่: ได้อิทธิพล +5, สุ่ม 1 เผ่าศัตรูได้ทหาร +40 นาย |
+| E05 | นักบวชปลุกระดมกลางจัตุรัส | {"type":"always","needsRandomPlayerRegion":true} | จับกุมและประหารเชือดไก่: อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์ภาคีมนุษย์ -15 | บริจาคทองให้โบสถ์ช่วยไกล่เกลี่ย: จ่ายทอง -40, อิทธิพล +8, ความไม่สงบเมืองนี้ -15% |
 | E06 | กวีพเนจรแต่งเพลงเสียดสีประมุข | {"type":"always"} | จ้างกวีแต่งเพลงโจมตีศัตรูแทน: จ่ายทอง -30, อิทธิพล +10, คู่แค้นหลักเสียอิทธิพล -8 | สั่งตัดลิ้นและห้ามร้อง: ความไม่สงบทุกเมือง +12%, ลดโอกาสถูกลอบสังหารตานี้ -10% |
 | E07 | สายลับแปรพักตร์ | {"type":"always"} | ซื้อข่าวกรอง: จ่ายทอง -45, โอกาสสำเร็จแผนลับครั้งถัดไป +25% | จับสอบสวน (เสี่ยง 50/50): 50% ได้อิทธิพล +10 / 50% ถูกวางเพลิงเสียเสบียง -25 |
 | E08 | เพลิงไหม้ยุ้งฉางหลวง | {"type":"notSeason","season":"winter","needsRandomPlayerRegion":true} | เกณฑ์ทหารช่วยดับไฟ: เสียเสบียง -20, เสียทหารเมืองสุ่ม -20 นาย | ปล่อยไหม้แล้วรีดเสบียงชดเชยจากหมู่บ้าน: เสบียงไม่ลด, ความไม่สงบเมืองนี้ +18% |

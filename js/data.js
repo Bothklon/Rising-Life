@@ -499,7 +499,7 @@ const DATA = {
    "traits": {
     "maxAlliances": 2,
     "decreeCooldown": 4,
-    "plunderGoldMultBonus": 0.5,
+    "plunderGoldMultBonus": 0.25,
     "plunderFoodBonus": 25,
     "winAttackBuffNextTurn": 0.1,
     "unrestDecayPerTurn": 3,
@@ -968,7 +968,7 @@ const DATA = {
     "gearCraftCostMult": 0.7,
     "magicDamageTakenMult": 0.8,
     "recruitGoldMult": 1,
-    "recruitCountMult": 0.8,
+    "recruitCountMult": 0.9,
     "foodUpkeepMult": 1,
     "unrestDecayPerTurn": 5,
     "raceTags": [
@@ -1951,7 +1951,7 @@ const DATA = {
     "OUT_02"
    ],
    "baseGold": 40,
-   "baseFood": 25,
+   "baseFood": 35,
    "wall": 1,
    "maxWall": 3,
    "maxHeroes": 2,
@@ -2179,7 +2179,6 @@ const DATA = {
     "U_CAP",
     "O_CAP",
     "OUT_03",
-    "OUT_04",
     "LM_01"
    ],
    "baseGold": 35,
@@ -2294,7 +2293,6 @@ const DATA = {
    "neighbors": [
     "O_CAP",
     "O_SUB",
-    "N03",
     "N04"
    ],
    "baseGold": 0,
@@ -2488,7 +2486,7 @@ const DATA = {
     {
      "id": "B",
      "label": "ยึดกองคาราวาน",
-     "summary": "ได้ทอง +95, เสบียง +30, อิทธิพล -15, ทุกตระกูลความสัมพันธ์ -5",
+     "summary": "ได้ทอง +95, เสบียง +30, อิทธิพล -15, ทุกเผ่าความสัมพันธ์ -5",
      "cost": {},
      "effects": [
       {
@@ -2601,7 +2599,7 @@ const DATA = {
     {
      "id": "B",
      "label": "ปฏิเสธและขับไล่",
-     "summary": "ได้อิทธิพล +5, สุ่ม 1 ตระกูลศัตรูได้ทหาร +40 นาย",
+     "summary": "ได้อิทธิพล +5, สุ่ม 1 เผ่าศัตรูได้ทหาร +40 นาย",
      "cost": {},
      "effects": [
       {
@@ -2628,7 +2626,7 @@ const DATA = {
     {
      "id": "A",
      "label": "จับกุมและประหารเชือดไก่",
-     "summary": "อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์เพลิงสุริยา -15",
+     "summary": "อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์ภาคีมนุษย์ -15",
      "cost": {},
      "effects": [
       {
@@ -2642,7 +2640,7 @@ const DATA = {
       },
       {
        "type": "relation",
-       "factionId": "undead",
+       "factionId": "human",
        "amount": -15
       }
      ],
@@ -2677,7 +2675,7 @@ const DATA = {
   {
    "id": "E06",
    "title": "กวีพเนจรแต่งเพลงเสียดสีประมุข",
-   "description": "บทเพลงล้อเลียนตระกูลของคุณแพร่ไปทั่วโรงเตี๊ยม สร้างเสียงหัวเราะให้ศัตรู",
+   "description": "บทเพลงล้อเลียนเผ่าของคุณแพร่ไปทั่วโรงเตี๊ยม สร้างเสียงหัวเราะให้ศัตรู",
    "condition": {
     "type": "always"
    },
@@ -2727,7 +2725,7 @@ const DATA = {
   {
    "id": "E07",
    "title": "สายลับแปรพักตร์",
-   "description": "ชายลึกลับอ้างว่าเป็นคนของตระกูลคู่แข่ง นำความลับคลังเสบียงมาขาย",
+   "description": "ชายลึกลับอ้างว่าเป็นคนของเผ่าคู่แข่ง นำความลับคลังเสบียงมาขาย",
    "condition": {
     "type": "always"
    },

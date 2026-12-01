@@ -119,7 +119,7 @@ test('ราคาเกณฑ์ตามเผ่า (ผู้ดูแลพ
   const A = fresh();
   same(A.recruitCost('human', 'vanguard'), { unit: 'vanguard', gold: 36, food: 15, count: 80 });
   assert.strictEqual(A.recruitCost('undead', 'vanguard').gold, Math.round(40 * 1.25 * 0.9));
-  assert.strictEqual(A.recruitCost('dwarf', 'vanguard').count, 64);
+  assert.strictEqual(A.recruitCost('dwarf', 'vanguard').count, Math.round(80 * A.DATA.factions.find(f => f.id === 'dwarf').traits.recruitCountMult));
   assert.strictEqual(A.recruitCost('elf', 'raider').count, 45);
   assert.strictEqual(A.recruitCost('elf', 'raider').gold, Math.round(45 * 1.15 * 0.9));
 });
@@ -782,6 +782,18 @@ test('AI เล่นครบ 48 ฤดูได้ทุกเผ่า (ไ�
     }
     assert.ok(A.G.over);
   });
+});
+
+test('ข้อมูลบาลานซ์ก่อน merge: OUT_04 ไม่ติด N03 · เหตุการณ์ใช้ id/ชื่อเผ่า v2', () => {
+  const A = fresh();
+  const N = id => A.DATA.mapNodes.find(n => n.id === id);
+  assert.ok(!N('OUT_04').neighbors.includes('N03') && !N('N03').neighbors.includes('OUT_04'));
+  A.DATA.mapNodes.forEach(a => a.neighbors.forEach(b => assert.ok(N(b).neighbors.includes(a.id), a.id + '→' + b)));
+  const ids = new Set([...A.DATA.factions.map(f => f.id), 'selectedAlly']);
+  A.DATA.events.forEach(e => e.choices.forEach(c => c.effects.forEach(x => { if (x.factionId) assert.ok(ids.has(x.factionId), e.id); })));
+  const txt = JSON.stringify(A.DATA.events);
+  assert.ok(!/ตระกูล|เพลิงสุริยา/.test(txt));
+  assert.strictEqual(A.DATA.events.find(e => e.id === 'E05').choices[0].effects.find(x => x.type === 'relation').factionId, 'human');
 });
 
 console.log(`\nผ่าน ${passed} ข้อ`);
