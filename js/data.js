@@ -2,8 +2,9 @@
 'use strict';
 const DATA = {
  "meta": {
-  "titleTh": "ศึกชิงบัลลังก์อัสดง",
+  "titleTh": "DUSK OF CROWNS",
   "titleEn": "Dusk of Crowns",
+  "taglineTh": "เกมวางแผน 5 เผ่า • ภาษาไทย",
   "saveVersion": 2,
   "maxYears": 12,
   "maxTurns": 48,
@@ -29,7 +30,7 @@ const DATA = {
    "food": 120,
    "influence": 15
   },
-  "introLore": "กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์กลางฤดูหนาวโดยไร้รัชทายาท นครหลวงอัสดงว่างลง ห้าเผ่าพันธุ์ — มนุษย์ ออร์ค คนตาย คนแคระแห่งขุนเขา และเอลฟ์ — ต่างยกทัพมาชิงบัลลังก์ก่อนที่ฤดูหนาวครั้งใหม่จะมาเยือน",
+  "introLore": "กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์กลางฤดูหนาวโดยไร้รัชทายาท ดัสก์คราวน์ว่างลง ห้าเผ่าพันธุ์ — มนุษย์ ออร์ค อันเดด คนแคระ และเอลฟ์ — ต่างยกทัพมาชิงบัลลังก์ก่อนที่ฤดูหนาวครั้งใหม่จะมาเยือน",
   "gameVersion": "2.0.0",
   "conquestCityGoal": 11,
   "mapLabelNote": "mapNodes[].label = { anchor: start|middle|end, dx, dy } เลื่อนป้ายชื่อ/รายได้ของโหนดที่ซ้อนกับโหนดข้างเคียง (หน่วยกระดาน) · ตรวจด้วย tools/test-map.js"
@@ -241,8 +242,8 @@ const DATA = {
  "factions": [
   {
    "id": "human",
-   "nameTh": "ภาคีมนุษย์",
-   "nameEn": "Realm of Men",
+   "nameTh": "จักรวรรดิวัลโดเรีย",
+   "nameEn": "Valdoria Empire",
    "bodyType": "standard",
    "emblemKey": "star",
    "palette": {
@@ -265,7 +266,7 @@ const DATA = {
    },
    "starterHero": {
     "id": "human_starter_heir",
-    "nameTh": "ลอร์ดผู้สืบทอดแห่งภาคี",
+    "nameTh": "ลอร์ดอัลริค แวนซ์",
     "unique": true,
     "baseSkills": [
      {
@@ -314,7 +315,7 @@ const DATA = {
      "unlockUnit": "human_iron_knight",
      "unlockHero": {
       "id": "human_hero_iron",
-      "nameTh": "ผู้บัญชาการเกราะเหล็ก",
+      "nameTh": "เซอร์กาเรน เกราะเหล็ก",
       "unique": true,
       "baseSkills": [
        {
@@ -355,7 +356,7 @@ const DATA = {
      "unlockUnit": "human_musketeer",
      "unlockHero": {
       "id": "human_hero_gunner",
-      "nameTh": "นายพลปืนใหญ่",
+      "nameTh": "นายพลวิกเตอร์ ฟลินท์",
       "unique": true,
       "baseSkills": [
        {
@@ -375,7 +376,7 @@ const DATA = {
     {
      "id": "human_faith_arcana",
      "tier": 1,
-     "nameTh": "สายศรัทธาและอาคม",
+     "nameTh": "สายอินควิซิชัน",
      "modifiers": [
       {
        "stat": "espionage.defense",
@@ -395,7 +396,7 @@ const DATA = {
      ],
      "ritual": {
       "id": "ritual_purify",
-      "nameTh": "เปลวเพลิงชำระล้าง",
+      "nameTh": "พิธีชำระล้าง",
       "costInfluence": 20,
       "cooldown": 3,
       "targetType": "own_region",
@@ -414,7 +415,7 @@ const DATA = {
      "unlockUnit": "human_battle_mage",
      "unlockHero": {
       "id": "human_hero_inquisitor",
-      "nameTh": "ผู้พิพากษาอาคม",
+      "nameTh": "อินควิซิเตอร์ แคสเซียน",
       "unique": true,
       "baseSkills": [
        {
@@ -467,9 +468,10 @@ const DATA = {
      }
     }
    },
-   "shortName": "มนุษย์",
+   "shortName": "วัลโดเรีย",
+   "raceTh": "มนุษย์",
    "color": "#2B5B84",
-   "leaderName": "ลอร์ดผู้สืบทอดแห่งภาคี",
+   "leaderName": "ลอร์ดอัลริค แวนซ์",
    "motto": "โล่เดียวกัน ธงเดียวกัน",
    "lore": "ทายาทราชวงศ์เก่าที่รวมแคว้นมนุษย์ไว้ใต้ธงดาวทอง เชื่อว่าบัลลังก์อัสดงคือมรดกที่ต้องทวงคืน",
    "traitSummary": "พันธมิตรได้ 3 · โองการคูลดาวน์ 3 ฤดู",
@@ -487,7 +489,7 @@ const DATA = {
   },
   {
    "id": "orc",
-   "nameTh": "ชนเผ่าเขี้ยวอสูร",
+   "nameTh": "พยุหะไอร์ออนแฟง",
    "nameEn": "Ironfang Horde",
    "bodyType": "bulky",
    "emblemKey": "fang",
@@ -514,7 +516,7 @@ const DATA = {
    },
    "starterHero": {
     "id": "orc_starter_warlord",
-    "nameTh": "ขุนศึกใหญ่แห่งเขี้ยวอสูร",
+    "nameTh": "กรอมม์ เขี้ยวเหล็ก",
     "unique": true,
     "baseSkills": [
      {
@@ -559,7 +561,7 @@ const DATA = {
      "unlockUnit": "orc_ironjaw_brute",
      "unlockHero": {
       "id": "orc_hero_ironjaw",
-      "nameTh": "จอมทัพเขี้ยวเหล็ก",
+      "nameTh": "ออร์กรัก สกัลครัชเชอร์",
       "unique": true,
       "baseSkills": [
        {
@@ -600,7 +602,7 @@ const DATA = {
      "unlockUnit": "orc_wolf_raider",
      "unlockHero": {
       "id": "orc_hero_raider",
-      "nameTh": "หัวหน้าฝูงหมาป่าล่าเหยื่อ",
+      "nameTh": "วาร์ก เงาหมาป่า",
       "unique": true,
       "baseSkills": [
        {
@@ -620,7 +622,7 @@ const DATA = {
     {
      "id": "orc_blood_shaman",
      "tier": 1,
-     "nameTh": "สายหมอผีชาแมน",
+     "nameTh": "สายบลัดชาแมน",
      "modifiers": [
       {
        "stat": "combat.magicPenetration",
@@ -635,7 +637,7 @@ const DATA = {
      ],
      "ritual": {
       "id": "ritual_blood_frenzy",
-      "nameTh": "ปลุกเลือดคลั่ง",
+      "nameTh": "คลั่งโลหิต",
       "costInfluence": 20,
       "cooldown": 3,
       "targetType": "own_region",
@@ -654,7 +656,7 @@ const DATA = {
      "unlockUnit": "orc_blood_shaman",
      "unlockHero": {
       "id": "orc_hero_shaman",
-      "nameTh": "มหาชาแมนโลหิต",
+      "nameTh": "ซูลกอร์ บลัดชาแมน",
       "unique": true,
       "baseSkills": [
        {
@@ -698,9 +700,10 @@ const DATA = {
      "note": "ชอบโหมตีและซุ่มตีสวน"
     }
    },
-   "shortName": "ออร์ค",
+   "shortName": "ไอร์ออนแฟง",
+   "raceTh": "ออร์ค",
    "color": "#8C2318",
-   "leaderName": "ขุนศึกใหญ่แห่งเขี้ยวอสูร",
+   "leaderName": "กรอมม์ เขี้ยวเหล็ก",
    "motto": "เลือดคือภาษี เขี้ยวคือกฎหมาย",
    "lore": "ฝูงชนเผ่าที่รวมกันได้เพราะขุนศึกผู้แข็งแกร่งที่สุด จะแตกฉานทันทีที่หยุดรบ",
    "traitSummary": "ปล้นทอง ×1.5 เสบียง +25 · ชนะแล้วบุก +10% ฤดูถัดไป · ไม่บุกเลย ทหารหนีทัพ 5%",
@@ -718,8 +721,8 @@ const DATA = {
   },
   {
    "id": "undead",
-   "nameTh": "อาณาจักรคนตาย",
-   "nameEn": "Undead Legions",
+   "nameTh": "กองทัพมรณะมอธาริส",
+   "nameEn": "Mortharis Legions",
    "bodyType": "gaunt",
    "emblemKey": "skull",
    "palette": {
@@ -744,7 +747,7 @@ const DATA = {
    },
    "starterHero": {
     "id": "undead_starter_fallen_lord",
-    "nameTh": "ขุนพลผู้ล่วงลับแห่งอาณาจักรคนตาย",
+    "nameTh": "ลอร์ดมาลาคอร์",
     "unique": true,
     "baseSkills": [
      {
@@ -768,7 +771,7 @@ const DATA = {
     {
      "id": "undead_bone_legion",
      "tier": 1,
-     "nameTh": "สายกองทัพโครงกระดูก",
+     "nameTh": "สายกองพลโครงกระดูก",
      "modifiers": [
       {
        "stat": "tactic.hold",
@@ -789,7 +792,7 @@ const DATA = {
      "unlockUnit": "undead_bone_guard",
      "unlockHero": {
       "id": "undead_hero_bone_lord",
-      "nameTh": "ลอร์ดกระดูกนิรันดร์",
+      "nameTh": "ลอร์ดดราเวน",
       "unique": true,
       "baseSkills": [
        {
@@ -824,7 +827,7 @@ const DATA = {
      ],
      "ritual": {
       "id": "ritual_plague_curse",
-      "nameTh": "คำสาปโรคร้าย",
+      "nameTh": "คำสาปกาฬโรค",
       "costInfluence": 20,
       "cooldown": 3,
       "targetType": "enemy_region",
@@ -842,7 +845,7 @@ const DATA = {
      "unlockUnit": "undead_necromancer",
      "unlockHero": {
       "id": "undead_hero_necromancer",
-      "nameTh": "จอมเวทเนโครอาวุโส",
+      "nameTh": "เวสเปอร์ เนโครแมนเซอร์",
       "unique": true,
       "baseSkills": [
        {
@@ -862,7 +865,7 @@ const DATA = {
     {
      "id": "undead_wraith",
      "tier": 1,
-     "nameTh": "สายวิญญาณอาฆาต",
+     "nameTh": "สายเรธ",
      "modifiers": [
       {
        "stat": "tactic.flank",
@@ -883,7 +886,7 @@ const DATA = {
      "unlockUnit": "undead_wraith_blade",
      "unlockHero": {
       "id": "undead_hero_wraith",
-      "nameTh": "แม่ทัพวิญญาณอาฆาต",
+      "nameTh": "ไนแล็กซ์ เรธ",
       "unique": true,
       "baseSkills": [
        {
@@ -932,9 +935,10 @@ const DATA = {
      }
     }
    },
-   "shortName": "คนตาย",
+   "shortName": "มอธาริส",
+   "raceTh": "อันเดด",
    "color": "#4A3259",
-   "leaderName": "ขุนพลผู้ล่วงลับแห่งอาณาจักรคนตาย",
+   "leaderName": "ลอร์ดมาลาคอร์",
    "motto": "ความตายคือการเกณฑ์ทหารครั้งสุดท้าย",
    "lore": "กองทัพไร้วิญญาณจากสุสานทมิฬ ไม่กิน ไม่หนี และลุกขึ้นใหม่จากซากของทุกสนามรบ",
    "traitSummary": "ไม่กินเสบียง ไม่หนีทัพ · ปลุกศพ 15% ของผู้ตายในศึก · เกณฑ์แพงขึ้น 25% · ค่าบำรุงทอง ×1.5",
@@ -952,7 +956,7 @@ const DATA = {
   },
   {
    "id": "dwarf",
-   "nameTh": "กลุ่มอาณาจักรขุนเขา",
+   "nameTh": "มหาป้อมไอร์ออนโฮลด์",
    "nameEn": "Ironhold Clans",
    "bodyType": "stout",
    "emblemKey": "anvil",
@@ -978,7 +982,7 @@ const DATA = {
    },
    "starterHero": {
     "id": "dwarf_starter_high_king",
-    "nameTh": "กษัตริย์ขุนเขาแห่งกลุ่มอาณาจักร",
+    "nameTh": "กษัตริย์ธอร์กริน",
     "unique": true,
     "baseSkills": [
      {
@@ -1002,7 +1006,7 @@ const DATA = {
     {
      "id": "dwarf_iron_bastion",
      "tier": 1,
-     "nameTh": "สายป้อมปราการเหล็กกล้า",
+     "nameTh": "สายปราการเหล็ก",
      "modifiers": [
       {
        "stat": "tactic.hold",
@@ -1023,7 +1027,7 @@ const DATA = {
      "unlockUnit": "dwarf_ironbreaker",
      "unlockHero": {
       "id": "dwarf_hero_bastion",
-      "nameTh": "ผู้พิทักษ์ป้อมขุนเขา",
+      "nameTh": "โบริน ปราการศิลา",
       "unique": true,
       "baseSkills": [
        {
@@ -1043,7 +1047,7 @@ const DATA = {
     {
      "id": "dwarf_runesmith",
      "tier": 1,
-     "nameTh": "สายช่างกลและปืนใหญ่ขุนเขา",
+     "nameTh": "สายรูนสมิธ",
      "modifiers": [
       {
        "stat": "tactic.siege",
@@ -1063,7 +1067,7 @@ const DATA = {
      ],
      "ritual": {
       "id": "ritual_rune_ward",
-      "nameTh": "ตีตรารูนพิทักษ์",
+      "nameTh": "รูนพิทักษ์",
       "costInfluence": 20,
       "cooldown": 3,
       "targetType": "own_region",
@@ -1083,7 +1087,7 @@ const DATA = {
      "unlockUnit": "dwarf_thunderer",
      "unlockHero": {
       "id": "dwarf_hero_runesmith",
-      "nameTh": "ปรมาจารย์ช่างกลรูน",
+      "nameTh": "ดวาลิน ช่างรูน",
       "unique": true,
       "baseSkills": [
        {
@@ -1103,7 +1107,7 @@ const DATA = {
     {
      "id": "dwarf_slayer",
      "tier": 1,
-     "nameTh": "สายนักรบสาบานเลือด",
+     "nameTh": "สายสเลเยอร์",
      "modifiers": [
       {
        "stat": "tactic.assault",
@@ -1124,7 +1128,7 @@ const DATA = {
      "unlockUnit": "dwarf_slayer",
      "unlockHero": {
       "id": "dwarf_hero_slayer",
-      "nameTh": "จอมนักล่าสาบานเลือด",
+      "nameTh": "ครากก์ สเลเยอร์",
       "unique": true,
       "baseSkills": [
        {
@@ -1169,9 +1173,10 @@ const DATA = {
      "noWallStance": "ambush"
     }
    },
-   "shortName": "ขุนเขา",
+   "shortName": "ไอร์ออนโฮลด์",
+   "raceTh": "คนแคระ",
    "color": "#B85A2A",
-   "leaderName": "กษัตริย์ขุนเขาแห่งกลุ่มอาณาจักร",
+   "leaderName": "กษัตริย์ธอร์กริน",
    "motto": "หินไม่เคยลืม",
    "lore": "เผ่าช่างตีเหล็กใต้ภูผา ป้อมของพวกเขาไม่เคยแตก และไม่เคยลืมหนี้แค้น",
    "traitSummary": "กำแพงถูกลง 25% · เวทมนตร์ทำร้ายลดลง 20% · เกณฑ์ได้ทีละ 80%",
@@ -1193,8 +1198,8 @@ const DATA = {
   },
   {
    "id": "elf",
-   "nameTh": "ภาคีพงไพรและมหาเวท",
-   "nameEn": "Highborn & Sylvan Elves",
+   "nameTh": "วงศ์พงไพรซิลวาเรีย",
+   "nameEn": "Sylvaria Conclave",
    "bodyType": "sleek",
    "emblemKey": "leaf_star",
    "palette": {
@@ -1219,7 +1224,7 @@ const DATA = {
    },
    "starterHero": {
     "id": "elf_starter_warden",
-    "nameTh": "ผู้พิทักษ์แห่งพงไพรโบราณ",
+    "nameTh": "เอลารอน ผู้พิทักษ์",
     "unique": true,
     "baseSkills": [
      {
@@ -1243,7 +1248,7 @@ const DATA = {
     {
      "id": "elf_waywatcher",
      "tier": 1,
-     "nameTh": "สายพลธนูพงไพร",
+     "nameTh": "สายเวย์วอตเชอร์",
      "modifiers": [
       {
        "stat": "tactic.ambush",
@@ -1264,7 +1269,7 @@ const DATA = {
      "unlockUnit": "elf_waywatcher",
      "unlockHero": {
       "id": "elf_hero_waywatcher",
-      "nameTh": "จอมธนูเนตรเหยี่ยว",
+      "nameTh": "ไลรา เวย์วอตเชอร์",
       "unique": true,
       "baseSkills": [
        {
@@ -1284,7 +1289,7 @@ const DATA = {
     {
      "id": "elf_high_arcana",
      "tier": 1,
-     "nameTh": "สายมหาเวทชั้นสูง",
+     "nameTh": "สายไฮอาร์คานา",
      "modifiers": [
       {
        "stat": "unit.magicAtkBonus",
@@ -1299,7 +1304,7 @@ const DATA = {
      ],
      "ritual": {
       "id": "ritual_sylvan_tempest",
-      "nameTh": "พายุพฤกษาและอาคม",
+      "nameTh": "พายุอาร์เคน",
       "costInfluence": 20,
       "cooldown": 3,
       "targetType": "enemy_region",
@@ -1318,7 +1323,7 @@ const DATA = {
      "unlockUnit": "elf_arcanist",
      "unlockHero": {
       "id": "elf_hero_arcanist",
-      "nameTh": "มหาจอมเวทพงไพร",
+      "nameTh": "อาร์คเมจเธเลียน",
       "unique": true,
       "baseSkills": [
        {
@@ -1338,7 +1343,7 @@ const DATA = {
     {
      "id": "elf_wardancer",
      "tier": 1,
-     "nameTh": "สายนักดาบระบำคมมีด",
+     "nameTh": "สายวอร์แดนเซอร์",
      "modifiers": [
       {
        "stat": "tactic.flank",
@@ -1359,7 +1364,7 @@ const DATA = {
      "unlockUnit": "elf_wardancer",
      "unlockHero": {
       "id": "elf_hero_wardancer",
-      "nameTh": "ปรมาจารย์ระบำคมมีด",
+      "nameTh": "คาเอล วอร์แดนเซอร์",
       "unique": true,
       "baseSkills": [
        {
@@ -1408,9 +1413,10 @@ const DATA = {
      }
     }
    },
-   "shortName": "เอลฟ์",
+   "shortName": "ซิลวาเรีย",
+   "raceTh": "เอลฟ์",
    "color": "#236B4E",
-   "leaderName": "ผู้พิทักษ์แห่งพงไพรโบราณ",
+   "leaderName": "เอลารอน ผู้พิทักษ์",
    "motto": "ป่ามองเห็นทุกสิ่ง",
    "lore": "ภาคีเอลฟ์ชั้นสูงและพงไพรที่ซ่อนตัวในป่าหมอก มองเห็นศัตรูก่อนที่ศัตรูจะรู้ตัว",
    "traitSummary": "มองไกลขึ้น 1 ขั้น · สอดแนมนานขึ้น 1 ฤดู · ซุ่มตีสวน +15% · เกณฑ์ได้ทีละ 75%",
@@ -1500,7 +1506,7 @@ const DATA = {
    "frontlineWeight": 0.5
   },
   "human_iron_knight": {
-   "nameTh": "อัศวินเกราะเหล็ก",
+   "nameTh": "อัศวินเหล็กกล้า",
    "faction": "human",
    "doctrine": "human_iron",
    "recruitCount": 40,
@@ -1517,7 +1523,7 @@ const DATA = {
    "frontlineWeight": 1.2
   },
   "human_musketeer": {
-   "nameTh": "พลปืนคาบศิลา",
+   "nameTh": "พลปืนมัสเก็ต",
    "faction": "human",
    "doctrine": "human_blackpowder",
    "recruitCount": 40,
@@ -1534,7 +1540,7 @@ const DATA = {
    "frontlineWeight": 0.5
   },
   "human_battle_mage": {
-   "nameTh": "นักรบศรัทธาและอาคม",
+   "nameTh": "แบทเทิลเมจ",
    "faction": "human",
    "doctrine": "human_faith_arcana",
    "recruitCount": 40,
@@ -1551,7 +1557,7 @@ const DATA = {
    "frontlineWeight": 0.8
   },
   "orc_ironjaw_brute": {
-   "nameTh": "ออร์คเกราะเหล็กหนัก",
+   "nameTh": "บรู๊ตเขี้ยวเหล็ก",
    "faction": "orc",
    "doctrine": "orc_ironjaw",
    "recruitCount": 35,
@@ -1568,7 +1574,7 @@ const DATA = {
    "frontlineWeight": 1.3
   },
   "orc_wolf_raider": {
-   "nameTh": "พลขี่หมาป่าจู่โจม",
+   "nameTh": "วูล์ฟไรเดอร์",
    "faction": "orc",
    "doctrine": "orc_raiders",
    "recruitCount": 45,
@@ -1585,7 +1591,7 @@ const DATA = {
    "frontlineWeight": 1.1
   },
   "orc_blood_shaman": {
-   "nameTh": "นักรบหมอผีคลั่งอาคม",
+   "nameTh": "บลัดชาแมน",
    "faction": "orc",
    "doctrine": "orc_blood_shaman",
    "recruitCount": 35,
@@ -1602,7 +1608,7 @@ const DATA = {
    "frontlineWeight": 0.6
   },
   "undead_bone_guard": {
-   "nameTh": "องครักษ์โครงกระดูก",
+   "nameTh": "โบนการ์ด",
    "faction": "undead",
    "doctrine": "undead_bone_legion",
    "recruitCount": 40,
@@ -1620,7 +1626,7 @@ const DATA = {
    "frontlineWeight": 1.3
   },
   "undead_necromancer": {
-   "nameTh": "จอมขมังเวทปลุกศพ",
+   "nameTh": "เนโครแมนเซอร์",
    "faction": "undead",
    "doctrine": "undead_necromancy",
    "recruitCount": 35,
@@ -1637,7 +1643,7 @@ const DATA = {
    "frontlineWeight": 0.5
   },
   "undead_wraith_blade": {
-   "nameTh": "ภูตวิญญาณนักล่า",
+   "nameTh": "เรธเบลด",
    "faction": "undead",
    "doctrine": "undead_wraith",
    "recruitCount": 40,
@@ -1655,7 +1661,7 @@ const DATA = {
    "frontlineWeight": 1
   },
   "dwarf_ironbreaker": {
-   "nameTh": "พลเกราะเหล็กทลายทัพ",
+   "nameTh": "ไอร์ออนเบรกเกอร์",
    "faction": "dwarf",
    "doctrine": "dwarf_iron_bastion",
    "recruitCount": 35,
@@ -1673,7 +1679,7 @@ const DATA = {
    "frontlineWeight": 1.3
   },
   "dwarf_thunderer": {
-   "nameTh": "พลปืนหนักขุนเขา",
+   "nameTh": "ธันเดอเรอร์",
    "faction": "dwarf",
    "doctrine": "dwarf_runesmith",
    "recruitCount": 35,
@@ -1691,7 +1697,7 @@ const DATA = {
    "frontlineWeight": 0.5
   },
   "dwarf_slayer": {
-   "nameTh": "นักรบสาบานเลือด",
+   "nameTh": "สเลเยอร์",
    "faction": "dwarf",
    "doctrine": "dwarf_slayer",
    "recruitCount": 35,
@@ -1710,7 +1716,7 @@ const DATA = {
    "frontlineWeight": 1.2
   },
   "elf_waywatcher": {
-   "nameTh": "พลธนูซุ่มยิงพงไพร",
+   "nameTh": "เวย์วอตเชอร์",
    "faction": "elf",
    "doctrine": "elf_waywatcher",
    "recruitCount": 35,
@@ -1728,7 +1734,7 @@ const DATA = {
    "frontlineWeight": 0.5
   },
   "elf_arcanist": {
-   "nameTh": "จอมเวทชั้นสูงแห่งเอลฟ์",
+   "nameTh": "อาร์คานิสต์",
    "faction": "elf",
    "doctrine": "elf_high_arcana",
    "recruitCount": 35,
@@ -1745,7 +1751,7 @@ const DATA = {
    "frontlineWeight": 0.5
   },
   "elf_wardancer": {
-   "nameTh": "นักดาบระบำคมมีด",
+   "nameTh": "วอร์แดนเซอร์",
    "faction": "elf",
    "doctrine": "elf_wardancer",
    "recruitCount": 35,
@@ -1845,7 +1851,7 @@ const DATA = {
    "id": "C00",
    "type": "city",
    "isThrone": true,
-   "nameTh": "นครหลวงอัสดง",
+   "nameTh": "ดัสก์คราวน์",
    "owner": "neutral",
    "x": 500,
    "y": 350,
@@ -1871,7 +1877,7 @@ const DATA = {
    "id": "H_CAP",
    "type": "city",
    "isCapital": "human",
-   "nameTh": "นครอัศวาร",
+   "nameTh": "นครวัลโดเรีย",
    "owner": "human",
    "x": 120,
    "y": 330,
@@ -1894,7 +1900,7 @@ const DATA = {
   {
    "id": "H_SUB",
    "type": "city",
-   "nameTh": "เมืองท่าชายฝั่ง",
+   "nameTh": "พอร์ตเวสต์",
    "owner": "human",
    "x": 150,
    "y": 450,
@@ -1918,7 +1924,7 @@ const DATA = {
    "id": "D_CAP",
    "type": "city",
    "isCapital": "dwarf",
-   "nameTh": "ป้อมขุนเขาเหล็ก",
+   "nameTh": "คารัก-ไอร์ออน",
    "owner": "dwarf",
    "x": 480,
    "y": 75,
@@ -1941,7 +1947,7 @@ const DATA = {
   {
    "id": "D_SUB",
    "type": "city",
-   "nameTh": "เหมืองศิลาแดง",
+   "nameTh": "เรดฟอร์จ",
    "owner": "dwarf",
    "x": 330,
    "y": 110,
@@ -1970,7 +1976,7 @@ const DATA = {
    "id": "U_CAP",
    "type": "city",
    "isCapital": "undead",
-   "nameTh": "มหาสุสานทมิฬ",
+   "nameTh": "มอธาริส",
    "owner": "undead",
    "x": 850,
    "y": 150,
@@ -1991,14 +1997,14 @@ const DATA = {
    },
    "label": {
     "anchor": "middle",
-    "dx": 0,
+    "dx": 22,
     "dy": -104
    }
   },
   {
    "id": "U_SUB",
    "type": "city",
-   "nameTh": "ทุ่งเถ้ากระดูก",
+   "nameTh": "แอชเฟล",
    "owner": "undead",
    "x": 730,
    "y": 110,
@@ -2022,7 +2028,7 @@ const DATA = {
    "id": "O_CAP",
    "type": "city",
    "isCapital": "orc",
-   "nameTh": "ค่ายเขี้ยวอสูร",
+   "nameTh": "กราซ-ดอร์",
    "owner": "orc",
    "x": 860,
    "y": 520,
@@ -2045,7 +2051,7 @@ const DATA = {
   {
    "id": "O_SUB",
    "type": "city",
-   "nameTh": "หุบเขาหินแดง",
+   "nameTh": "บลัดร็อก",
    "owner": "orc",
    "x": 720,
    "y": 590,
@@ -2069,7 +2075,7 @@ const DATA = {
    "id": "E_CAP",
    "type": "city",
    "isCapital": "elf",
-   "nameTh": "พฤกษานคร",
+   "nameTh": "ซิลวาเรีย",
    "owner": "elf",
    "x": 160,
    "y": 580,
@@ -2091,7 +2097,7 @@ const DATA = {
   {
    "id": "E_SUB",
    "type": "city",
-   "nameTh": "ป่าหมอกเงิน",
+   "nameTh": "มิสต์วูด",
    "owner": "elf",
    "x": 300,
    "y": 610,
@@ -2114,7 +2120,7 @@ const DATA = {
   {
    "id": "N01",
    "type": "city",
-   "nameTh": "เมืองหน้าด่านตะวันตก",
+   "nameTh": "เวสต์วอช",
    "owner": "neutral",
    "x": 330,
    "y": 310,
@@ -2144,7 +2150,7 @@ const DATA = {
   {
    "id": "N02",
    "type": "city",
-   "nameTh": "นครหุบเขาเหนือ",
+   "nameTh": "ฟรอสต์เวล",
    "owner": "neutral",
    "x": 530,
    "y": 200,
@@ -2170,7 +2176,7 @@ const DATA = {
   {
    "id": "N03",
    "type": "city",
-   "nameTh": "เมืองปราการตะวันออก",
+   "nameTh": "อีสต์การ์ด",
    "owner": "neutral",
    "x": 690,
    "y": 340,
@@ -2195,7 +2201,7 @@ const DATA = {
   {
    "id": "N04",
    "type": "city",
-   "nameTh": "เมืองลุ่มน้ำใต้",
+   "nameTh": "ริเวอร์ฟอล",
    "owner": "neutral",
    "x": 480,
    "y": 510,
@@ -2220,7 +2226,7 @@ const DATA = {
   {
    "id": "OUT_01",
    "type": "outpost",
-   "nameTh": "ค่ายช่องเขามังกร",
+   "nameTh": "ค่ายดราก้อนพาส",
    "owner": "neutral",
    "x": 230,
    "y": 390,
@@ -2242,7 +2248,7 @@ const DATA = {
   {
    "id": "OUT_02",
    "type": "outpost",
-   "nameTh": "ค่ายสะพานศิลา",
+   "nameTh": "ค่ายสโตนบริดจ์",
    "owner": "neutral",
    "x": 410,
    "y": 190,
@@ -2264,7 +2270,7 @@ const DATA = {
   {
    "id": "OUT_03",
    "type": "outpost",
-   "nameTh": "ค่ายช่องแคบเถ้าถ่าน",
+   "nameTh": "ค่ายแอชเกต",
    "owner": "neutral",
    "x": 760,
    "y": 240,
@@ -2286,7 +2292,7 @@ const DATA = {
   {
    "id": "OUT_04",
    "type": "outpost",
-   "nameTh": "ค่ายด่านหินผา",
+   "nameTh": "ค่ายสการ์คลิฟ",
    "owner": "neutral",
    "x": 610,
    "y": 540,
@@ -2307,7 +2313,7 @@ const DATA = {
   {
    "id": "LM_01",
    "type": "landmark",
-   "nameTh": "หอคอยเนตรนภา",
+   "nameTh": "หอคอยสกายอาย",
    "owner": "neutral",
    "x": 600,
    "y": 340,
@@ -2335,7 +2341,7 @@ const DATA = {
   {
    "id": "LM_02",
    "type": "landmark",
-   "nameTh": "ท่าเรือการค้าโบราณ",
+   "nameTh": "ดัสก์ฮาร์เบอร์",
    "owner": "neutral",
    "x": 260,
    "y": 500,
@@ -2626,7 +2632,7 @@ const DATA = {
     {
      "id": "A",
      "label": "จับกุมและประหารเชือดไก่",
-     "summary": "อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์ภาคีมนุษย์ -15",
+     "summary": "อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์จักรวรรดิวัลโดเรีย -15",
      "cost": {},
      "effects": [
       {
@@ -3129,8 +3135,8 @@ const DATA = {
   },
   {
    "id": "E15",
-   "title": "แผนผังท่อระบายน้ำนครหลวงอัสดง",
-   "description": "อดีตช่างหลวงผู้ตกอับแอบมาเสนอแผนที่ทางลับใต้กำแพงนครหลวงอัสดงแลกกับทองคำก้อนโต",
+   "title": "แผนผังท่อระบายน้ำดัสก์คราวน์",
+   "description": "อดีตช่างหลวงผู้ตกอับแอบมาเสนอแผนที่ทางลับใต้กำแพงดัสก์คราวน์แลกกับทองคำก้อนโต",
    "condition": {
     "type": "secretTunnelEligible",
     "minYear": 3,
@@ -3140,7 +3146,7 @@ const DATA = {
     {
      "id": "A",
      "label": "จ่ายเงินซื้อแผนที่ลับ",
-     "summary": "จ่ายทอง -80, การบุกนครหลวงอัสดงครั้งถัดไปภายใน 4 ฤดูไม่คิดโบนัสกำแพง",
+     "summary": "จ่ายทอง -80, การบุกดัสก์คราวน์ครั้งถัดไปภายใน 4 ฤดูไม่คิดโบนัสกำแพง",
      "cost": {
       "gold": 80
      },
@@ -3157,7 +3163,7 @@ const DATA = {
     },
     {
      "id": "B",
-     "label": "จับส่งให้ผู้ครองนครหลวงอัสดงเอาหน้า",
+     "label": "จับส่งให้ผู้ครองดัสก์คราวน์เอาหน้า",
      "summary": "ได้ความสัมพันธ์กับผู้ครองบัลลังก์ +25 และอิทธิพล +15 (ถ้าเป็นองครักษ์หลวงได้อิทธิพล +12)",
      "cost": {},
      "effects": [
@@ -3371,17 +3377,17 @@ const DATA = {
    "apCost": 1,
    "list": {
     "imperialTax": {
-     "name": "โองการเก็บส่วยแผ่นดิน",
+     "name": "ภาษีสงคราม",
      "goldGain": 150,
      "relationAll": -15
     },
     "royalLevy": {
-     "name": "โองการระดมพลหลวง",
+     "name": "ระดมพลหลวง",
      "troopsGain": 80,
      "foodCost": 60
     },
     "brandTraitor": {
-     "name": "โองการตราหน้ากบฏ",
+     "name": "ประกาศิตกบฏ",
      "duration": 2,
      "atkBonusAgainst": 0.15,
      "relationDrop": -20

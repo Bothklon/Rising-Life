@@ -188,7 +188,7 @@ test('พิธีชำระล้าง: อิทธิพล 20 · unrest �
   A.phaseStartSeason();
   assert.strictEqual(A.R('H_SUB').defBuff, null);
 });
-test('คำสาปโรคร้าย: ใส่เมืองศัตรูที่มองเห็น · เสบียงเจ้าของ −35 · unrest +20', () => {
+test('คำสาปกาฬโรค: ใส่เมืองศัตรูที่มองเห็น · เสบียงเจ้าของ −35 · unrest +20', () => {
   const A = fresh('undead');
   A.F('undead').influence = 100;
   A.Cmd.unlockDoctrine('undead', 'undead_necromancy');
@@ -331,7 +331,7 @@ test('เอลฟ์มองไกล 2 ก้าว · มนุษย์ 1 �
   assert.strictEqual(A.getIntelLevel('human', 'N02'), 0);  // 2 ก้าวผ่าน N01
   assert.strictEqual(A.getIntelLevel('human', 'N01'), 1);
 });
-test('ท่าเรือการค้าโบราณ: ทองคงที่ +15 ต่อฤดูให้ผู้ครอง', () => {
+test('ดัสก์ฮาร์เบอร์: ทองคงที่ +15 ต่อฤดูให้ผู้ครอง', () => {
   const A = fresh();
   const g0 = A.incomeOf('human').grossGold;
   A.R('LM_02').owner = 'human'; A.R('LM_02').units = { vanguard: 1 };
@@ -582,7 +582,7 @@ test('ซ่อนทัพ: ค่ายซุ่มตีสวนดูเป
 });
 test('วงล้อม: ค่ายที่ถูกตัดขาดเสียทหาร 10%/ฤดู · แตกขณะถูกวงล้อม = Hero ตายถาวร', () => {
   const A = fresh('orc'); fixed(A, 0.5);
-  // มนุษย์เหลือแค่ค่ายช่องเขามังกรกับเมืองหลวงสำรองที่ป่าหมอกเงิน · โหนดรอบค่ายเป็นของออร์คทั้งหมด
+  // มนุษย์เหลือแค่ค่ายดราก้อนพาสกับเมืองหลวงสำรองที่มิสต์วูด · โหนดรอบค่ายเป็นของออร์คทั้งหมด
   ['H_CAP', 'H_SUB', 'N01', 'LM_02'].forEach(id => { A.R(id).owner = 'orc'; });
   A.R('OUT_01').owner = 'human'; A.R('OUT_01').units = { vanguard: 100 };
   A.R('E_SUB').owner = 'human'; A.R('E_SUB').units = { vanguard: 50 };
@@ -952,6 +952,57 @@ test('งานภาพ: ชุดทุกชิ้นวาด SVG ได้ 
   const defs = two.match(/id="([^"]+)"/g);
   assert.strictEqual(new Set(defs).size, defs.length);
   ['offhand', 'back', 'armor'].forEach(slot => assert.ok(A.HeroArt.CREASE_KEYS[slot].length > 0));
+});
+
+console.log('รีแบรนด์ DUSK OF CROWNS (v2.2)');
+const OLD_NAMES = ["ขุนพลผู้ล่วงลับแห่งอาณาจักรคนตาย", "กษัตริย์ขุนเขาแห่งกลุ่มอาณาจักร", "สายช่างกลและปืนใหญ่ขุนเขา", "หัวหน้าฝูงหมาป่าล่าเหยื่อ", "ขุนศึกใหญ่แห่งเขี้ยวอสูร", "ผู้พิทักษ์แห่งพงไพรโบราณ", "สายป้อมปราการเหล็กกล้า", "จอมเวทชั้นสูงแห่งเอลฟ์", "ลอร์ดผู้สืบทอดแห่งภาคี", "ผู้บัญชาการเกราะเหล็ก", "โองการเก็บส่วยแผ่นดิน", "เมืองหน้าด่านตะวันตก", "ผู้พิทักษ์ป้อมขุนเขา", "ศึกชิงบัลลังก์อัสดง", "จอมนักล่าสาบานเลือด", "กลุ่มอาณาจักรขุนเขา", "ออร์คเกราะเหล็กหนัก", "ลอร์ดกระดูกนิรันดร์", "ค่ายช่องแคบเถ้าถ่าน", "สายกองทัพโครงกระดูก", "นักรบหมอผีคลั่งอาคม", "พลเกราะเหล็กทลายทัพ", "เมืองปราการตะวันออก", "ภาคีพงไพรและมหาเวท", "สายนักดาบระบำคมมีด", "สายนักรบสาบานเลือด", "องครักษ์โครงกระดูก", "นักรบศรัทธาและอาคม", "ท่าเรือการค้าโบราณ", "ปรมาจารย์ระบำคมมีด", "ปรมาจารย์ช่างกลรูน", "แม่ทัพวิญญาณอาฆาต", "พลธนูซุ่มยิงพงไพร", "พลขี่หมาป่าจู่โจม", "จอมธนูเนตรเหยี่ยว", "จอมเวทเนโครอาวุโส", "เปลวเพลิงชำระล้าง", "จอมทัพเขี้ยวเหล็ก", "สายมหาเวทชั้นสูง", "จอมขมังเวทปลุกศพ", "พายุพฤกษาและอาคม", "ค่ายช่องเขามังกร", "โองการตราหน้ากบฏ", "สายศรัทธาและอาคม", "ชนเผ่าเขี้ยวอสูร", "อัศวินเกราะเหล็ก", "โองการระดมพลหลวง", "ตีตรารูนพิทักษ์", "เมืองลุ่มน้ำใต้", "ภูตวิญญาณนักล่า", "นักรบสาบานเลือด", "พลปืนหนักขุนเขา", "นักดาบระบำคมมีด", "เมืองท่าชายฝั่ง", "ป้อมขุนเขาเหล็ก", "ค่ายเขี้ยวอสูร", "โรงเรียนนายทัพ", "ปลุกเลือดคลั่ง", "มหาจอมเวทพงไพร", "ทุ่งเถ้ากระดูก", "นครหุบเขาเหนือ", "สายวิญญาณอาฆาต", "ผู้พิพากษาอาคม", "สายพลธนูพงไพร", "อาณาจักรคนตาย", "มหาชาแมนโลหิต", "ค่ายสะพานศิลา", "ค่ายด่านหินผา", "สายหมอผีชาแมน", "เหมืองศิลาแดง", "นายพลปืนใหญ่", "นครหลวงอัสดง", "พลปืนคาบศิลา", "หอคอยเนตรนภา", "หุบเขาหินแดง", "คำสาปโรคร้าย", "มหาสุสานทมิฬ", "ป่าหมอกเงิน", "ภาคีมนุษย์", "นครอัศวาร", "พฤกษานคร"];
+test('ชื่อใหม่ตามสเปก: เกม · 5 เผ่า (+เผ่าพันธุ์) · เมือง · Hero · สาย · พิธีกรรม · ยูนิต · โองการ · E15 (id เดิมทั้งหมด)', () => {
+  const A = fresh(); const D = A.DATA;
+  same([D.meta.titleTh, D.meta.taglineTh], ['DUSK OF CROWNS', 'เกมวางแผน 5 เผ่า • ภาษาไทย']);
+  same(D.factions.map(f => [f.id, f.nameTh, f.shortName, f.nameEn, f.raceTh, f.leaderName]), [
+    ['human', 'จักรวรรดิวัลโดเรีย', 'วัลโดเรีย', 'Valdoria Empire', 'มนุษย์', 'ลอร์ดอัลริค แวนซ์'],
+    ['orc', 'พยุหะไอร์ออนแฟง', 'ไอร์ออนแฟง', 'Ironfang Horde', 'ออร์ค', 'กรอมม์ เขี้ยวเหล็ก'],
+    ['undead', 'กองทัพมรณะมอธาริส', 'มอธาริส', 'Mortharis Legions', 'อันเดด', 'ลอร์ดมาลาคอร์'],
+    ['dwarf', 'มหาป้อมไอร์ออนโฮลด์', 'ไอร์ออนโฮลด์', 'Ironhold Clans', 'คนแคระ', 'กษัตริย์ธอร์กริน'],
+    ['elf', 'วงศ์พงไพรซิลวาเรีย', 'ซิลวาเรีย', 'Sylvaria Conclave', 'เอลฟ์', 'เอลารอน ผู้พิทักษ์']]);
+  D.factions.forEach(f => assert.strictEqual(f.starterHero.nameTh, f.leaderName));
+  same(D.mapNodes.map(n => n.nameTh), ['ดัสก์คราวน์', 'นครวัลโดเรีย', 'พอร์ตเวสต์', 'คารัก-ไอร์ออน', 'เรดฟอร์จ', 'มอธาริส', 'แอชเฟล', 'กราซ-ดอร์', 'บลัดร็อก',
+    'ซิลวาเรีย', 'มิสต์วูด', 'เวสต์วอช', 'ฟรอสต์เวล', 'อีสต์การ์ด', 'ริเวอร์ฟอล', 'ค่ายดราก้อนพาส', 'ค่ายสโตนบริดจ์', 'ค่ายแอชเกต', 'ค่ายสการ์คลิฟ', 'หอคอยสกายอาย', 'ดัสก์ฮาร์เบอร์']);
+  same(D.mapNodes.map(n => n.id), ['C00', 'H_CAP', 'H_SUB', 'D_CAP', 'D_SUB', 'U_CAP', 'U_SUB', 'O_CAP', 'O_SUB', 'E_CAP', 'E_SUB', 'N01', 'N02', 'N03', 'N04', 'OUT_01', 'OUT_02', 'OUT_03', 'OUT_04', 'LM_01', 'LM_02']);
+  const docs = D.factions.flatMap(f => f.doctrines);
+  same(docs.map(d => [d.id, d.nameTh, d.unlockHero.nameTh, d.ritual ? d.ritual.nameTh : null]).filter(x => x[0] === 'dwarf_runesmith' || x[0] === 'human_faith_arcana'),
+    [['human_faith_arcana', 'สายอินควิซิชัน', 'อินควิซิเตอร์ แคสเซียน', 'พิธีชำระล้าง'], ['dwarf_runesmith', 'สายรูนสมิธ', 'ดวาลิน ช่างรูน', 'รูนพิทักษ์']]);
+  same(docs.filter(d => d.ritual).map(d => d.ritual.nameTh), ['พิธีชำระล้าง', 'คลั่งโลหิต', 'คำสาปกาฬโรค', 'รูนพิทักษ์', 'พายุอาร์เคน']);
+  same(docs.map(d => d.unlockUnit).map(u => D.units[u].nameTh), ['อัศวินเหล็กกล้า', 'พลปืนมัสเก็ต', 'แบทเทิลเมจ', 'บรู๊ตเขี้ยวเหล็ก', 'วูล์ฟไรเดอร์', 'บลัดชาแมน', 'โบนการ์ด', 'เนโครแมนเซอร์', 'เรธเบลด',
+    'ไอร์ออนเบรกเกอร์', 'ธันเดอเรอร์', 'สเลเยอร์', 'เวย์วอตเชอร์', 'อาร์คานิสต์', 'วอร์แดนเซอร์']);
+  same(Object.values(D.advancedSystems.royalDecrees.list).map(x => x.name), ['ภาษีสงคราม', 'ระดมพลหลวง', 'ประกาศิตกบฏ']);
+  assert.ok(/ดัสก์คราวน์/.test(JSON.stringify(D.events.find(e => e.id === 'E15'))));
+  same(Object.values(A.G.heroes).filter(h => h.kind === 'starter').map(h => h.nameTh), D.factions.map(f => f.leaderName));
+});
+test('ไม่มีชื่อเดิม (เกม/เผ่า/เมือง/Hero/สาย/ยูนิต/โองการ/โรงเรียนนายทัพ) หลงเหลือในหน้าจอ โค้ด และข้อมูล', () => {
+  const files = ['index.html', 'README.md', 'tools/simulate.js', 'docs/dusk_of_crowns_data.json']
+    .concat(fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js') && f !== 'data.js').map(f => 'js/' + f))
+    .concat(fs.readdirSync(path.join(root, 'css')).filter(f => f.endsWith('.css')).map(f => 'css/' + f));
+  const bad = [];
+  files.forEach(f => {
+    let txt = fs.readFileSync(path.join(root, f), 'utf8');
+    if (f === 'js/version.js') { const i = txt.indexOf("version: '"); txt = txt.slice(0, txt.indexOf("version: '", i + 1)); } // ประวัติเวอร์ชันเก่าคงไว้ ตรวจเฉพาะรายการล่าสุด
+    OLD_NAMES.forEach(n => { if (txt.includes(n)) bad.push(`${f}: ${n}`); });
+  });
+  assert.deepStrictEqual(bad.join(' · '), '');
+});
+test('เซฟ v2 เก่า: ชื่อ Hero และชื่อประมุขเปลี่ยนเป็นชื่อใหม่ตอนโหลด (ผู้สืบทอดคงชื่อเดิม)', () => {
+  const store = memStorage();
+  const A = fresh('human', 'normal', {}, store);
+  A.G.heroes.human_starter_heir.nameTh = 'ลอร์ดผู้สืบทอดแห่งภาคี';
+  A.F('human').leaderName = 'ลอร์ดผู้สืบทอดแห่งภาคี';
+  A.G.heroes.orc_starter_warlord.isLeader = false;
+  A.G.heroes['orc_starter_warlord~1'] = { ...A.G.heroes.orc_starter_warlord, id: 'orc_starter_warlord~1', kind: 'successor', nameTh: 'ขุนศึกกรอมม์ แห่งออร์ค', isLeader: true };
+  assert.ok(A.saveGame());
+  const B = fresh('elf', 'normal', {}, store);
+  assert.ok(B.loadGame());
+  same([B.G.heroes.human_starter_heir.nameTh, B.F('human').leaderName], ['ลอร์ดอัลริค แวนซ์', 'ลอร์ดอัลริค แวนซ์']);
+  same([B.G.heroes['orc_starter_warlord~1'].nameTh, B.F('orc').leaderName], ['ขุนศึกกรอมม์ แห่งออร์ค', 'ขุนศึกกรอมม์ แห่งออร์ค']);
 });
 
 console.log(`\nผ่าน ${passed} ข้อ`);

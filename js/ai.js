@@ -364,7 +364,7 @@ function aiAct(id, memo, d) {
   const mine = regionsOf(id);
   if (!mine.length) return false;
 
-  // 0.5) พระราชโองการ (เมื่อครองนครหลวงอัสดง)
+  // 0.5) พระราชโองการ (เมื่อครองดัสก์คราวน์)
   if (R(THRONE_ID).owner === id && f.decreeCooldown === 0) {
     const throne = R(THRONE_ID);
     const D = ADV.royalDecrees.list;
@@ -372,7 +372,7 @@ function aiAct(id, memo, d) {
     if (aiThreat(id, throne) > throne.troops * 0.8 && f.food >= D.royalLevy.foodCost + 20) pick1 = 'royalLevy';
     else if (f.gold < 120) pick1 = 'imperialTax';
     else {
-      // ตราหน้าเผ่าที่คุกคามเราหนักที่สุด (ประเมินผ่านหมอก)
+      // ประกาศิตกบฏใส่เผ่าที่คุกคามเราหนักที่สุด (ประเมินผ่านหมอก)
       const foes = aliveMain().filter(o => o !== id && !isAllied(id, o) && F(o).brandedTurns === 0).map(o => ({
         o, w: regionsOf(id).reduce((t, r) => t + REGION[r.id].neighbors.filter(n => R(n).owner === o).reduce((a, n) => a + seen(id, n).troopsEst, 0), 0),
       })).sort((a, b) => b.w - a.w);
@@ -439,7 +439,7 @@ function aiAct(id, memo, d) {
     if (step && !Cmd.move(id, r.id, step, r.troops - 20).error) return true;
   }
 
-  // 7b) รวมทัพไปยังเมืองที่จ่อนครหลวงอัสดง (หรือเสริมนครหลวงอัสดงถ้าครองอยู่)
+  // 7b) รวมทัพไปยังเมืองที่จ่อดัสก์คราวน์ (หรือเสริมดัสก์คราวน์ถ้าครองอยู่)
   const stage = R(THRONE_ID).owner === id ? R(THRONE_ID)
     : mine.filter(r => REGION[THRONE_ID].neighbors.includes(r.id)).sort((a, b) => b.troops - a.troops)[0];
   if (stage) {
@@ -483,7 +483,7 @@ function aiIntrigue(id, rushTarget) {
   const s = season().id;
   const tRegions = regionsOf(target).map(r => ({ r, info: seen(id, r.id) }));
   const tries = [];
-  // สายลับสอดแนม: ราคาเบา ส่องเมืองที่ติดกันซึ่งยังเห็นไม่ชัด (เน้นนครหลวงอัสดงและเมืองรวย)
+  // สายลับสอดแนม: ราคาเบา ส่องเมืองที่ติดกันซึ่งยังเห็นไม่ชัด (เน้นดัสก์คราวน์และเมืองรวย)
   const scoutable = regionsOf(id).flatMap(own => attackTargets(id, own.id).map(t => t.target))
     .filter((rid, i, arr) => arr.indexOf(rid) === i && seen(id, rid).level < 2 && !isAllied(id, R(rid).owner))
     .sort((a, b) => (b === THRONE_ID) - (a === THRONE_ID) || R(b).baseGold - R(a).baseGold);

@@ -1,6 +1,6 @@
-# Technical Handoff — ศึกชิงบัลลังก์อัสดง (Dusk of Crowns) · ฉบับละเอียด
+# Technical Handoff — DUSK OF CROWNS · ฉบับละเอียด
 
-> **ฐานโค้ด:** branch `ccr-e521a77d-a2x4cb` · เกมเวอร์ชัน **2.1.0** (`saveVersion: 2` — v2.1 ไม่เปลี่ยนรูปแบบเซฟ) · ปรับปรุงล่าสุด 2026-12-01
+> **ฐานโค้ด:** branch `ccr-e521a77d-a2x4cb` · เกมเวอร์ชัน **2.2.0** (`saveVersion: 2` — v2.1/v2.2 ไม่เปลี่ยนรูปแบบเซฟ) · ปรับปรุงล่าสุด 2026-12-01
 > **`main`** ยังเป็น v1.16.0 (ยังไม่ merge) · ส่วนที่ 1–7 เป็นคำอธิบายสถาปัตยกรรมและสูตร · ส่วนที่ 8–9 คือคู่มือต่อยอด · **ภาคผนวก ก–ช สร้างอัตโนมัติจาก JSON**
 
 ---
@@ -13,12 +13,13 @@
 | เฟส 1 | ข้อมูล 5 เผ่า · ยูนิต 18 ชนิด (`region.units`) · สายพัฒนา + พิธีกรรม · แผนที่ 21 โหนด · สูตรรบใหม่ · เซฟ v2 | `d5e24d7` |
 | เฟส 2 | Hero ไม่ซ้ำ · นำทัพ/ย้ายเดี่ยว · บาดเจ็บ/ตายถาวร 3 เงื่อนไข · ถ้วยรางวัล · ผู้สืบทอด/Ironman · ชุด 85 ชิ้น · หุ่น SVG 5 เลเยอร์ · หอบัญชาการ | `ced6f70` |
 | เฟส 3 | `MapRenderer` แบบ diff · 2.5D Paper Pop-up/2D · ตัวหมาก Hero · ค่าย Type B (ตั้งค่าย บุกฟรี ปิดช่องเขา ซ่อนทัพ วงล้อม) · AI เลือกสาย/ยูนิตผสม/พิธีกรรม/ค่าย | `76f4260` |
-| เฟส 4 | ปุ่มลัด "ทัพหลัก" บน Bottom Sheet · คัตซีนใช้หุ่น Hero + ฉากสิ้นชีพ · โรงเรียนนายทัพ 5 บท · เสียงใหม่ 4 จุด | `6c31b83` |
-| v2.1 | คัตซีนปะทะ 4 จังหวะ (`BattleReport` จาก engine · ฉากหลัง 4 แบบ · หุ่น Hero/ทหารกระดาษ · ไคลแมกซ์) · รอยพับกระดาษบนหุ่น Hero · เสียงใหม่ 6 เสียง · ดู 4.1 | ล่าสุด |
+| เฟส 4 | ปุ่มลัด "ทัพหลัก" บน Bottom Sheet · คัตซีนใช้หุ่น Hero + ฉากสิ้นชีพ · ค่ายฝึกยุทธวิธี 5 บท · เสียงใหม่ 4 จุด | `6c31b83` |
+| v2.2 | รีแบรนด์ DUSK OF CROWNS: ชื่อเกม/เผ่า (+`raceTh`)/เมือง 21 จุด/Hero 20 ตัว/สาย/พิธีกรรม/ยูนิต 15 ชนิด/โองการ · ค่ายฝึกยุทธวิธี · id เดิมทั้งหมด · `migrateSave` อัปเดตชื่อ Hero/ประมุขในเซฟเก่า · เทสต์กันชื่อเดิมหลุด | ล่าสุด |
+| v2.1 | คัตซีนปะทะ 4 จังหวะ (`BattleReport` จาก engine · ฉากหลัง 4 แบบ · หุ่น Hero/ทหารกระดาษ · ไคลแมกซ์) · รอยพับกระดาษบนหุ่น Hero · เสียงใหม่ 6 เสียง · ดู 4.1 | `3b9b6b2` |
 | เก็บงาน | ป้ายแผนที่ไม่ซ้อน (`mapNodes[].label`) · `mod()` หลายขั้น · แท็กเผ่า · นิสัย AI/ตารางรายเผ่าย้ายเข้า JSON · AI รุมผู้นำ + แผนยึดเมือง (ระดับโหด) · รายงานสมดุล | `9b42eee` `cf9936e` |
 
 ### 0.2 ตัวชี้วัด ณ ตอนนี้
-- **เทสต์:** กติกา 86 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) · คัตซีนปะทะในเบราว์เซอร์ (`tools/test-clash.js`) — ผ่านทั้งหมด
+- **เทสต์:** กติกา 89 ข้อ (`tools/test-rules.js`) · บทเรียน 5 บทในเบราว์เซอร์ (`tools/test-lessons.js`) · ป้ายแผนที่ 2D/2.5D (`tools/test-map.js`) · คัตซีนปะทะในเบราว์เซอร์ (`tools/test-clash.js`) — ผ่านทั้งหมด
 - **เซฟ:** ~16 KB ตอนเริ่ม → ~57 KB ที่ฤดู 47 · เซฟ v1 ถูกลบอัตโนมัติพร้อมแจ้งผู้เล่น
 - **สมดุล (200 เกม หลังปรับรอบ pre-merge):** ระดับปกติ: คะแนนเฉลี่ย 746–866 · อันดับ 1 ทุกเผ่าอยู่ช่วง 6–39% (คนแคระ 1% → 13%) · ระดับโหด: ออร์คยังได้อันดับ 1 52% (เดิม 56%) — รายละเอียดส่วนที่ 7
 
@@ -53,12 +54,12 @@
 | `js/heroArt.js` | 194 | หุ่น Hero แบบ Modular SVG 5 เลเยอร์ | SVG |
 | `js/commandHall.js` | 194 | หอบัญชาการ (Hero / คลังสรรพาวุธ / สายพัฒนา) และหน้าต่างเลือกยูนิต | UI |
 | `js/cutscene.js` | ~690 | คัตซีนโรงละครกระดาษ 9 ฉาก (รวมคัตซีนปะทะ v2.1) · `shouldPlayClash` / `pickSeasonClashes` | UI/SVG |
-| `js/tutorial.js` | 435 | โรงเรียนนายทัพ 5 บท | UI |
+| `js/tutorial.js` | 435 | ค่ายฝึกยุทธวิธี 5 บท | UI |
 | `js/guide.js` · `chart.js` · `achievements.js` · `updates.js` | ~600 | เป้าหมาย/ป้ายใครเป็นใคร, กราฟคะแนน, ความสำเร็จ, แจ้งอัปเดต | UI |
 | `js/audio.js` | 491 | SFX + BGM สังเคราะห์สดด้วย Web Audio (ไม่มีไฟล์เสียง) | UI |
 | `js/icons.js` | 75 | ไอคอน path 24×24 + `FACTION_ICON` | SVG |
 | `css/style.css` · `theme.css` · `paper.css` · `hero.css` · `map.css` | ~1.4k | โครงหน้าจอ · ธีม/อนิเมชัน · ธีมกระดาษ · หุ่น Hero · 2.5D/ตัวหมาก | UI |
-| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` · `test-clash.js` | ~1.3k | เทสต์กติกา 86 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน · คัตซีนปะทะ 4 กรณี/ข้าม/ลดแอนิเมชัน/คิวตา AI | Tool |
+| `tools/test-rules.js` · `simulate.js` · `test-lessons.js` · `test-map.js` · `test-clash.js` | ~1.3k | เทสต์กติกา 89 ข้อ · จำลอง AI (สมดุลรายเผ่า) · เล่นบทเรียนในเบราว์เซอร์ · ตรวจป้ายแผนที่ซ้อน · คัตซีนปะทะ 4 กรณี/ข้าม/ลดแอนิเมชัน/คิวตา AI | Tool |
 | `tools/build-data.js` · `build-handoff-appendix.js` | ~135 | สร้าง `data.js`/`version.json` + cache-bust · สร้างภาคผนวกของเอกสารนี้จาก JSON | Tool |
 
 **ลำดับโหลดและทิศทางการพึ่งพา**
@@ -74,11 +75,13 @@ data.js → icons → audio → achievements → engine.js → heroArt → ai.js
 
 ## 2. โครงสร้างข้อมูลปัจจุบัน (Current Data Schema)
 
+**ชื่อที่แสดง** (`nameTh / shortName / raceTh / leaderName`, `mapNodes[].nameTh`, `meta.titleTh / taglineTh`) แก้ได้อิสระ · **ห้ามแก้ `id`** (เซฟ v2 อ้าง id) · ชื่อ Hero ในเซฟเก่าอัปเดตตาม JSON ตอนโหลด (`migrateSave`)
+
 **`DATA` (คีย์ระดับบน):** `meta, palette, seasons, difficulties, actionsConfig, factions, neutralFactions, neutralOwnerAlias, units, unitRules, mapNodes, diplomacyBase, heroRules, gear, gearRules, heroArt, typeBRules, events, combatTactics, fogOfWar, advancedSystems`
 
 ### 2.1 เผ่า — `DATA.factions[]` (static) + `G.factions[id]` (runtime)
 ```jsonc
-{ "id": "dwarf", "nameTh": "กลุ่มอาณาจักรขุนเขา", "bodyType": "stout", "emblemKey": "anvil",
+{ "id": "dwarf", "nameTh": "มหาป้อมไอร์ออนโฮลด์", "shortName": "ไอร์ออนโฮลด์", "raceTh": "คนแคระ", "nameEn": "Ironhold Clans", "bodyType": "stout", "emblemKey": "anvil",
   "palette": { "primary": "#B85A2A", "secondary": "#4A3525", "trim": "#E5B84B" },
   "traits": { "maxAlliances": 2, "decreeCooldown": 4, "wallUpgradeCostMult": 0.75, "gearCraftCostMult": 0.7,
               "magicDamageTakenMult": 0.8, "recruitGoldMult": 1.0, "recruitCountMult": 0.9, "foodUpkeepMult": 1.0, "unrestDecayPerTurn": 5 },
@@ -98,7 +101,7 @@ data.js → icons → audio → achievements → engine.js → heroArt → ai.js
 ### 2.2 เมือง/โหนด — `DATA.mapNodes[]` (21 โหนด) + `G.regions[id]`
 ```jsonc
 { "id": "OUT_01", "type": "outpost",            // city (15) | outpost (4) | landmark (2)
-  "nameTh": "ค่ายช่องเขามังกร", "owner": "neutral", "x": 230, "y": 390,
+  "nameTh": "ค่ายดราก้อนพาส", "owner": "neutral", "x": 230, "y": 390,
   "neighbors": ["H_CAP","H_SUB","N01","LM_02"], "baseGold": 0, "baseFood": 0, "wall": 0, "maxWall": 1, "maxHeroes": 2,
   "chokepoint": true, "ambushBonus": 0.10, "initialUnits": {} }       // เมือง: isCapital:"dwarf" / isThrone:true · แลนด์มาร์ก: landmarkEffect
                                                                        // ป้ายชื่อชนเพื่อนบ้าน: "label": { "anchor": "end", "dx": 22, "dy": 0 }
@@ -222,7 +225,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 
 ### 4.1 คัตซีนปะทะ (v2.1)
 ![คัตซีนปะทะ 4 กรณี × 4 จังหวะ](screenshots/clash-cutscene.png)
-*แถว: Hero ชน Hero (ยึดได้ + Hero ฝ่ายรับสิ้นชีพ) · นครหลวงอัสดง · ติดกับดักค่าย · Hero ผู้เล่นตายถาวร + ชิงชุด + ปลุกศพ — คอลัมน์: 0.3s · 0.85s · 1.3s · 2.9s*
+*แถว: Hero ชน Hero (ยึดได้ + Hero ฝ่ายรับสิ้นชีพ) · ดัสก์คราวน์ · ติดกับดักค่าย · Hero ผู้เล่นตายถาวร + ชิงชุด + ปลุกศพ — คอลัมน์: 0.3s · 0.85s · 1.3s · 2.9s*
 
 **สัญญาข้อมูล (engine ไม่แตะ DOM):** `resolveAttack()` แนบ `report.clash` = **BattleReport** และ `Cmd.attack()` คืน `{ ok, report, clash }`
 - ฟิลด์: `regionId, regionName, nodeType, isThrone, isCapital, wallBefore, wallBroken, ambushTriggered, winner, captured, highlightTag, highlightLabel` + `attacker/defender { factionId, tactic|stance, tacticLabel|stanceLabel, dominantTag, troopsBefore, losses, raisedDead, heroIds, heroOutcomes[] }`
@@ -336,7 +339,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 
 - **ไม่มีเผ่าไหนโกงในเชิงพลัง** (ระดับปกติ คะแนนเฉลี่ยห่างกันไม่ถึง 20% และรอดเกือบทุกเผ่า) · คนตายถูกคุมด้วยค่าบำรุงทอง ×1.5 แล้ว
 - **สัดส่วนอันดับ 1 เอียงเพราะแผนที่** (ทดลองตัดตัวแปร: ทุกเผ่าใช้นิสัย AI และความสามารถเหมือนกัน เหลือแต่ตำแหน่ง → ออร์ค 36% · มนุษย์ 9%)
-  - เดิมค่ายด่านหินผา (`OUT_04`) ของออร์คติดเมืองอิสระ 2 เมือง (N03, N04) → ตัด N03 แล้ว · ค่ายช่องเขามังกร (`OUT_01`) ของมนุษย์ยังติดแค่ N01 และมนุษย์ถูกเอลฟ์/คนแคระประกบ
+  - เดิมค่ายสการ์คลิฟ (`OUT_04`) ของออร์คติดเมืองอิสระ 2 เมือง (N03, N04) → ตัด N03 แล้ว · ค่ายดราก้อนพาส (`OUT_01`) ของมนุษย์ยังติดแค่ N01 และมนุษย์ถูกเอลฟ์/คนแคระประกบ
   - ระดับปกติ: มนุษย์/เอลฟ์แย่งค่ายฝั่งตะวันตกกัน ใครรอดได้ที่ 1 · ระดับโหด: ออร์คขยายเร็วที่สุดแล้วกลืนแผนที่
 - **AI ที่เพิ่มในรอบนี้:** แผนยึดเมือง (รวมพลข้ามฤดู ล้อมทุบป้อมก่อนตี · เฉพาะระดับโหด) · รุมผู้นำที่ทิ้งห่าง ≥ 2 เมือง (ทุกระดับ)
 - **ผลการปรับ:** ระดับปกติแก้ปัญหาคนแคระได้ (1% → 13%, คะแนนสูงสุด 866) · ระดับโหดออร์คลดลงเพียงเล็กน้อย (56% → 52%) เพราะยังเข้าถึง N04 ผ่าน `OUT_04`/`O_SUB` และแผนยึดเมืองทำงานเต็มที่
@@ -385,7 +388,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | `dusk-sound` · `dusk-bgm` · `dusk-calm` · `dusk-speed` | เสียง · เพลง · ลดการเคลื่อนไหว · ความเร็วตาบอท |
 
 ---
-*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (86 ข้อ) · `node tools/test-clash.js [โฟลเดอร์ภาพ]` (คัตซีนปะทะในเบราว์เซอร์) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
+*เครื่องมือ:* `node tools/build-data.js` (สร้าง data.js/version.json + cache-bust) · `node tools/test-rules.js` (89 ข้อ) · `node tools/test-clash.js [โฟลเดอร์ภาพ]` (คัตซีนปะทะในเบราว์เซอร์) · `node tools/simulate.js 200 normal` · `node tools/test-lessons.js` · `node tools/test-map.js` (ป้ายบนแผนที่ไม่ซ้อน) · `node tools/build-handoff-appendix.js` (ภาคผนวกของเอกสารนี้) · เอกสารกติกาเต็ม: `docs/RULES.md` ส่วนที่ 0
 
 ---
 
@@ -396,39 +399,39 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 ### ก. เผ่า 5 เผ่า (`DATA.factions`)
 | id | ชื่อ | โครงร่าง · ตรา | สี primary / secondary / trim | แท็กเผ่า | ลักษณะ (traits ที่ไม่ใช่ค่าเริ่มต้น) |
 | --- | --- | --- | --- | --- | --- |
-| human | ภาคีมนุษย์ | standard · star | #2B5B84 / #A63429 / #D4AF37 | living, human | maxAlliances 3 · decreeCooldown 3 |
-| orc | ชนเผ่าเขี้ยวอสูร | bulky · fang | #8C2318 / #262322 / #D9CDB8 | living, greenskin | maxAlliances 2 · decreeCooldown 4 · plunderGoldMultBonus 0.25 · plunderFoodBonus 25 · winAttackBuffNextTurn 0.1 · unrestDecayPerTurn 3 · idleDesertRate 0.05 |
-| undead | อาณาจักรคนตาย | gaunt · skull | #4A3259 / #36393F / #9BD4E4 | undead | maxAlliances 1 · decreeCooldown 4 · foodUpkeepMult 0 · immuneToStarvation true · immuneToDesertion true · raiseDeadBaseRate 0.15 · recruitGoldMult 1.25 · goldUpkeepMult 1.5 |
-| dwarf | กลุ่มอาณาจักรขุนเขา | stout · anvil | #B85A2A / #4A3525 / #E5B84B | living, dwarf | maxAlliances 2 · decreeCooldown 4 · wallUpgradeCostMult 0.75 · gearCraftCostMult 0.7 · magicDamageTakenMult 0.8 · recruitCountMult 0.9 |
-| elf | ภาคีพงไพรและมหาเวท | sleek · leaf_star | #236B4E / #F2EAD3 / #D9B85C | living, elf | maxAlliances 2 · decreeCooldown 4 · visionTierBonus 1 · scoutDurationBonus 1 · tacticAmbushBonus 0.15 · recruitGoldMult 1.15 · recruitCountMult 0.75 |
+| human | จักรวรรดิวัลโดเรีย | standard · star | #2B5B84 / #A63429 / #D4AF37 | living, human | maxAlliances 3 · decreeCooldown 3 |
+| orc | พยุหะไอร์ออนแฟง | bulky · fang | #8C2318 / #262322 / #D9CDB8 | living, greenskin | maxAlliances 2 · decreeCooldown 4 · plunderGoldMultBonus 0.25 · plunderFoodBonus 25 · winAttackBuffNextTurn 0.1 · unrestDecayPerTurn 3 · idleDesertRate 0.05 |
+| undead | กองทัพมรณะมอธาริส | gaunt · skull | #4A3259 / #36393F / #9BD4E4 | undead | maxAlliances 1 · decreeCooldown 4 · foodUpkeepMult 0 · immuneToStarvation true · immuneToDesertion true · raiseDeadBaseRate 0.15 · recruitGoldMult 1.25 · goldUpkeepMult 1.5 |
+| dwarf | มหาป้อมไอร์ออนโฮลด์ | stout · anvil | #B85A2A / #4A3525 / #E5B84B | living, dwarf | maxAlliances 2 · decreeCooldown 4 · wallUpgradeCostMult 0.75 · gearCraftCostMult 0.7 · magicDamageTakenMult 0.8 · recruitCountMult 0.9 |
+| elf | วงศ์พงไพรซิลวาเรีย | sleek · leaf_star | #236B4E / #F2EAD3 / #D9B85C | living, elf | maxAlliances 2 · decreeCooldown 4 · visionTierBonus 1 · scoutDurationBonus 1 · tacticAmbushBonus 0.15 · recruitGoldMult 1.15 · recruitCountMult 0.75 |
 
 **ผู้นำเริ่มต้นและนิสัย AI**
 | เผ่า | ผู้นำเริ่มต้น | ทักษะ | aggression / defense / diplomacy / intrigue / betrayal | นิสัยแผนรบพิเศษ (aiProfile.tactics) |
 | --- | --- | --- | --- | --- |
-| human | ลอร์ดผู้สืบทอดแห่งภาคี | hero.moraleAnchor +50%, hero.armyAtkMult +8% | 0.55 / 0.6 / 0.75 / 0.35 / 0.1 | readRatio: {"threshold":1.6,"above":{"assault":0.25},"below":{"flank":0.2}} |
-| orc | ขุนศึกใหญ่แห่งเขี้ยวอสูร | hero.armyAtkMult +10% | 0.9 / 0.25 / 0.25 / 0.2 / 0.25 | — |
-| undead | ขุนพลผู้ล่วงลับแห่งอาณาจักรคนตาย | undead.raiseRateBonus +10% | 0.65 / 0.7 / 0.15 / 0.45 / 0.3 | seasonAttackMult: {"autumn":{"siege":2.5}} |
-| dwarf | กษัตริย์ขุนเขาแห่งกลุ่มอาณาจักร | hero.armyDefMult +10% | 0.45 / 0.85 / 0.55 / 0.2 / 0.08 | noWallStance: "ambush" |
-| elf | ผู้พิทักษ์แห่งพงไพรโบราณ | hero.ambushBonus +10% | 0.5 / 0.55 / 0.6 / 0.65 / 0.18 | desperateStance: {"threatRatio":2,"stance":"scorched","add":0.5} |
+| human | ลอร์ดอัลริค แวนซ์ | hero.moraleAnchor +50%, hero.armyAtkMult +8% | 0.55 / 0.6 / 0.75 / 0.35 / 0.1 | readRatio: {"threshold":1.6,"above":{"assault":0.25},"below":{"flank":0.2}} |
+| orc | กรอมม์ เขี้ยวเหล็ก | hero.armyAtkMult +10% | 0.9 / 0.25 / 0.25 / 0.2 / 0.25 | — |
+| undead | ลอร์ดมาลาคอร์ | undead.raiseRateBonus +10% | 0.65 / 0.7 / 0.15 / 0.45 / 0.3 | seasonAttackMult: {"autumn":{"siege":2.5}} |
+| dwarf | กษัตริย์ธอร์กริน | hero.armyDefMult +10% | 0.45 / 0.85 / 0.55 / 0.2 / 0.08 | noWallStance: "ambush" |
+| elf | เอลารอน ผู้พิทักษ์ | hero.ambushBonus +10% | 0.5 / 0.55 / 0.6 / 0.65 / 0.18 | desperateStance: {"threatRatio":2,"stance":"scorched","add":0.5} |
 
 ### ข. สายพัฒนา 15 สาย (`factions[].doctrines` · ปลดล็อก 25 อิทธิพล 0 AP)
 | เผ่า | id · ชื่อ | ค่าปรับ (modifiers) | ยูนิต | Hero ประจำสาย · ทักษะ | พิธีกรรม |
 | --- | --- | --- | --- | --- | --- |
-| human | human_iron · สายเหล็กกล้า | tactic.assault +10%<br>tactic.hold +15%<br>capture.unrest =25 | human_iron_knight | ผู้บัญชาการเกราะเหล็ก · hero.armyDefMult +12% | — |
-| human | human_blackpowder · สายดินปืน | tactic.siege +20%<br>siege.wallBreakChance +35%<br>economy.goldIncomeMult +10% | human_musketeer | นายพลปืนใหญ่ · hero.siegeBonus +15% | — |
-| human | human_faith_arcana · สายศรัทธาและอาคม | espionage.defense +20%<br>region.unrestDecay 3<br>combat.vsUndead +15% | human_battle_mage | ผู้พิพากษาอาคม · hero.espionageDef +15% | เปลวเพลิงชำระล้าง (own_region, 20 อิทธิพล, CD 3): regionUnrest -25, regionDefBuff +20%/2ฤดู |
-| orc | orc_ironjaw · สายเขี้ยวเหล็ก | tactic.assault +15%<br>siege.wallDamage +20%<br>capture.wallLossChance =+75% | orc_ironjaw_brute | จอมทัพเขี้ยวเหล็ก · hero.armyAtkMult +12% | — |
-| orc | orc_raiders · สายกองโจร | tactic.flank +20%<br>plunder.goldMult +25%<br>plunder.foodBonus 20 | orc_wolf_raider | หัวหน้าฝูงหมาป่าล่าเหยื่อ · hero.flankBonus +15% | — |
-| orc | orc_blood_shaman · สายหมอผีชาแมน | combat.magicPenetration +25%<br>capture.unrestBonus 10 | orc_blood_shaman | มหาชาแมนโลหิต · hero.magicBonus +15% | ปลุกเลือดคลั่ง (own_region, 20 อิทธิพล, CD 3): regionAtkBuff +25%/1ฤดู, regionUnrest 15 |
-| undead | undead_bone_legion · สายกองทัพโครงกระดูก | tactic.hold +15%<br>combat.damageTakenMult -10%<br>undead.raiseRateBonus +10% | undead_bone_guard | ลอร์ดกระดูกนิรันดร์ · hero.armyDefMult +12% | — |
-| undead | undead_necromancy · สายเนโครแมนซี | combat.magicPenetration +25%<br>espionage.chanceBonus +15% | undead_necromancer | จอมเวทเนโครอาวุโส · hero.magicBonus +15% | คำสาปโรคร้าย (enemy_region, 20 อิทธิพล, CD 3): regionFoodLoss 35, regionUnrest 20 |
-| undead | undead_wraith · สายวิญญาณอาฆาต | tactic.flank +15%<br>tactic.ambush +20%<br>movement.terrainPenaltyIgnore =true | undead_wraith_blade | แม่ทัพวิญญาณอาฆาต · hero.ambushBonus +15% | — |
-| dwarf | dwarf_iron_bastion · สายป้อมปราการเหล็กกล้า | tactic.hold +20%<br>wall.defenseBonus +25%<br>combat.defenseDamageTakenMult -15% | dwarf_ironbreaker | ผู้พิทักษ์ป้อมขุนเขา · hero.armyDefMult +14% | — |
-| dwarf | dwarf_runesmith · สายช่างกลและปืนใหญ่ขุนเขา | tactic.siege +20%<br>combat.armorPierceBonus +20%<br>economy.goldIncomeMult +10% | dwarf_thunderer | ปรมาจารย์ช่างกลรูน · hero.siegeBonus +15% | ตีตรารูนพิทักษ์ (own_region, 20 อิทธิพล, CD 3): regionDefBuff +20%/2ฤดู, regionAtkBuff +20%/1ฤดู |
-| dwarf | dwarf_slayer · สายนักรบสาบานเลือด | tactic.assault +15%<br>combat.vsHeavyAndHero +20%<br>unit.immuneToDesertion =true | dwarf_slayer | จอมนักล่าสาบานเลือด · hero.armyAtkMult +14% | — |
-| elf | elf_waywatcher · สายพลธนูพงไพร | tactic.ambush +20%<br>unit.rangedAtkBonus +20%<br>defense.rangedVolley =true | elf_waywatcher | จอมธนูเนตรเหยี่ยว · hero.rangedBonus +15% | — |
-| elf | elf_high_arcana · สายมหาเวทชั้นสูง | unit.magicAtkBonus +25%<br>espionage.chanceBonus +15% | elf_arcanist | มหาจอมเวทพงไพร · hero.magicBonus +15% | พายุพฤกษาและอาคม (enemy_region, 20 อิทธิพล, CD 3): regionTroopsPercent -15%, regionDefBuff -20%/1ฤดู |
-| elf | elf_wardancer · สายนักดาบระบำคมมีด | tactic.flank +20%<br>tactic.assault +15%<br>combat.evasionChance +10% | elf_wardancer | ปรมาจารย์ระบำคมมีด · hero.flankBonus +15% | — |
+| human | human_iron · สายเหล็กกล้า | tactic.assault +10%<br>tactic.hold +15%<br>capture.unrest =25 | human_iron_knight | เซอร์กาเรน เกราะเหล็ก · hero.armyDefMult +12% | — |
+| human | human_blackpowder · สายดินปืน | tactic.siege +20%<br>siege.wallBreakChance +35%<br>economy.goldIncomeMult +10% | human_musketeer | นายพลวิกเตอร์ ฟลินท์ · hero.siegeBonus +15% | — |
+| human | human_faith_arcana · สายอินควิซิชัน | espionage.defense +20%<br>region.unrestDecay 3<br>combat.vsUndead +15% | human_battle_mage | อินควิซิเตอร์ แคสเซียน · hero.espionageDef +15% | พิธีชำระล้าง (own_region, 20 อิทธิพล, CD 3): regionUnrest -25, regionDefBuff +20%/2ฤดู |
+| orc | orc_ironjaw · สายเขี้ยวเหล็ก | tactic.assault +15%<br>siege.wallDamage +20%<br>capture.wallLossChance =+75% | orc_ironjaw_brute | ออร์กรัก สกัลครัชเชอร์ · hero.armyAtkMult +12% | — |
+| orc | orc_raiders · สายกองโจร | tactic.flank +20%<br>plunder.goldMult +25%<br>plunder.foodBonus 20 | orc_wolf_raider | วาร์ก เงาหมาป่า · hero.flankBonus +15% | — |
+| orc | orc_blood_shaman · สายบลัดชาแมน | combat.magicPenetration +25%<br>capture.unrestBonus 10 | orc_blood_shaman | ซูลกอร์ บลัดชาแมน · hero.magicBonus +15% | คลั่งโลหิต (own_region, 20 อิทธิพล, CD 3): regionAtkBuff +25%/1ฤดู, regionUnrest 15 |
+| undead | undead_bone_legion · สายกองพลโครงกระดูก | tactic.hold +15%<br>combat.damageTakenMult -10%<br>undead.raiseRateBonus +10% | undead_bone_guard | ลอร์ดดราเวน · hero.armyDefMult +12% | — |
+| undead | undead_necromancy · สายเนโครแมนซี | combat.magicPenetration +25%<br>espionage.chanceBonus +15% | undead_necromancer | เวสเปอร์ เนโครแมนเซอร์ · hero.magicBonus +15% | คำสาปกาฬโรค (enemy_region, 20 อิทธิพล, CD 3): regionFoodLoss 35, regionUnrest 20 |
+| undead | undead_wraith · สายเรธ | tactic.flank +15%<br>tactic.ambush +20%<br>movement.terrainPenaltyIgnore =true | undead_wraith_blade | ไนแล็กซ์ เรธ · hero.ambushBonus +15% | — |
+| dwarf | dwarf_iron_bastion · สายปราการเหล็ก | tactic.hold +20%<br>wall.defenseBonus +25%<br>combat.defenseDamageTakenMult -15% | dwarf_ironbreaker | โบริน ปราการศิลา · hero.armyDefMult +14% | — |
+| dwarf | dwarf_runesmith · สายรูนสมิธ | tactic.siege +20%<br>combat.armorPierceBonus +20%<br>economy.goldIncomeMult +10% | dwarf_thunderer | ดวาลิน ช่างรูน · hero.siegeBonus +15% | รูนพิทักษ์ (own_region, 20 อิทธิพล, CD 3): regionDefBuff +20%/2ฤดู, regionAtkBuff +20%/1ฤดู |
+| dwarf | dwarf_slayer · สายสเลเยอร์ | tactic.assault +15%<br>combat.vsHeavyAndHero +20%<br>unit.immuneToDesertion =true | dwarf_slayer | ครากก์ สเลเยอร์ · hero.armyAtkMult +14% | — |
+| elf | elf_waywatcher · สายเวย์วอตเชอร์ | tactic.ambush +20%<br>unit.rangedAtkBonus +20%<br>defense.rangedVolley =true | elf_waywatcher | ไลรา เวย์วอตเชอร์ · hero.rangedBonus +15% | — |
+| elf | elf_high_arcana · สายไฮอาร์คานา | unit.magicAtkBonus +25%<br>espionage.chanceBonus +15% | elf_arcanist | อาร์คเมจเธเลียน · hero.magicBonus +15% | พายุอาร์เคน (enemy_region, 20 อิทธิพล, CD 3): regionTroopsPercent -15%, regionDefBuff -20%/1ฤดู |
+| elf | elf_wardancer · สายวอร์แดนเซอร์ | tactic.flank +20%<br>tactic.assault +15%<br>combat.evasionChance +10% | elf_wardancer | คาเอล วอร์แดนเซอร์ · hero.flankBonus +15% | — |
 
 ### ค. ยูนิต 18 ชนิด (`DATA.units`)
 | id | ชื่อ | เผ่า · สาย | ต่อครั้ง | ทอง / เสบียง | บำรุง ทอง / เสบียง | atk | def | แท็ก | แนวหน้า |
@@ -436,21 +439,21 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | vanguard | ทหารราบแนวหน้า | พื้นฐาน (ทุกเผ่า) | 80 | 40 / 15 | 0.05 / 0.1 | 1 | 1.15 | infantry | 1.5 |
 | raider | หน่วยจู่โจมเร็ว | พื้นฐาน (ทุกเผ่า) | 60 | 45 / 20 | 0.07 / 0.12 | 1.25 | 0.85 | raider | 1.1 |
 | ranged | พลยิงระยะไกล | พื้นฐาน (ทุกเผ่า) | 60 | 45 / 15 | 0.06 / 0.1 | 1.15 | 0.9 | ranged | 0.5 |
-| human_iron_knight | อัศวินเกราะเหล็ก | human · human_iron | 40 | 70 / 25 | 0.12 / 0.15 | 1.6 | 1.85 | heavy, infantry | 1.2 |
-| human_musketeer | พลปืนคาบศิลา | human · human_blackpowder | 40 | 80 / 15 | 0.15 / 0.1 | 1.85 | 0.8 | gunpowder, armor_pierce | 0.5 |
-| human_battle_mage | นักรบศรัทธาและอาคม | human · human_faith_arcana | 40 | 75 / 20 | 0.1 / 0.12 | 1.55 | 1.45 | magic, fearless | 0.8 |
-| orc_ironjaw_brute | ออร์คเกราะเหล็กหนัก | orc · orc_ironjaw | 35 | 75 / 25 | 0.13 / 0.15 | 1.85 | 1.5 | heavy, infantry | 1.3 |
-| orc_wolf_raider | พลขี่หมาป่าจู่โจม | orc · orc_raiders | 45 | 70 / 25 | 0.11 / 0.14 | 1.75 | 1.05 | raider, fast | 1.1 |
-| orc_blood_shaman | นักรบหมอผีคลั่งอาคม | orc · orc_blood_shaman | 35 | 75 / 20 | 0.11 / 0.12 | 1.7 | 1.1 | magic, frenzy | 0.6 |
-| undead_bone_guard | องครักษ์โครงกระดูก | undead · undead_bone_legion | 40 | 85 / 0 | 0.13 / 0 | 1.45 | 1.9 | undead, heavy, infantry | 1.3 |
-| undead_necromancer | จอมขมังเวทปลุกศพ | undead · undead_necromancy | 35 | 90 / 0 | 0.14 / 0 | 1.65 | 1.05 | undead, magic | 0.5 |
-| undead_wraith_blade | ภูตวิญญาณนักล่า | undead · undead_wraith | 40 | 85 / 0 | 0.12 / 0 | 1.7 | 1.15 | undead, spectral, raider | 1 |
-| dwarf_ironbreaker | พลเกราะเหล็กทลายทัพ | dwarf · dwarf_iron_bastion | 35 | 75 / 20 | 0.12 / 0.12 | 1.5 | 1.95 | dwarf, heavy, infantry | 1.3 |
-| dwarf_thunderer | พลปืนหนักขุนเขา | dwarf · dwarf_runesmith | 35 | 85 / 15 | 0.14 / 0.1 | 1.85 | 0.95 | dwarf, gunpowder, armor_pierce | 0.5 |
-| dwarf_slayer | นักรบสาบานเลือด | dwarf · dwarf_slayer | 35 | 75 / 15 | 0.11 / 0.1 | 1.9 | 1 | dwarf, frenzy, anti_heavy, fearless | 1.2 |
-| elf_waywatcher | พลธนูซุ่มยิงพงไพร | elf · elf_waywatcher | 35 | 80 / 15 | 0.12 / 0.1 | 1.85 | 0.9 | elf, ranged, ambush | 0.5 |
-| elf_arcanist | จอมเวทชั้นสูงแห่งเอลฟ์ | elf · elf_high_arcana | 35 | 85 / 15 | 0.13 / 0.1 | 1.8 | 0.95 | elf, magic | 0.5 |
-| elf_wardancer | นักดาบระบำคมมีด | elf · elf_wardancer | 35 | 80 / 15 | 0.12 / 0.1 | 1.85 | 1.05 | elf, flank, fast | 1 |
+| human_iron_knight | อัศวินเหล็กกล้า | human · human_iron | 40 | 70 / 25 | 0.12 / 0.15 | 1.6 | 1.85 | heavy, infantry | 1.2 |
+| human_musketeer | พลปืนมัสเก็ต | human · human_blackpowder | 40 | 80 / 15 | 0.15 / 0.1 | 1.85 | 0.8 | gunpowder, armor_pierce | 0.5 |
+| human_battle_mage | แบทเทิลเมจ | human · human_faith_arcana | 40 | 75 / 20 | 0.1 / 0.12 | 1.55 | 1.45 | magic, fearless | 0.8 |
+| orc_ironjaw_brute | บรู๊ตเขี้ยวเหล็ก | orc · orc_ironjaw | 35 | 75 / 25 | 0.13 / 0.15 | 1.85 | 1.5 | heavy, infantry | 1.3 |
+| orc_wolf_raider | วูล์ฟไรเดอร์ | orc · orc_raiders | 45 | 70 / 25 | 0.11 / 0.14 | 1.75 | 1.05 | raider, fast | 1.1 |
+| orc_blood_shaman | บลัดชาแมน | orc · orc_blood_shaman | 35 | 75 / 20 | 0.11 / 0.12 | 1.7 | 1.1 | magic, frenzy | 0.6 |
+| undead_bone_guard | โบนการ์ด | undead · undead_bone_legion | 40 | 85 / 0 | 0.13 / 0 | 1.45 | 1.9 | undead, heavy, infantry | 1.3 |
+| undead_necromancer | เนโครแมนเซอร์ | undead · undead_necromancy | 35 | 90 / 0 | 0.14 / 0 | 1.65 | 1.05 | undead, magic | 0.5 |
+| undead_wraith_blade | เรธเบลด | undead · undead_wraith | 40 | 85 / 0 | 0.12 / 0 | 1.7 | 1.15 | undead, spectral, raider | 1 |
+| dwarf_ironbreaker | ไอร์ออนเบรกเกอร์ | dwarf · dwarf_iron_bastion | 35 | 75 / 20 | 0.12 / 0.12 | 1.5 | 1.95 | dwarf, heavy, infantry | 1.3 |
+| dwarf_thunderer | ธันเดอเรอร์ | dwarf · dwarf_runesmith | 35 | 85 / 15 | 0.14 / 0.1 | 1.85 | 0.95 | dwarf, gunpowder, armor_pierce | 0.5 |
+| dwarf_slayer | สเลเยอร์ | dwarf · dwarf_slayer | 35 | 75 / 15 | 0.11 / 0.1 | 1.9 | 1 | dwarf, frenzy, anti_heavy, fearless | 1.2 |
+| elf_waywatcher | เวย์วอตเชอร์ | elf · elf_waywatcher | 35 | 80 / 15 | 0.12 / 0.1 | 1.85 | 0.9 | elf, ranged, ambush | 0.5 |
+| elf_arcanist | อาร์คานิสต์ | elf · elf_high_arcana | 35 | 85 / 15 | 0.13 / 0.1 | 1.8 | 0.95 | elf, magic | 0.5 |
+| elf_wardancer | วอร์แดนเซอร์ | elf · elf_wardancer | 35 | 80 / 15 | 0.12 / 0.1 | 1.85 | 1.05 | elf, flank, fast | 1 |
 
 **ทางแพ้ชนะ:** infantry > raider (+45%) · raider > ranged (+45%) · raider > magic (+45%) · ranged > infantry (+45%) · armor_pierce > heavy (+45%) · magic > heavy (+45%) · clamp [-0.2, 0.25]
 **Synergy +15%:** assault → infantry/heavy · hold → infantry/heavy · flank → raider/fast · ambush → raider/fast · siege → ranged/gunpowder/magic · **เจาะกำแพง:** magic 0.5, gunpowder 0.5 · **สุ่ม:** 0.8–1.2 · **กบฏ:** {"vanguard":0.6,"raider":0.25,"ranged":0.15}
@@ -458,27 +461,27 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 ### ง. แผนที่ 21 โหนด (`DATA.mapNodes`)
 | id | ชื่อ | ชนิด | เจ้าของเริ่ม | x, y | ทอง / เสบียง | กำแพง / สูงสุด | ทหารเริ่ม | เพื่อนบ้าน | พิเศษ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C00 | นครหลวงอัสดง | city | neutral | 500, 350 | 70 / 50 | 3 / 3 | vanguard 220, ranged 120, human_iron_knight 60 | N01 N02 N03 N04 LM_01 | นครหลวง |
-| H_CAP | นครอัศวาร | city | ภาคีมนุษย์ | 120, 330 | 45 / 35 | 2 / 3 | vanguard 160, raider 60, ranged 60 | H_SUB N01 OUT_01 | เมืองหลวง human |
-| H_SUB | เมืองท่าชายฝั่ง | city | ภาคีมนุษย์ | 150, 450 | 35 / 30 | 1 / 3 | vanguard 100, raider 40, ranged 40 | H_CAP OUT_01 LM_02 | — |
-| D_CAP | ป้อมขุนเขาเหล็ก | city | กลุ่มอาณาจักรขุนเขา | 480, 75 | 45 / 30 | 2 / 3 | vanguard 160, raider 40, ranged 60 | D_SUB N02 OUT_02 | เมืองหลวง dwarf |
-| D_SUB | เหมืองศิลาแดง | city | กลุ่มอาณาจักรขุนเขา | 330, 110 | 40 / 35 | 1 / 3 | vanguard 100, raider 30, ranged 40 | D_CAP N01 OUT_02 | ป้าย {"anchor":"end","dx":22,"dy":0} |
-| U_CAP | มหาสุสานทมิฬ | city | อาณาจักรคนตาย | 850, 150 | 50 / 20 | 2 / 3 | vanguard 180, raider 50, ranged 50 | U_SUB N03 OUT_03 | เมืองหลวง undead · ป้าย {"anchor":"middle","dx":0,"dy":-104} |
-| U_SUB | ทุ่งเถ้ากระดูก | city | อาณาจักรคนตาย | 730, 110 | 40 / 20 | 1 / 3 | vanguard 110, raider 40, ranged 30 | U_CAP N02 OUT_03 | — |
-| O_CAP | ค่ายเขี้ยวอสูร | city | ชนเผ่าเขี้ยวอสูร | 860, 520 | 45 / 35 | 2 / 3 | vanguard 170, raider 70, ranged 40 | O_SUB N03 OUT_04 | เมืองหลวง orc |
-| O_SUB | หุบเขาหินแดง | city | ชนเผ่าเขี้ยวอสูร | 720, 590 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 30 | O_CAP N04 OUT_04 | — |
-| E_CAP | พฤกษานคร | city | ภาคีพงไพรและมหาเวท | 160, 580 | 45 / 35 | 2 / 3 | vanguard 130, raider 60, ranged 80 | E_SUB LM_02 | เมืองหลวง elf |
-| E_SUB | ป่าหมอกเงิน | city | ภาคีพงไพรและมหาเวท | 300, 610 | 35 / 30 | 1 / 3 | vanguard 90, raider 40, ranged 50 | E_CAP N04 LM_02 | — |
-| N01 | เมืองหน้าด่านตะวันตก | city | neutral | 330, 310 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 H_CAP D_SUB OUT_01 OUT_02 | ป้าย {"anchor":"start","dx":-22,"dy":0} |
-| N02 | นครหุบเขาเหนือ | city | neutral | 530, 200 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 D_CAP U_SUB OUT_02 OUT_03 LM_01 | — |
-| N03 | เมืองปราการตะวันออก | city | neutral | 690, 340 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 U_CAP O_CAP OUT_03 LM_01 | — |
-| N04 | เมืองลุ่มน้ำใต้ | city | neutral | 480, 510 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 O_SUB E_SUB OUT_04 LM_02 | — |
-| OUT_01 | ค่ายช่องเขามังกร | outpost | neutral | 230, 390 | 0 / 0 | 0 / 1 | ว่าง | H_CAP H_SUB N01 LM_02 | chokepoint · ซุ่ม +0.1 |
-| OUT_02 | ค่ายสะพานศิลา | outpost | neutral | 410, 190 | 0 / 0 | 0 / 1 | ว่าง | D_CAP D_SUB N01 N02 | chokepoint · ซุ่ม +0.1 |
-| OUT_03 | ค่ายช่องแคบเถ้าถ่าน | outpost | neutral | 760, 240 | 0 / 0 | 0 / 1 | ว่าง | U_CAP U_SUB N02 N03 | chokepoint · ซุ่ม +0.1 |
-| OUT_04 | ค่ายด่านหินผา | outpost | neutral | 610, 540 | 0 / 0 | 0 / 1 | ว่าง | O_CAP O_SUB N04 | chokepoint · ซุ่ม +0.1 |
-| LM_01 | หอคอยเนตรนภา | landmark | neutral | 600, 340 | 0 / 0 | 0 / 0 | ว่าง | C00 N02 N03 | visionRadiusBonus 1 · ป้าย {"anchor":"middle","dx":0,"dy":-128} |
-| LM_02 | ท่าเรือการค้าโบราณ | landmark | neutral | 260, 500 | 15 / 0 | 0 / 0 | ว่าง | H_SUB E_CAP E_SUB N04 OUT_01 | goldIncomeBonus 15 |
+| C00 | ดัสก์คราวน์ | city | neutral | 500, 350 | 70 / 50 | 3 / 3 | vanguard 220, ranged 120, human_iron_knight 60 | N01 N02 N03 N04 LM_01 | นครหลวง |
+| H_CAP | นครวัลโดเรีย | city | จักรวรรดิวัลโดเรีย | 120, 330 | 45 / 35 | 2 / 3 | vanguard 160, raider 60, ranged 60 | H_SUB N01 OUT_01 | เมืองหลวง human |
+| H_SUB | พอร์ตเวสต์ | city | จักรวรรดิวัลโดเรีย | 150, 450 | 35 / 30 | 1 / 3 | vanguard 100, raider 40, ranged 40 | H_CAP OUT_01 LM_02 | — |
+| D_CAP | คารัก-ไอร์ออน | city | มหาป้อมไอร์ออนโฮลด์ | 480, 75 | 45 / 30 | 2 / 3 | vanguard 160, raider 40, ranged 60 | D_SUB N02 OUT_02 | เมืองหลวง dwarf |
+| D_SUB | เรดฟอร์จ | city | มหาป้อมไอร์ออนโฮลด์ | 330, 110 | 40 / 35 | 1 / 3 | vanguard 100, raider 30, ranged 40 | D_CAP N01 OUT_02 | ป้าย {"anchor":"end","dx":22,"dy":0} |
+| U_CAP | มอธาริส | city | กองทัพมรณะมอธาริส | 850, 150 | 50 / 20 | 2 / 3 | vanguard 180, raider 50, ranged 50 | U_SUB N03 OUT_03 | เมืองหลวง undead · ป้าย {"anchor":"middle","dx":22,"dy":-104} |
+| U_SUB | แอชเฟล | city | กองทัพมรณะมอธาริส | 730, 110 | 40 / 20 | 1 / 3 | vanguard 110, raider 40, ranged 30 | U_CAP N02 OUT_03 | — |
+| O_CAP | กราซ-ดอร์ | city | พยุหะไอร์ออนแฟง | 860, 520 | 45 / 35 | 2 / 3 | vanguard 170, raider 70, ranged 40 | O_SUB N03 OUT_04 | เมืองหลวง orc |
+| O_SUB | บลัดร็อก | city | พยุหะไอร์ออนแฟง | 720, 590 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 30 | O_CAP N04 OUT_04 | — |
+| E_CAP | ซิลวาเรีย | city | วงศ์พงไพรซิลวาเรีย | 160, 580 | 45 / 35 | 2 / 3 | vanguard 130, raider 60, ranged 80 | E_SUB LM_02 | เมืองหลวง elf |
+| E_SUB | มิสต์วูด | city | วงศ์พงไพรซิลวาเรีย | 300, 610 | 35 / 30 | 1 / 3 | vanguard 90, raider 40, ranged 50 | E_CAP N04 LM_02 | — |
+| N01 | เวสต์วอช | city | neutral | 330, 310 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 H_CAP D_SUB OUT_01 OUT_02 | ป้าย {"anchor":"start","dx":-22,"dy":0} |
+| N02 | ฟรอสต์เวล | city | neutral | 530, 200 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 D_CAP U_SUB OUT_02 OUT_03 LM_01 | — |
+| N03 | อีสต์การ์ด | city | neutral | 690, 340 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 U_CAP O_CAP OUT_03 LM_01 | — |
+| N04 | ริเวอร์ฟอล | city | neutral | 480, 510 | 35 / 30 | 1 / 3 | vanguard 110, raider 40, ranged 50 | C00 O_SUB E_SUB OUT_04 LM_02 | — |
+| OUT_01 | ค่ายดราก้อนพาส | outpost | neutral | 230, 390 | 0 / 0 | 0 / 1 | ว่าง | H_CAP H_SUB N01 LM_02 | chokepoint · ซุ่ม +0.1 |
+| OUT_02 | ค่ายสโตนบริดจ์ | outpost | neutral | 410, 190 | 0 / 0 | 0 / 1 | ว่าง | D_CAP D_SUB N01 N02 | chokepoint · ซุ่ม +0.1 |
+| OUT_03 | ค่ายแอชเกต | outpost | neutral | 760, 240 | 0 / 0 | 0 / 1 | ว่าง | U_CAP U_SUB N02 N03 | chokepoint · ซุ่ม +0.1 |
+| OUT_04 | ค่ายสการ์คลิฟ | outpost | neutral | 610, 540 | 0 / 0 | 0 / 1 | ว่าง | O_CAP O_SUB N04 | chokepoint · ซุ่ม +0.1 |
+| LM_01 | หอคอยสกายอาย | landmark | neutral | 600, 340 | 0 / 0 | 0 / 0 | ว่าง | C00 N02 N03 | visionRadiusBonus 1 · ป้าย {"anchor":"middle","dx":0,"dy":-128} |
+| LM_02 | ดัสก์ฮาร์เบอร์ | landmark | neutral | 260, 500 | 15 / 0 | 0 / 0 | ว่าง | H_SUB E_CAP E_SUB N04 OUT_01 | goldIncomeBonus 15 |
 
 **ความสัมพันธ์เริ่มต้น (diplomacyBase):** human–orc -15, human–undead -35 · orc–undead -25 · dwarf–human 0, dwarf–orc -15, dwarf–undead -35, dwarf–elf -15 · elf–human 0, elf–orc -15, elf–undead -35
 
@@ -527,7 +530,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | Hero | {"maxPerNode":2,"buffCap":0.25,"desertionReduction":0.5,"injuredSeasons":3,"assassinatedInjuredSeasons":4,"overrunLossThreshold":0.85,"soloMoveAp":1,"successorCost":{"gold":120,"influence":25,"ap":0},"trophyPieces":1,"ironmanAppliesTo":"player","successorSkills":[]} |
 | ค่าย Type B | {"campTypes":["outpost","landmark"],"encampAp":1,"freeStrikesPerSeason":1,"chokepointMinTroops":30,"concealStance":"ambush","concealTypes":["outpost"],"ambushTrapLossMult":1.2,"encircledAttrition":0.1} |
 | สายเสบียง / ชื่อเสียง | {"enabled":true,"isolatedYieldMult":0.5,"isolatedUnrestPerSeason":-10,"isolatedWinterAttrition":0.15}<br>{"min":-100,"max":100,"honorThreshold":40,"dreadThreshold":-40,"honor":{"diplomacyBonus":0.2,"unrestRecovery":5,"coalitionReduction":0.25},"dread":{"enemyCasualtyBonus":0.15,"goldBonus":0.15,"diplomacyPenalty":-0.3,"rebelRiskBonus":0.1,"rebelRiskUnrest":50},"changes":{"allianceKeptYear":10,"marriage":5,"tributeToAlly":5,"destructivePlot":-5,"assassination":-10,"scorchedEarth":-15,"betrayal":-30}} |
-| พระราชโองการ / สภา | {"cooldownSeasons":4,"apCost":1,"list":{"imperialTax":{"name":"โองการเก็บส่วยแผ่นดิน","goldGain":150,"relationAll":-15},"royalLevy":{"name":"โองการระดมพลหลวง","troopsGain":80,"foodCost":60},"brandTraitor":{"name":"โองการตราหน้ากบฏ","duration":2,"atkBonusAgainst":0.15,"relationDrop":-20}}}<br>{"recruitApCost":1,"recruitGoldCost":80,"recruitDelaySeasons":1,"roles":{"general":{"name":"แม่ทัพใหญ่","atkBonus":0.1,"tacticBonus":0.05,"vacantPenalty":-0.1},"treasurer":{"name":"ผู้ดูแลพระคลัง","goldBonus":0.15,"recruitDiscount":0.1,"vacantPenalty":-0.15},"spymaster":{"name":"หัวหน้าสายลับ","spyBonus":0.15,"freeScoutsPerYear":1,"vacantSpyVuln":0.15}},"assassinate":{"name":"ลอบสังหารที่ปรึกษา","goldCost":90,"baseChance":0.4,"failDetectChance":0.6,"failRelationPenalty":-40}} |
+| พระราชโองการ / สภา | {"cooldownSeasons":4,"apCost":1,"list":{"imperialTax":{"name":"ภาษีสงคราม","goldGain":150,"relationAll":-15},"royalLevy":{"name":"ระดมพลหลวง","troopsGain":80,"foodCost":60},"brandTraitor":{"name":"ประกาศิตกบฏ","duration":2,"atkBonusAgainst":0.15,"relationDrop":-20}}}<br>{"recruitApCost":1,"recruitGoldCost":80,"recruitDelaySeasons":1,"roles":{"general":{"name":"แม่ทัพใหญ่","atkBonus":0.1,"tacticBonus":0.05,"vacantPenalty":-0.1},"treasurer":{"name":"ผู้ดูแลพระคลัง","goldBonus":0.15,"recruitDiscount":0.1,"vacantPenalty":-0.15},"spymaster":{"name":"หัวหน้าสายลับ","spyBonus":0.15,"freeScoutsPerYear":1,"vacantSpyVuln":0.15}},"assassinate":{"name":"ลอบสังหารที่ปรึกษา","goldCost":90,"baseChance":0.4,"failDetectChance":0.6,"failRelationPenalty":-40}} |
 | แรงต้านผู้ครองบัลลังก์ (AI) | {"threatWeight":50,"infightReduction":0.6,"easyScale":0.5,"supplyCutBonus":20} |
 
 ### ช. เหตุการณ์สุ่ม 15 แบบ (`DATA.events` · โอกาส 40%/ฤดู ไม่ซ้ำใน 3 ฤดู)
@@ -537,7 +540,7 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | E02 | คาราวานพ่อค้าต่างแดน | {"type":"always"} | เก็บภาษีผ่านทางอย่างเป็นธรรม: ได้ทอง +40, อิทธิพล +5 | ยึดกองคาราวาน: ได้ทอง +95, เสบียง +30, อิทธิพล -15, ทุกเผ่าความสัมพันธ์ -5 |
 | E03 | กองโจรภูเขาอาละวาด | {"type":"minRegionTroops","minTroops":50,"needsRandomPlayerRegion":true} | ส่งทหารออกปราบปราม: เสียทหาร -30 นาย, ความไม่สงบ -10%, อิทธิพล +5 | จ่ายค่าคุ้มครองให้สงบ: เสียทอง -35, ความไม่สงบ +8% |
 | E04 | อัศวินพเนจรขอสวามิภักดิ์ | {"type":"always","needsRandomPlayerRegion":true} | รับเข้ากองทัพ: จ่ายทอง -45, ได้ทหาร +60 นาย, ความไม่สงบเมืองนี้ +8% | ปฏิเสธและขับไล่: ได้อิทธิพล +5, สุ่ม 1 เผ่าศัตรูได้ทหาร +40 นาย |
-| E05 | นักบวชปลุกระดมกลางจัตุรัส | {"type":"always","needsRandomPlayerRegion":true} | จับกุมและประหารเชือดไก่: อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์ภาคีมนุษย์ -15 | บริจาคทองให้โบสถ์ช่วยไกล่เกลี่ย: จ่ายทอง -40, อิทธิพล +8, ความไม่สงบเมืองนี้ -15% |
+| E05 | นักบวชปลุกระดมกลางจัตุรัส | {"type":"always","needsRandomPlayerRegion":true} | จับกุมและประหารเชือดไก่: อิทธิพล -10, ความไม่สงบเมืองนี้ -10%, ความสัมพันธ์จักรวรรดิวัลโดเรีย -15 | บริจาคทองให้โบสถ์ช่วยไกล่เกลี่ย: จ่ายทอง -40, อิทธิพล +8, ความไม่สงบเมืองนี้ -15% |
 | E06 | กวีพเนจรแต่งเพลงเสียดสีประมุข | {"type":"always"} | จ้างกวีแต่งเพลงโจมตีศัตรูแทน: จ่ายทอง -30, อิทธิพล +10, คู่แค้นหลักเสียอิทธิพล -8 | สั่งตัดลิ้นและห้ามร้อง: ความไม่สงบทุกเมือง +12%, ลดโอกาสถูกลอบสังหารตานี้ -10% |
 | E07 | สายลับแปรพักตร์ | {"type":"always"} | ซื้อข่าวกรอง: จ่ายทอง -45, โอกาสสำเร็จแผนลับครั้งถัดไป +25% | จับสอบสวน (เสี่ยง 50/50): 50% ได้อิทธิพล +10 / 50% ถูกวางเพลิงเสียเสบียง -25 |
 | E08 | เพลิงไหม้ยุ้งฉางหลวง | {"type":"notSeason","season":"winter","needsRandomPlayerRegion":true} | เกณฑ์ทหารช่วยดับไฟ: เสียเสบียง -20, เสียทหารเมืองสุ่ม -20 นาย | ปล่อยไหม้แล้วรีดเสบียงชดเชยจากหมู่บ้าน: เสบียงไม่ลด, ความไม่สงบเมืองนี้ +18% |
@@ -547,5 +550,5 @@ attackMult = 1 + แม่ทัพ(+0.1 / ว่าง −0.1) + ทรยศ 0
 | E12 | ฝูงหมาป่าเหมันต์บุกคอกปศุสัตว์ | {"type":"season","season":"winter","needsRandomPlayerRegion":true} | ส่งหน่วยลาดตระเวนออกล่า: เสียทหาร -15 นาย, ได้เสบียง +15, ความไม่สงบเมืองนี้ -5% | สั่งชาวบ้านหลบในกำแพงและทิ้งปศุสัตว์: เสียเสบียง -25, ทหารไม่บาดเจ็บ |
 | E13 | ข่าวลือเรื่องการทรยศในราชสำนัก | {"type":"hasAlliance","needsRandomAlly":true} | ส่งทูตไปทวงคำสาบาน: จ่ายอิทธิพล -10, ความสัมพันธ์พันธมิตร +15 | แสร้งไม่รู้แต่แอบซ้อนแผน: ความสัมพันธ์ -10, ได้โบนัสป้องกัน +15% หากถูกทรยศภายใน 3 ฤดู |
 | E14 | ขุนนางท้องถิ่นขู่ก่อกบฏ | {"type":"minRegionUnrest","minUnrest":50,"needsTargetHighUnrestRegion":true} | ยอมลดภาษีและให้ตำแหน่ง: จ่ายทอง -50, ความไม่สงบเมืองนี้ -30% | ส่งมือสังหารไปเก็บเงียบ ๆ: จ่ายทอง -25, 65% ลดความไม่สงบ -20% / 35% ถูกจับได้ +25% |
-| E15 | แผนผังท่อระบายน้ำนครหลวงอัสดง | {"type":"secretTunnelEligible","minYear":3,"oncePerGame":true} | จ่ายเงินซื้อแผนที่ลับ: จ่ายทอง -80, การบุกนครหลวงอัสดงครั้งถัดไปภายใน 4 ฤดูไม่คิดโบนัสกำแพง | จับส่งให้ผู้ครองนครหลวงอัสดงเอาหน้า: ได้ความสัมพันธ์กับผู้ครองบัลลังก์ +25 และอิทธิพล +15 (ถ้าเป็นองครักษ์หลวงได้อิทธิพล +12) |
+| E15 | แผนผังท่อระบายน้ำดัสก์คราวน์ | {"type":"secretTunnelEligible","minYear":3,"oncePerGame":true} | จ่ายเงินซื้อแผนที่ลับ: จ่ายทอง -80, การบุกดัสก์คราวน์ครั้งถัดไปภายใน 4 ฤดูไม่คิดโบนัสกำแพง | จับส่งให้ผู้ครองดัสก์คราวน์เอาหน้า: ได้ความสัมพันธ์กับผู้ครองบัลลังก์ +25 และอิทธิพล +15 (ถ้าเป็นองครักษ์หลวงได้อิทธิพล +12) |
 <!-- APPENDIX:END -->

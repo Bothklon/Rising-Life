@@ -1,4 +1,4 @@
-// โรงเรียนนายทัพ: บทเรียนสั้นแยกเป็นบท แต่ละบทจัดฉากบนแผนที่จริงด้วยกติกาจริง
+// ค่ายฝึกยุทธวิธี: บทเรียนสั้นแยกเป็นบท แต่ละบทจัดฉากบนแผนที่จริงด้วยกติกาจริง
 // โลกถูกแช่แข็ง (AI ไม่เดิน · ไม่มีเหตุการณ์สุ่ม · บางบทล็อกผลสุ่ม) ทุกคนจึงเจอสถานการณ์เดียวกัน
 // แต่ละขั้นรอให้ผู้เล่นทำจริง (done) หรือกด "ต่อไป" · ไม่แก้กติกาใน engine.js · บทเรียนไม่บันทึกทับเซฟจริง
 'use strict';
@@ -23,10 +23,10 @@ function attackFlow(from, target, tactic, formText) {
   return { target: `city:${target}`, text: `${formText}<br>แตะ ${rn(target)} บนแผนที่` };
 }
 
-// ---------------------------------------------------------------- บทเรียน (v2.0: ภาคีมนุษย์ · แผนที่ 21 โหนด)
+// ---------------------------------------------------------------- บทเรียน (v2.0: จักรวรรดิวัลโดเรีย · แผนที่ 21 โหนด)
 // step: title · view() คืน { text, target } · next = ปุ่มต่อไป · done() = ทำสำเร็จ · finish = ขั้นสุดท้าย
 // require = { tactic, n, lead }: บังคับแผนบุก/จำนวนทหาร/ให้ผู้บัญชาการนำทัพตอนยืนยัน (ให้ผลการรบออกมาตามบท)
-// ผลการรบทุกฉากตรวจด้วยสูตรจริงที่ Rng = 0.5 แล้ว (ดู tools/test-rules.js หัวข้อโรงเรียนนายทัพ)
+// ผลการรบทุกฉากตรวจด้วยสูตรจริงที่ Rng = 0.5 แล้ว (ดู tools/test-rules.js หัวข้อค่ายฝึกยุทธวิธี)
 const P0 = 'human';
 const unitIn = (rid, pred) => Object.keys(R(rid).units).some(k => pred(UNIT[k]));
 // ขั้น "เปิดหน้าต่าง/กดปุ่มที่ภาพรวมอาณาจักร": ต้องปิดแผงเมืองก่อน
@@ -38,10 +38,10 @@ const LESSONS = [
     setup() {},
     steps: [
       {
-        title: 'ยินดีต้อนรับสู่โรงเรียนนายทัพ', next: true,
+        title: 'ยินดีต้อนรับสู่ค่ายฝึกยุทธวิธี', next: true,
         view: () => ({
           target: `city:${THRONE_ID}`,
-          text: `คุณคือ<b>${F(G.player).leaderName}</b> ผู้นำภาคีมนุษย์ ห้าเผ่ากำลังชิงบัลลังก์อัสดง ชนะได้ 3 ทาง:
+          text: `คุณคือ<b>${F(G.player).leaderName}</b> ผู้นำจักรวรรดิวัลโดเรีย ห้าเผ่ากำลังชิงบัลลังก์อัสดง ชนะได้ 3 ทาง:
             <ul><li>ครอง ${rn(THRONE_ID)} (กลางแผนที่) <b>${META.throneWinSeasons} ฤดูติดกัน</b> — ระหว่างนั้นทุกเผ่าจะรุมตีคุณ</li>
             <li>ครองเมือง <b>${META.conquestCityGoal} จาก ${CITY_IDS.length} เมือง</b></li><li>คะแนนสูงสุดเมื่อครบ ${META.maxYears} ปี</li></ul>
             ในบทเรียนนี้ เผ่าอื่นจะยังไม่ขยับ ลองกดได้ตามสบาย`,
@@ -145,7 +145,7 @@ const LESSONS = [
       {
         title: 'เลือกสายพัฒนา', done: () => !!F(G.player).doctrine,
         view: () => kingdomBtn('[data-cmd="command"]', `แต่ละเผ่ามีสายพัฒนา 3 สาย เลือกได้ <b>สายเดียวต่อเกม</b> (25 อิทธิพล · 0 แต้ม) ได้ยูนิตพิเศษ ผู้บัญชาการคนที่สอง ชุดเกราะ และบางสายมีพิธีกรรม
-          <br>กด <b>หอบัญชาการ</b> → แท็บ <b>สายพัฒนา</b> แล้วเลือกสายที่ชอบ (สายเหล็กกล้าได้อัศวินเกราะเหล็ก เป็นทหารราบเกราะหนัก)`),
+          <br>กด <b>หอบัญชาการ</b> → แท็บ <b>สายพัฒนา</b> แล้วเลือกสายที่ชอบ (สายเหล็กกล้าได้อัศวินเหล็กกล้า เป็นทหารราบเกราะหนัก)`),
       },
       {
         title: 'เกณฑ์ยูนิตพิเศษ', done: () => unitIn('H_CAP', u => !!u.doctrine),
@@ -218,7 +218,7 @@ const LESSONS = [
           <li>ค่ายตั้งซุ่ม <b>ซ่อนทัพ</b> ศัตรูเห็นเป็นค่ายเปล่า</li><li>ค่ายที่ถูกตัดขาดเสียทหาร ${Math.round(TB.encircledAttrition * 100)}%/ฤดู</li></ul>` }),
       },
       {
-        title: 'ยึดค่ายช่องเขามังกร', done: () => R('OUT_01').owner === G.player,
+        title: 'ยึดค่ายดราก้อนพาส', done: () => R('OUT_01').owner === G.player,
         view: () => (UI.form && UI.form.to === 'OUT_01'
           ? { target: '[data-cmd="autoarmy"]', text: 'ค่ายยังว่าง กด <b>ทัพหลัก</b> แล้วยืนยัน ทัพที่เข้าไปจะตั้งค่ายทันที' }
           : attackFlow('H_CAP', 'OUT_01', 'assault', `ส่งทัพเข้า ${rn('OUT_01')}`)),
@@ -247,7 +247,7 @@ const LESSONS = [
       },
       {
         title: 'จบหลักสูตร', finish: true,
-        view: () => ({ text: 'คุณผ่านโรงเรียนนายทัพครบทุกบทแล้ว ขอให้ได้ครองบัลลังก์อัสดงในเกมจริง!' }),
+        view: () => ({ text: 'คุณผ่านค่ายฝึกยุทธวิธีครบทุกบทแล้ว ขอให้ได้ครองบัลลังก์อัสดงในเกมจริง!' }),
       },
     ],
   },
@@ -270,7 +270,7 @@ const Tutorial = {
   openList() {
     const done = Tutorial.doneSet();
     UI.modal({
-      iconName: 'help', title: 'โรงเรียนนายทัพ', sub: 'บทเรียนสั้น ๆ บนแผนที่จริง เล่นบทไหนก่อนก็ได้', wide: true,
+      iconName: 'help', title: 'ค่ายฝึกยุทธวิธี', sub: 'บทเรียนสั้น ๆ บนแผนที่จริง เล่นบทไหนก่อนก็ได้', wide: true,
       html: `<div class="lesson-list">${LESSONS.map((l, i) => `
         <button class="btn lesson${l.soon ? ' soon' : ''}${done.has(l.id) ? ' done' : ''}" type="button" data-lesson="${l.id}" ${l.soon ? 'disabled' : ''}>
           <span class="lesson-no">${done.has(l.id) ? '✓' : i + 1}</span>
@@ -384,7 +384,7 @@ const Tutorial = {
       nextLesson: () => Tutorial.start(nx.id),
       list: () => Tutorial.openList(),
       quit: () => UI.modal({
-        iconName: 'help', title: 'ออกจากบทเรียน?', html: '<p>กลับไปหน้าแรก จะเริ่มบทนี้ใหม่ได้จากปุ่มโรงเรียนนายทัพ</p>',
+        iconName: 'help', title: 'ออกจากบทเรียน?', html: '<p>กลับไปหน้าแรก จะเริ่มบทนี้ใหม่ได้จากปุ่มค่ายฝึกยุทธวิธี</p>',
         buttons: [{ label: 'ทำบทเรียนต่อ' }, { label: 'กลับหน้าแรก', kind: 'primary', onClick: () => Tutorial.quitToStart() }],
       }),
     };
@@ -430,6 +430,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const b = $('#btn-tutorial');
   if (!b) return;
   const done = Tutorial.doneSet().size, open = LESSONS.filter(l => !l.soon).length;
-  b.innerHTML = `${icon('help')} โรงเรียนนายทัพ <small>บทเรียนสั้น ๆ ทีละเรื่อง${done ? ` · ผ่านแล้ว ${Math.min(done, open)}/${open} บท` : ' · เหมาะกับครั้งแรก'}</small>`;
+  b.innerHTML = `${icon('help')} ค่ายฝึกยุทธวิธี <small>บทเรียนสั้น ๆ ทีละเรื่อง${done ? ` · ผ่านแล้ว ${Math.min(done, open)}/${open} บท` : ' · เหมาะกับครั้งแรก'}</small>`;
   b.onclick = () => Tutorial.openList();
 });

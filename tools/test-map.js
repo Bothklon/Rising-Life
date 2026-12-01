@@ -1,4 +1,4 @@
-// ตรวจป้ายชื่อบนแผนที่ในเบราว์เซอร์จริง: ไม่มีป้ายชื่อซ้อนกัน และไม่ทับตัวหมาก/ป้ายทหารของโหนดอื่น
+// ตรวจป้ายชื่อบนแผนที่ในเบราว์เซอร์จริง: ไม่มีป้ายชื่อซ้อนกัน ไม่ทับตัวหมาก/ป้ายทหารของโหนดอื่น และไม่ถูกตัวหมาก Hero บัง
 // ทุกโหนดเปิดข่าวชัด (ป้ายยาวสุด) · ตรวจทั้งโหมด 2D/2.5D และระยะซูมทั้งแผนที่/ใกล้
 // ใช้: node tools/test-map.js   (ต้องมี playwright + chromium) · แก้ตำแหน่งป้ายที่ mapNodes[].label ใน JSON
 const path = require('path');
@@ -30,6 +30,8 @@ const { chromium } = require('playwright');
           if (g.dataset.r === a.id) return;
           g.querySelectorAll('.c-castle, .troop-pill').forEach(el => { if (hitOf(a.b, box(el), 4)) out.push(`ป้าย ${a.id} ทับ ${el.classList[0]} ของ ${g.dataset.r}`); });
         }));
+        // ตัวหมาก Hero (ยืนข้างปราสาท) ต้องไม่บังป้ายชื่อเมืองใด ๆ
+        document.querySelectorAll('#layer-heroes .hero-token, .hero-token').forEach(t => names.forEach(a => { if (hitOf(a.b, box(t), 3)) out.push(`ตัวหมาก Hero ${t.dataset.h} ทับป้าย ${a.id}`); }));
         return out;
       }, zoom);
       console.log(`${mode} · ${zoom}: ${res.length ? res.join(' · ') : 'ไม่มีป้ายซ้อน'}`);

@@ -467,7 +467,7 @@ function revealIntel(viewerId, regionId, turns) {
   if (!G.intel[viewerId]) G.intel[viewerId] = {};
   G.intel[viewerId][regionId] = Math.max(intelTurns(viewerId, regionId), turns);
 }
-// รัศมีมองเห็นข่าวชายแดนจากโหนดที่ครอง: 1 ก้าว + โบนัสเผ่า (เอลฟ์ +1) + หอคอยเนตรนภา (+1 จากตัวหอคอย)
+// รัศมีมองเห็นข่าวชายแดนจากโหนดที่ครอง: 1 ก้าว + โบนัสเผ่า (เอลฟ์ +1) + หอคอยสกายอาย (+1 จากตัวหอคอย)
 function visionRadius(viewerId, fromId) {
   const lm = REGION[fromId].landmarkEffect;
   return 1 + traitOf(viewerId, 'visionTierBonus', 0) + (lm && lm.type === 'visionRadiusBonus' ? lm.value : 0);
@@ -784,7 +784,7 @@ function attackMult(attacker, betrayal, defender = null) {
   let m = 1 + FACTION[attacker].bonuses.attackMultBonus + (betrayal ? ACT.betrayal.attackBonus : 0) - (leaderDead(attacker) ? 0.1 : 0);
   const g = ADV.council.roles.general;
   if (advisorActive(attacker, 'general')) m += g.atkBonus; else if (advisorVacant(attacker, 'general')) m += g.vacantPenalty;
-  // ทุกเผ่าได้โบนัสเมื่อตีเผ่าที่ถูกตราหน้ากบฏแผ่นดิน
+  // ทุกเผ่าได้โบนัสเมื่อตีเผ่าที่ถูกประกาศิตกบฏ
   if (defender && defender !== attacker && !isNeutral(defender) && F(defender).brandedTurns > 0) m += ADV.royalDecrees.list.brandTraitor.atkBonusAgainst;
   // ออร์ค: ชนะศึกแล้วฮึกเหิม บุกฤดูถัดไป +10%
   if (F(attacker).buffs.warcry > 0) m += traitOf(attacker, 'winAttackBuffNextTurn', 0);
@@ -1040,7 +1040,7 @@ function eliminateIfEmpty(id) {
   }
 }
 
-// อาณาจักรคนตาย: ปลุกศพผู้ตายของทั้งสองฝ่ายขึ้นเป็นทหารราบแนวหน้า (อัตราเผ่า + สายกระดูก + Hero)
+// กองทัพมรณะมอธาริส: ปลุกศพผู้ตายของทั้งสองฝ่ายขึ้นเป็นทหารราบแนวหน้า (อัตราเผ่า + สายกระดูก + Hero)
 function raiseRate(id, heroes) {
   if (isNeutral(id) || !traitOf(id, 'raiseDeadBaseRate', 0)) return 0;
   return traitOf(id, 'raiseDeadBaseRate', 0) + mod(id, 'undead.raiseRateBonus') + Math.min(HERO_RULES.buffCap, heroSkill(heroes, 'undead.raiseRateBonus'));
@@ -1262,7 +1262,7 @@ function resolveAttack(attacker, fromId, targetId, troops, tactic = 'assault', h
   if (to.owner === attacker) markEncamp(to);
   if (report.returned) markEncamp(from);
   if (report.captured) {
-    if (targetId === THRONE_ID) addChronicle(`${factionName(attacker)} ยึดนครหลวงอัสดง`);
+    if (targetId === THRONE_ID) addChronicle(`${factionName(attacker)} ยึดดัสก์คราวน์`);
     eliminateIfEmpty(defender);
   }
   // ศึกที่เพิ่งปะทะ: ทั้งสองฝ่ายเห็นเมืองนี้ชัดไปอีกฤดู (ม้าเร็วกลับมารายงาน)
@@ -1716,10 +1716,10 @@ const Cmd = {
   checkDecree(id, type, opts = {}) {
     const D = ADV.royalDecrees, d = D.list[type];
     if (!d) return 'ไม่มีโองการนี้';
-    if (R(THRONE_ID).owner !== id) return 'ต้องครองนครหลวงอัสดง';
+    if (R(THRONE_ID).owner !== id) return 'ต้องครองดัสก์คราวน์';
     if (F(id).decreeCooldown > 0) return `ออกโองการได้อีกใน ${F(id).decreeCooldown} ฤดู`;
     if (type === 'royalLevy' && F(id).food < d.foodCost) return `ต้องใช้เสบียง ${d.foodCost}`;
-    if (type === 'brandTraitor' && (!opts.faction || opts.faction === id || isNeutral(opts.faction) || !F(opts.faction).alive)) return 'เลือกเผ่าที่จะตราหน้า';
+    if (type === 'brandTraitor' && (!opts.faction || opts.faction === id || isNeutral(opts.faction) || !F(opts.faction).alive)) return 'เลือกเผ่าที่จะประกาศเป็นกบฏ';
     return needAP(id, D.apCost);
   },
   decree(id, type, opts = {}) {
@@ -1741,7 +1741,7 @@ const Cmd = {
       F(t).brandedTurns = d.duration;
       aliveMain().forEach(o => { if (o !== t) addRel(t, o, d.relationDrop); });
       addLog(`📜 ${factionName(id)}ออก${d.name}: ${factionName(t)}เป็นกบฏแผ่นดิน ${d.duration} ฤดู ทุกเผ่าได้พลังโจมตี +${Math.round(d.atkBonusAgainst * 100)}% เมื่อตี`, 'big', [id, t]);
-      addChronicle(`${factionName(t)}ถูกตราหน้าเป็นกบฏแผ่นดิน`);
+      addChronicle(`${factionName(t)}ถูกประกาศิตเป็นกบฏแผ่นดิน`);
     }
     return { ok: true };
   },
@@ -2326,7 +2326,7 @@ function enforceThroneWar(holder) {
     const k = pairKey(o, holder);
     G.relations[k] = Math.min(G.relations[k], THRONE_WAR_RELATION);
   });
-  if (fresh) addLog(`🔥 ทุกเผ่าประกาศสงครามกับ${factionName(holder)}ผู้ครองนครหลวงอัสดง!`, 'big', [holder]);
+  if (fresh) addLog(`🔥 ทุกเผ่าประกาศสงครามกับ${factionName(holder)}ผู้ครองดัสก์คราวน์!`, 'big', [holder]);
 }
 function phaseThroneAndAdvance() {
   const owner = R(THRONE_ID).owner;
@@ -2335,7 +2335,7 @@ function phaseThroneAndAdvance() {
     if (G.throneHolder !== owner) { G.throneHolder = owner; G.throneHoldSeasons = 0; }
     G.throneHoldSeasons++;
     enforceThroneWar(owner);
-    addLog(`👑 ${factionName(owner)} ครองนครหลวงอัสดง ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู`, owner === G.player ? 'good' : 'big', [owner]);
+    addLog(`👑 ${factionName(owner)} ครองดัสก์คราวน์ ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดู`, owner === G.player ? 'good' : 'big', [owner]);
   }
   recordPower();
   if (checkGameOver()) return false;
@@ -2470,6 +2470,12 @@ function migrateSave(s) {
     if (h.isLeader === undefined) h.isLeader = h.kind === 'starter';
     if (h.kills === undefined) h.kills = 0;
     if (!h.defId) h.defId = h.id;
+    // ชื่อที่แสดงตามข้อมูลปัจจุบัน (เช่น v2.2 รีแบรนด์) — id ไม่เปลี่ยน · ผู้สืบทอดใช้ชื่อที่สุ่มไว้ตอนแต่งตั้ง
+    if (h.kind !== 'successor' && HERO_DEF[h.id]) h.nameTh = HERO_DEF[h.id].nameTh;
+  });
+  Object.values(s.factions).forEach(f => {
+    const lead = Object.values(s.heroes).find(h => h.faction === f.id && h.isLeader && h.status !== 'slain');
+    if (lead) f.leaderName = lead.nameTh;
   });
   if (!s.advStats) s.advStats = { decrees: 0, advisorsKilled: 0, isolatedSeasons: 0, rituals: 0, doctrines: 0 };
   Object.values(s.factions).forEach(f => {

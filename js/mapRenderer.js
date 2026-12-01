@@ -25,7 +25,7 @@ function landmarkSVG(rid, v, fill, edge) {
   const base = fog ? mixHex(fill, '#8A8275', 0.55) : fill;
   const cut = PAPER.cut;
   if (st.landmarkEffect && st.landmarkEffect.type === 'visionRadiusBonus') {
-    // หอคอยเนตรนภา: หอสูงมีดวงตาบนยอด
+    // หอคอยสกายอาย: หอสูงมีดวงตาบนยอด
     const tw = 'M-9 20 L-7 -28 L7 -28 L9 20 Z';
     return `<g class="c-castle c-tower" transform="scale(1.2)">
       <path d="M-16 20 H16 L19 24 H-19 Z" fill="${M.ink}" opacity=".5"/>
@@ -34,7 +34,7 @@ function landmarkSVG(rid, v, fill, edge) {
       <circle cy="-12" r="6" fill="${M.parch}" stroke="${edge}" stroke-width="1.2"/><circle cy="-12" r="2.5" fill="${M.ink}"/>
       <path d="M-4 20 V12 A4 4 0 0 1 4 12 V20 Z" fill="${edge}"/></g>`;
   }
-  // ท่าเรือการค้าโบราณ: ท่าไม้ + เรือใบ
+  // ดัสก์ฮาร์เบอร์: ท่าไม้ + เรือใบ
   return `<g class="c-castle c-port" transform="scale(1.15)">
     <path d="M-28 20 H28 L31 24 H-31 Z" fill="${M.ink}" opacity=".5"/>
     <path d="M-26 12 H26 V20 H-26 Z" fill="#8A6A45" stroke="${cut}" stroke-width="1.2"/>

@@ -459,7 +459,7 @@ body.bot-fast .city-shake { animation-duration: .18s; }
 @media (prefers-reduced-motion: reduce) { .tut-target:not(.city), .city.tut-target .c-crest path { animation: none; stroke: #E5B84B; stroke-width: 3.5px; } }
 body.calm .tut-target:not(.city), body.calm .city.tut-target .c-crest path { animation: none; stroke: #E5B84B; stroke-width: 3.5px; }
 
-/* โรงเรียนนายทัพ: รายการบท */
+/* ค่ายฝึกยุทธวิธี: รายการบท */
 .lesson-list { display: flex; flex-direction: column; gap: 8px; }
 .lesson { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 12px; min-height: 64px; }
 .lesson-no { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--gold); font-family: var(--serif); font-weight: 700; }

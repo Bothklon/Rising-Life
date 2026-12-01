@@ -1,5 +1,5 @@
 // ทำเนียบความสำเร็จ หอเกียรติยศ และสถิติตลอดการเล่น — ชั้นแสดงผล ไม่แก้กติกา
-// เก็บใน localStorage ('dusk-achievements') · ไม่นับเกมในโรงเรียนนายทัพ
+// เก็บใน localStorage ('dusk-achievements') · ไม่นับเกมในค่ายฝึกยุทธวิธี
 //
 //   Achievements.watch()               เรียกทุกครั้งที่วาดหน้าจอ: จดว่าผู้เล่นเคยเสียเมืองหรือไม่ (สำหรับ "ราชันไร้พ่าย")
 //   Achievements.recordAssassination() ลอบสังหารประมุขสำเร็จ → คืนรางวัลที่เพิ่งปลดล็อก
@@ -19,7 +19,7 @@ const Achievements = (() => {
 
   const LIST = [
     { id: 'first_win', icon: 'laurel', name: 'ชัยชนะแรก', desc: 'ชนะเกมครั้งแรก' },
-    { id: 'win_throne', icon: 'crown', name: 'ผู้ครองราชบัลลังก์', desc: 'ชนะด้วยการครองนครหลวงอัสดง' },
+    { id: 'win_throne', icon: 'crown', name: 'ผู้ครองราชบัลลังก์', desc: 'ชนะด้วยการครองดัสก์คราวน์' },
     { id: 'win_conquest', icon: 'sword', name: 'ผู้พิชิตแผ่นดิน', desc: 'ชนะด้วยการกำจัดทุกเผ่า' },
     { id: 'win_score', icon: 'chart', name: 'เจ้าแห่งอำนาจ', desc: 'ชนะด้วยคะแนนอำนาจเมื่อครบ 12 ปี' },
     { id: 'all_ways', icon: 'scroll', name: 'สามมรรคาแห่งราชัน', desc: 'ชนะครบทั้ง 3 วิธี: บัลลังก์ · พิชิต · อำนาจ' },
@@ -117,7 +117,7 @@ const Achievements = (() => {
     const who = `${factionName(G.player)} (ระดับ${diffShort(G.difficulty)})`;
     const head = res.win ? `${REASON[res.reason].emoji} ${REASON[res.reason].name}`
       : `💀 พ่ายแพ้${res.reason === 'eliminated' ? ' — เผ่าล่มสลาย' : res.winner ? ` — ${factionName(res.winner)}${{ throne: 'ครองบัลลังก์', conquest: 'พิชิตแผ่นดิน', score: 'ได้รับเลือกจากสภาขุนนาง' }[res.reason] || 'ชนะ'}` : ''}`;
-    return `${head} | ${who} | ปีที่ ${year()} | ${pts} คะแนน — ศึกชิงบัลลังก์อัสดง ${GAME_URL}`;
+    return `${head} | ${who} | ปีที่ ${year()} | ${pts} คะแนน — DUSK OF CROWNS ${GAME_URL}`;
   }
 
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* ไม่มี storage */ } }

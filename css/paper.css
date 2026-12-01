@@ -203,6 +203,7 @@ body { color: var(--text); }
 }
 .title-ribbon::after { content: ""; position: absolute; inset: 5px 26px; border-top: 1.5px dashed rgba(246, 236, 211, .5); border-bottom: 1.5px dashed rgba(246, 236, 211, .5); pointer-events: none; }
 .title { margin: 0; font-size: clamp(30px, 6.4vw, 56px); line-height: 1.25; color: var(--paper-cut); text-shadow: none; font-weight: 800; }
+.title[lang="en"] { letter-spacing: .08em; }
 .title-sub { display: block; font: 500 13px var(--sans); letter-spacing: .02em; color: #F0D9B8; margin-top: 2px; }
 .lore {
   max-width: 640px; margin: 18px auto 14px; padding: 14px 18px; text-align: left;
@@ -265,6 +266,7 @@ body { color: var(--text); }
   box-shadow: 0 0 0 3px var(--fe), 2px 3px 0 rgba(10, 7, 5, .45); }
 .fc-seal .ic { width: 32px; height: 32px; }
 .fc-name { font: 800 19px/1.2 var(--serif); color: var(--paper-cut); text-align: center; text-shadow: 1px 1px 0 rgba(0, 0, 0, .35); }
+.fc-name.long { font-size: 15.5px; letter-spacing: -.01em; } /* ชื่อยาว (เช่น ไอร์ออนโฮลด์) ไม่ให้ตัดกลางพยางค์ */
 .fc-note {
   position: relative; margin: -14px 0 0; padding: 18px 12px 12px; display: flex; flex-direction: column; gap: 4px;
   background: var(--paper) var(--grain); font-size: 13px; line-height: 1.45; text-align: left;
@@ -277,6 +279,7 @@ body { color: var(--text); }
   background: radial-gradient(circle at 35% 35%, #F7DE8A, #9E7410); box-shadow: 1px 1px 0 rgba(27, 20, 16, .5);
 }
 .fc-leader { font-weight: 600; }
+.fc-race { display: block; font-size: 12px; font-weight: 700; letter-spacing: .01em; color: var(--fe, #5A4A38); }
 .fc-trait { color: var(--ribbon); }
 .fc-lore { color: var(--muted); font-size: 12.5px; }
 .start #btn-continue { display: block; margin: 0 auto 10px; background: var(--paper) var(--grain); color: var(--text); border: 1px solid var(--line-strong); box-shadow: 3px 4px 0 rgba(10, 7, 5, .55); }
@@ -299,6 +302,7 @@ body { color: var(--text); }
   .fc-banner::before, .fc-cloth { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 18px), 0 100%); }
   .fc-seal { width: 46px; height: 46px; } .fc-seal .ic { width: 26px; height: 26px; }
   .fc-name { font-size: 16px; }
+  .fc-name.long { font-size: 13.5px; }
   .fc-note { grid-column: 2; grid-row: 1 / span 2; margin: 8px 0 0 10px; padding: 12px 12px 10px; }
   .fc-note::before { left: 14px; }
   .faction-card:nth-child(n) .fc-note { transform: rotate(.4deg); }

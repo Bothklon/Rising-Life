@@ -44,7 +44,7 @@ for (let i = 0; i < N; i++) {
     for (const f of Object.values(A.G.factions)) if ([f.gold, f.food, f.influence].some(v => !Number.isFinite(v) || v < 0)) throw new Error('bad faction ' + JSON.stringify(f));
     for (const v of Object.values(A.G.relations)) if (v < -100 || v > 100) throw new Error('bad relation');
   }
-  for (const l of A.G.log) { const m = l.text.match(/ความอดอยากใน(\S+?)!/); if (m) famineBy[m[1]] = (famineBy[m[1]] || 0) + 1; const t = l.text.match(/ครองนครหลวงอัสดง (\d)\//); if (t) { const who = l.text.split(' ')[1]; maxHold[t[1]] = (maxHold[t[1]] || 0) + 1; } if (/ยึด <b>นครหลวงอัสดง/.test(l.text)) { const who = l.text.split(' ')[1]; throneTakes[who] = (throneTakes[who] || 0) + 1; } }
+  for (const l of A.G.log) { const m = l.text.match(/ความอดอยากใน(\S+?)!/); if (m) famineBy[m[1]] = (famineBy[m[1]] || 0) + 1; const t = l.text.match(/ครองดัสก์คราวน์ (\d)\//); if (t) { const who = l.text.split(' ')[1]; maxHold[t[1]] = (maxHold[t[1]] || 0) + 1; } if (/ยึด <b>ดัสก์คราวน์/.test(l.text)) { const who = l.text.split(' ')[1]; throneTakes[who] = (throneTakes[who] || 0) + 1; } }
   for (const id of A.MAIN_IDS) finalScore[id] = (finalScore[id] || 0) + (A.G.factions[id].alive ? 1 : 0);
   Object.entries(A.G.tacticStats).forEach(([k, v]) => { tacTot[k] = tacTot[k] || { used: 0, won: 0 }; tacTot[k].used += v.used; tacTot[k].won += v.won; });
   Object.entries(A.G.stanceStats).forEach(([k, v]) => { stanceTot[k] = stanceTot[k] || { used: 0, held: 0 }; stanceTot[k].used += v.used; stanceTot[k].held += v.held; });

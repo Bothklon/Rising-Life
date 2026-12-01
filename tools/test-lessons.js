@@ -1,4 +1,4 @@
-// ทดสอบโรงเรียนนายทัพในเบราว์เซอร์จริง (จอมือถือ Pixel 7): เล่นตามคำสั่งของทุกขั้นจนจบครบ 5 บท
+// ทดสอบค่ายฝึกยุทธวิธีในเบราว์เซอร์จริง (จอมือถือ Pixel 7): เล่นตามคำสั่งของทุกขั้นจนจบครบ 5 บท
 // ใช้: node tools/test-lessons.js   (ต้องมี playwright + chromium)
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -46,7 +46,7 @@ const { chromium, devices } = require('playwright');
       case 'ใช้ทหารที่ชนะทาง': atk('H_CAP', 'N01', true); return;
       case 'เปิดหอบัญชาการ': UI.onRegion('H_CAP'); click('[data-cmd="hero"]'); return;
       case 'ให้ผู้บัญชาการนำทัพ': UI.openForm('attack', 'H_CAP', 'N01'); click('[data-cmd="lead"]'); click('[data-cmd="form-go"]'); return;
-      case 'ยึดค่ายช่องเขามังกร': atk('H_CAP', 'OUT_01', true); return;
+      case 'ยึดค่ายดราก้อนพาส': atk('H_CAP', 'OUT_01', true); return;
       case 'ซ่อนทัพในค่าย': UI.onRegion('OUT_01'); click('[data-cmd="stance"][data-s="ambush"]'); return;
       case 'บุกฟรีจากค่าย': atk('OUT_01', 'N01', true); return;
       default: return;

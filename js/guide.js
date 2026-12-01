@@ -10,7 +10,7 @@ const SCORE_PARTS = [['regions', 'ดินแดน'], ['troops', 'ทหาร
 const Guide = {
   formula() {
     const S = META.scoring;
-    return `เมืองละ ${S.perRegion} · ทหารนายละ ${S.perTroop} · ทองคลัง ×${S.goldRate} (นับถึง ${S.goldCap} ทอง) · อิทธิพล ×${S.influenceRate} (นับถึง ${S.influenceCap}) · ครองนครหลวงอัสดง +${S.throne}`;
+    return `เมืองละ ${S.perRegion} · ทหารนายละ ${S.perTroop} · ทองคลัง ×${S.goldRate} (นับถึง ${S.goldCap} ทอง) · อิทธิพล ×${S.influenceRate} (นับถึง ${S.influenceCap}) · ครองดัสก์คราวน์ +${S.throne}`;
   },
   seasonsLeft() { return Math.max(0, META.maxTurns - G.turn + 1); },
   // ความสัมพันธ์ของเผ่ากับผู้เล่น แบบคำเดียว
@@ -34,7 +34,7 @@ const Guide = {
     let throne;
     if (owner === p) throne = { pct: held / S, cls: 'good', text: `คุณครองอยู่ <b>${held}/${S}</b> ฤดู — รักษาไว้ให้ครบ ${S} ฤดูติดกัน` };
     else if (!isNeutral(owner)) throne = { pct: held / S, cls: held >= 2 ? 'bad' : 'warn', text: `<b>${shortName(owner)}</b> ครองอยู่ ${held}/${S} ฤดู — ถ้าครบ ${S} คุณแพ้ ต้องยึดคืนก่อน` };
-    else throne = { pct: 0, cls: '', text: `ยังเป็นขององครักษ์หลวง · ${adj.length ? `บุกได้จาก ${adj.join(', ')}` : 'ต้องยึดเมืองที่ติดนครหลวงอัสดงก่อน'}` };
+    else throne = { pct: 0, cls: '', text: `ยังเป็นขององครักษ์หลวง · ${adj.length ? `บุกได้จาก ${adj.join(', ')}` : 'ต้องยึดเมืองที่ติดดัสก์คราวน์ก่อน'}` };
     // v2: พิชิตแผ่นดิน = ครองเมือง conquestCityGoal จาก 15 (ค่ายและแลนด์มาร์กไม่นับ)
     const goal = META.conquestCityGoal, mine = citiesOf(p).length;
     const lead = aliveMain().filter(id => id !== p).sort((a, b) => citiesOf(b).length - citiesOf(a).length)[0];
@@ -57,7 +57,7 @@ const Guide = {
       <div class="goal-t">${o.text}</div><div class="meter"><div style="width:${Math.round(o.pct * 100)}%"></div></div></div>`;
     return `<div class="goal-card">
       <div class="h-sec" style="margin-top:4px">เป้าหมาย: ชนะได้ 3 ทาง</div>
-      ${row('crown', `ครองนครหลวงอัสดง ${META.throneWinSeasons} ฤดูติดกัน`, g.throne)}
+      ${row('crown', `ครองดัสก์คราวน์ ${META.throneWinSeasons} ฤดูติดกัน`, g.throne)}
       ${row('sword', `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length}`, g.conquest)}
       ${row('chart', `คะแนนสูงสุดเมื่อจบปีที่ ${META.maxYears}`, g.score)}
       <button class="btn btn-sm" type="button" data-cmd="goals">${icon('help')} ใครเป็นใคร · คะแนนมาจากไหน</button></div>`;
@@ -71,9 +71,9 @@ const Guide = {
     const mineC = citiesOf(p).length;
     const plain = h => h.replace(/<[^>]+>/g, '');
     const chip = (ic, val, cls, title) => `<span class="gs ${cls}" title="${esc(plain(title))}">${icon(ic)}<b>${val}</b></span>`;
-    const throne = owner === p ? chip('crown', `${held}/${S}`, 'good', `คุณครองนครหลวงอัสดง ${held}/${S} ฤดู`)
+    const throne = owner === p ? chip('crown', `${held}/${S}`, 'good', `คุณครองดัสก์คราวน์ ${held}/${S} ฤดู`)
       : !isNeutral(owner) ? chip('crown', `${shortName(owner)} ${held}/${S}`, held >= 2 ? 'bad' : 'warn', g.throne.text)
-      : chip('crown', `0/${S}`, '', `ครองนครหลวงอัสดง ${S} ฤดูติดกัน · ${g.throne.text}`);
+      : chip('crown', `0/${S}`, '', `ครองดัสก์คราวน์ ${S} ฤดูติดกัน · ${g.throne.text}`);
     return `<div class="goal-strip" aria-label="เป้าหมาย">${throne}
       ${chip('sword', `${mineC}/${META.conquestCityGoal}`, '', `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length} · ${g.conquest.text}`)}
       ${chip('chart', `#${g.rank}`, g.rank === 1 ? 'good' : '', g.score.text)}
@@ -115,8 +115,8 @@ const Guide = {
     const th = R(THRONE_ID).owner;
     if (!isNeutral(th) && th !== p && G.throneHoldSeasons >= 2) {
       const atk = Guide.bestAttacks().find(a => a.to === THRONE_ID);
-      tips.push({ ic: 'crown', cls: 'bad', text: `${shortName(th)} ครองนครหลวงอัสดง ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดูแล้ว ถ้าครบคุณแพ้ทันที — บุกนครหลวงอัสดง หรือใช้แผนลับบ่อนทำลาย`,
-        act: atk ? btn('attack-tip', 'บุกนครหลวงอัสดง', { from: atk.from, r: THRONE_ID }) : btn('plot', 'เปิดแผนลับ') });
+      tips.push({ ic: 'crown', cls: 'bad', text: `${shortName(th)} ครองดัสก์คราวน์ ${G.throneHoldSeasons}/${META.throneWinSeasons} ฤดูแล้ว ถ้าครบคุณแพ้ทันที — บุกดัสก์คราวน์ หรือใช้แผนลับบ่อนทำลาย`,
+        act: atk ? btn('attack-tip', 'บุกดัสก์คราวน์', { from: atk.from, r: THRONE_ID }) : btn('plot', 'เปิดแผนลับ') });
     }
     // 2) เสบียงจะติดลบ = ทหารหนี
     if (f.food + inc.food < 0) {
@@ -130,7 +130,7 @@ const Guide = {
     if (hot) tips.push({ ic: 'flame', cls: 'warn', text: `${REGION[hot.id].name} ไม่สงบ ${hot.unrest}% (เกิน 75% อาจเกิดกบฏเสียเมือง) — จัดงานเลี้ยง ${ACT.feast.goldCost} ทอง`, act: btn('select', 'ไปที่เมือง', { r: hot.id }) });
     if (G.ap < 1) return tips.slice(0, 3);
     // 4) โอกาสบุกที่ได้เปรียบ
-    const throneTip = tips.some(t => t.ic === 'crown'); // ไม่แนะนำบุกนครหลวงอัสดงซ้ำสองข้อ
+    const throneTip = tips.some(t => t.ic === 'crown'); // ไม่แนะนำบุกดัสก์คราวน์ซ้ำสองข้อ
     const best = Guide.bestAttacks().find(a => !(throneTip && a.to === THRONE_ID));
     if (best) {
       const owner = R(best.to).owner;
@@ -203,8 +203,8 @@ const Guide = {
   resultWhy() {
     const r = G.result, p = G.player, S = META.throneWinSeasons;
     if (r.reason === 'throne') return r.win
-      ? `คุณยึดนครหลวงอัสดงและป้องกันไว้ได้ครบ ${S} ฤดูติดกัน จึงได้ขึ้นครองราชย์ทันทีโดยไม่ต้องรอจบปีที่ ${META.maxYears}`
-      : `${factionName(r.winner)} ครองนครหลวงอัสดงครบ ${S} ฤดูติดกันก่อน — ถ้ามีเผ่าไหนครองถึง 2–3 ฤดู ต้องรีบบุกยึดคืนหรือบ่อนทำลาย`;
+      ? `คุณยึดดัสก์คราวน์และป้องกันไว้ได้ครบ ${S} ฤดูติดกัน จึงได้ขึ้นครองราชย์ทันทีโดยไม่ต้องรอจบปีที่ ${META.maxYears}`
+      : `${factionName(r.winner)} ครองดัสก์คราวน์ครบ ${S} ฤดูติดกันก่อน — ถ้ามีเผ่าไหนครองถึง 2–3 ฤดู ต้องรีบบุกยึดคืนหรือบ่อนทำลาย`;
     if (r.reason === 'conquest') return r.win ? `คุณครองเมืองครบ ${META.conquestCityGoal} แห่ง พิชิตแผ่นดินอัสดง` : `${factionName(r.winner)} ครองเมืองครบ ${META.conquestCityGoal} แห่ง`;
     if (r.reason === 'eliminated') return 'คุณเสียเมืองสุดท้าย — รักษาทหารไว้ที่ชายแดนและอย่าส่งทัพออกจนเมืองว่าง';
     // ตัดสินด้วยคะแนน
@@ -231,10 +231,10 @@ const Guide = {
       html: `<div class="callout"><b>คุณคือ ${emblem(G.player, 22)} ${shortName(G.player)}</b> — ${FACTION[G.player].traitSummary}</div>
         ${G.over || G.tutorial ? '' : Guide.tipsBlock()}
         <p><b>แผนที่</b> คืออาณาจักรอัสดง ${REGION_IDS.length} เมือง สีของเขตแดนบอกว่าใครเป็นเจ้าของ เมืองของคุณมีธง <span class="me-flag">คุณ</span>
-        ยึดเมืองแล้วเมืองจะเปลี่ยนเป็นสีคุณ ได้ทอง เสบียง และคะแนนเพิ่ม <b>ไม่จำเป็นต้องยึดทั้งแผนที่</b> — ทางที่เร็วที่สุดคือยึดนครหลวงอัสดง (มงกุฎตรงกลาง) แล้วรักษาไว้ ${META.throneWinSeasons} ฤดู</p>
+        ยึดเมืองแล้วเมืองจะเปลี่ยนเป็นสีคุณ ได้ทอง เสบียง และคะแนนเพิ่ม <b>ไม่จำเป็นต้องยึดทั้งแผนที่</b> — ทางที่เร็วที่สุดคือยึดดัสก์คราวน์ (มงกุฎตรงกลาง) แล้วรักษาไว้ ${META.throneWinSeasons} ฤดู</p>
         <div class="h-sec">ชนะได้ 3 ทาง (ทางไหนก่อนก็ได้)</div>
         <ul class="news">
-          <li>${icon('crown')} <b>ครองนครหลวงอัสดง ${META.throneWinSeasons} ฤดูติดกัน</b> — ${g.throne.text}</li>
+          <li>${icon('crown')} <b>ครองดัสก์คราวน์ ${META.throneWinSeasons} ฤดูติดกัน</b> — ${g.throne.text}</li>
           <li>${icon('sword')} <b>ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length}</b> — ${g.conquest.text}</li>
           <li>${icon('chart')} <b>คะแนนสูงสุดเมื่อจบเหมันต์ปีที่ ${META.maxYears}</b> — ${g.score.text}</li>
           <li class="warn">คุณ<b>แพ้</b>ถ้าเสียเมืองสุดท้าย หรือเผ่าอื่นทำเงื่อนไขชนะได้ก่อน</li>
