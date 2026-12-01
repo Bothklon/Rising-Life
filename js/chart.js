@@ -5,13 +5,7 @@
 
 // สีเส้นบนพื้นการ์ดมืด: ใช้เฉดสว่างของสีตระกูลชุด Imperial War Table (สีจริงเข้มเกินจะอ่านบนพื้นมืด)
 // แยกด้วยความสว่าง + เส้นประ + ป้ายท้ายเส้น เพื่อให้ผู้มองสีบกพร่องยังแยกได้ (ตรวจด้วย validate_palette แล้ว)
-const CHART_STYLE = {
-  human: { color: '#5B9BD5', dash: '' },
-  orc: { color: '#E0503F', dash: '' },
-  undead: { color: '#C9A8F2', dash: '2 3' },
-  dwarf: { color: '#E3A866', dash: '7 4' },
-  elf: { color: '#4FBF8A', dash: '' },
-};
+const CHART_STYLE = Object.fromEntries(DATA.factions.map(f => [f.id, f.chartStyle || { color: f.palette.primary, dash: '' }])); // DATA.factions[].chartStyle
 
 function turnLabel(turn) {
   if (turn === 0) return 'เริ่มเกม';

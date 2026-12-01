@@ -13,14 +13,16 @@
 // สีตระกูลสำหรับหน้าจอ (แทนสีใน JSON) — fill = พื้นเหรียญ/ตรา, edge = ขอบและตัวอักษรเข้ม
 // v2: สีพื้นตรา = palette.primary ของเผ่า · ขอบ = เฉดเข้มของสีเดียวกัน (secondary/trim ใช้กับหุ่น Hero ในเฟส 2)
 const darkenHex = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+// ฝ่ายอิสระ: สี/ขอบจาก DATA.neutralFactions[].color / edge
+const NEUTRAL_LIST = Object.values(DATA.neutralFactions);
 const THEME = {
   fill: {
     ...Object.fromEntries(DATA.factions.map(f => [f.id, f.palette.primary])),
-    neutral_royal: '#D4A017', neutral_lord: '#847B6E',
+    ...Object.fromEntries(NEUTRAL_LIST.map(n => [n.id, n.color])),
   },
   edge: {
     ...Object.fromEntries(DATA.factions.map(f => [f.id, darkenHex(f.palette.primary, 0.42)])),
-    neutral_royal: '#7A5600', neutral_lord: '#4A443C',
+    ...Object.fromEntries(NEUTRAL_LIST.map(n => [n.id, n.edge || darkenHex(n.color, 0.42)])),
   },
   map: {
     parch: '#E8D8B5', parchEdge: '#CBB489', ink: '#2E241B', inkMuted: '#5A4A38', sea: '#4A6B82',
@@ -29,8 +31,8 @@ const THEME = {
   },
 };
 const fcolor = id => THEME.fill[id] || '#847B6E';
-// สีพื้นเขตแดนที่ต่างจากสีตรา: ศิลาธารส้มอิฐเข้มขึ้น ส่วนลอร์ดอิสระหม่นลง ให้แยกกันออกตอนดูภาพรวม
-const TERRITORY_FILL = { dwarf: { color: '#C8631A', op: 0.5 }, neutral_lord: { color: '#8C877D', op: 0.3 } };
+// สีพื้นเขตแดนที่ต่างจากสีตรา (ตั้งใน JSON: factions[].territory / neutralFactions[].territory) · ไม่ตั้ง = สีตรา โปร่ง .38
+const TERRITORY_FILL = Object.fromEntries([...DATA.factions, ...NEUTRAL_LIST].filter(f => f.territory).map(f => [f.id, f.territory]));
 const fedge = id => THEME.edge[id] || '#4A443C';
 
 // ---------------------------------------------------------------- แผนรบ: ไอคอน คำอธิบาย และสิ่งที่ผู้เล่นรู้
@@ -539,9 +541,11 @@ function cityNodeSVG(rid, target, selected) {
     <g transform="translate(${-cw / 2 + 6} -7) scale(.58)" fill="${v.level === 0 ? '#B8A994' : '#E5B84B'}"><path d="${ICON_PATHS.sword}"/></g>
     <text class="c-troops" x="${7}" y="5">${v.troopsText}</text></g>`;
   // ชื่อเมือง + รายละเอียดเมื่อซูมใกล้
-  out += `<text class="c-name" y="${R0 + 48}">${st.name}</text>`;
+  // ตำแหน่งป้ายชื่อ: ใต้โหนดเป็นค่าเริ่มต้น · โหนดที่ป้ายชนเพื่อนบ้านกำหนด mapNodes[].label { anchor, dx, dy } ใน JSON
+  const lb = st.label || {}, lx = lb.dx || 0, ly = lb.dy || 0, la = `style="text-anchor:${lb.anchor || 'middle'}"`;
+  out += `<text class="c-name" x="${lx}" y="${R0 + 48 + ly}" ${la}>${st.name}</text>`;
   const y = regionYield(rid);
-  if (v.level === 2) out += `<text class="c-income city-yield" y="${R0 + 66}"><tspan fill="#7A5600">+${y.gold} ทอง</tspan><tspan fill="#2F6B2A" dx="8">+${y.food} เสบียง</tspan></text>`;
+  if (v.level === 2) out += `<text class="c-income city-yield" x="${lx}" y="${R0 + 66 + ly}" ${la}><tspan fill="#7A5600">+${y.gold} ทอง</tspan><tspan fill="#2F6B2A" dx="8">+${y.food} เสบียง</tspan></text>`;
   if (v.wall > 0) out += `<text class="c-fortd" x="${-(R0 + 12)}" y="${-R0 + 2}" text-anchor="end">กำแพง ${v.level === 2 ? `${v.effWall}/` : ''}${v.wall}</text>`;
   // เนื้อในของโหนด — กลุ่มนอก (ตำแหน่ง/event/aria) สร้างครั้งเดียวโดย MapRenderer.init()
   return `<g class="c-body">${out}</g>`;
@@ -903,7 +907,7 @@ const UI = {
   },
   // ปุ่มพิธีกรรม: own_region ในเมืองเรา · enemy_region ในเมืองศัตรู
   ritualButton(rid) {
-    const p = G.player, d = F(p).doctrine && DOCTRINE[F(p).doctrine], rt = d && d.ritual;
+    const p = G.player, rt = Cmd.ritualOf(p);
     if (!rt) return '';
     const own = R(rid).owner === p;
     if ((rt.targetType === 'own_region') !== own) return '';

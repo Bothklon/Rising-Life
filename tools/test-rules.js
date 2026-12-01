@@ -21,12 +21,14 @@ function fresh(player = 'human', difficulty = 'normal', opts = {}, storage = mem
       checkGameOver, score, Rng, DATA, F, R, REGION, rel, isAllied, alliesOf, battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo,
       attackMult, troopsOf, regionsOf, citiesOf, mod, unitAvailable, recruitCost, takeProportional, lossPlan, frontlineWeight, counterModifier,
       wallPierceOf, synergyOf, armyStrength, unitBonus, heroesAt, heroesOf, spawnHero, maxAlliancesOf, saveGame, readSave, loadGame,
-      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
+      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, raceHas, migrateSave, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
       get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty, opts);
   return ctx.api;
 }
 const fixed = (A, v = 0.5) => { A.Rng.random = () => v; };
+// ตั้งสายพัฒนาตรง ๆ (ข้ามราคา) — state จริงอยู่ที่ doctrines[] · doctrine = รากขั้น 1
+const setDoctrine = (A, id, d) => { A.F(id).doctrine = d; A.F(id).doctrines = [d]; };
 let passed = 0;
 function test(name, fn) {
   try { fn(); passed++; console.log('  ✓ ' + name); } catch (e) { console.log('  ✗ ' + name + '\n    ' + (e.stack || e.message).split('\n').slice(0, 3).join('\n    ')); process.exitCode = 1; }
@@ -162,7 +164,7 @@ test('Hero ไม่ซ้ำ: สร้างตัวเดิมซ้ำไ�
 test('modifier: set ทับค่าพื้นฐาน · add บวกสะสม', () => {
   const A = fresh();
   assert.strictEqual(A.mod('human', 'capture.unrest', 40), 40);
-  A.F('human').doctrine = 'human_iron';
+  setDoctrine(A, 'human', 'human_iron');
   assert.strictEqual(A.mod('human', 'capture.unrest', 40), 25);
   assert.strictEqual(A.mod('human', 'tactic.hold'), 0.15);
   assert.strictEqual(A.mod('human', 'tactic.siege'), 0);
@@ -238,13 +240,13 @@ test('Wall Pierce: ค่าเฉลี่ยถ่วงน้ำหนัก 
   const A = fresh();
   assert.strictEqual(A.wallPierceOf('human', { human_battle_mage: 100 }), 0.5);
   assert.strictEqual(A.wallPierceOf('human', { human_musketeer: 50, vanguard: 50 }), 0.25);
-  A.F('orc').doctrine = 'orc_blood_shaman';
+  setDoctrine(A, 'orc', 'orc_blood_shaman');
   assert.strictEqual(A.wallPierceOf('orc', { orc_blood_shaman: 100 }), 0.75);
 });
 test('คนแคระต้านเวท 20% (สายหมอผีเจาะคืนได้ 25%)', () => {
   const A = fresh();
   assert.ok(Math.abs(A.unitBonus('human', 'human_battle_mage', 'dwarf') + 0.2) < 1e-9);
-  A.F('orc').doctrine = 'orc_blood_shaman';
+  setDoctrine(A, 'orc', 'orc_blood_shaman');
   assert.ok(Math.abs(A.unitBonus('orc', 'orc_blood_shaman', 'dwarf') + 0.15) < 1e-9);
 });
 test('ยึดเมือง: ทหารที่รอดย้ายเข้าเมือง · ต้นทางเหลืออย่างน้อย 1 · unrest 40 (สายเหล็กกล้า 25)', () => {
@@ -256,7 +258,7 @@ test('ยึดเมือง: ทหารที่รอดย้ายเข
   assert.strictEqual(A.R('N01').troops, 279 - rep.atkLoss);
   assert.strictEqual(A.R('N01').unrest, 40);
   const B = fresh(); fixed(B);
-  B.F('human').doctrine = 'human_iron';
+  setDoctrine(B, 'human', 'human_iron');
   B.R('N01').units = { vanguard: 10 };
   B.Cmd.attack('human', 'H_CAP', 'N01', 200, 'assault');
   assert.strictEqual(B.R('N01').unrest, 25);
@@ -661,6 +663,57 @@ test('ผู้บัญชาการที่สิ้นชีพเก็�
   A.heroSlay(h, 'ทดสอบ', 'orc');
   same(h.lastGear, g);
   assert.ok(A.HeroArt.render(h).includes('is-slain'));
+});
+
+
+console.log('รีแฟกเตอร์: สายหลายขั้น · แท็กเผ่า · นิสัย AI จาก JSON');
+test('mod() รวมค่าจากทุกสายที่ปลดล็อก (ขั้น 1 + ขั้น 2) · set ของขั้นหลังชนะ', () => {
+  const A = fresh();
+  // สายขั้น 2 สมมติ ต่อจากสายเหล็กกล้า
+  A.DOCTRINE.human_iron_t2 = { id: 'human_iron_t2', faction: 'human', tier: 2, nameTh: 'เหล็กกล้าขั้น 2', unlockCost: { influence: 40, ap: 0 },
+    modifiers: [{ stat: 'tactic.hold', op: 'add', value: 0.05 }, { stat: 'capture.unrest', op: 'set', value: 10 }], unlockUnit: 'human_iron_knight', unlockGear: [], nextTierIds: [] };
+  A.DOCTRINE.human_iron.nextTierIds = ['human_iron_t2'];
+  A.F('human').influence = 200;
+  assert.ok(/ขั้นก่อนหน้า/.test(A.Cmd.checkDoctrine('human', 'human_iron_t2')));
+  A.Cmd.unlockDoctrine('human', 'human_iron');
+  assert.ok(A.Cmd.unlockDoctrine('human', 'human_iron_t2').ok);
+  same([A.F('human').doctrine, A.F('human').doctrines, A.F('human').influence], ['human_iron', ['human_iron', 'human_iron_t2'], 135]);
+  assert.ok(Math.abs(A.mod('human', 'tactic.hold') - 0.20) < 1e-9);
+  assert.strictEqual(A.mod('human', 'capture.unrest', 40), 10);
+  assert.ok(A.Cmd.checkDoctrine('human', 'human_blackpowder'));   // ขั้น 1 ยังได้แค่สายเดียว
+});
+test('เซฟเก่าในซีรีส์ v2 ที่มีแค่ doctrine เดียว → เติม doctrines[] ตอนโหลด', () => {
+  const A = fresh();
+  const s = JSON.parse(JSON.stringify(A.G));
+  s.factions.orc.doctrine = 'orc_raiders'; delete s.factions.orc.doctrines;
+  const m = A.migrateSave(s);
+  same(m.factions.orc.doctrines, ['orc_raiders']);
+});
+test('สู้คนตาย (combat.vsUndead) เช็กแท็กเผ่า undead ไม่ใช่ id', () => {
+  const A = fresh();
+  assert.ok(A.raceHas('undead', 'undead') && !A.raceHas('human', 'undead') && A.raceHas('dwarf', 'living'));
+  setDoctrine(A, 'human', 'human_faith_arcana');
+  const vsOrc = A.attackMult('human', false, 'orc'), vsUndead = A.attackMult('human', false, 'undead');
+  assert.ok(Math.abs(vsUndead - vsOrc - 0.15) < 1e-9);
+  A.DATA.factions.find(f => f.id === 'orc').traits.raceTags.push('undead'); // เผ่าไหนติดแท็กก็โดนผลเดียวกัน
+  assert.ok(Math.abs(A.attackMult('human', false, 'orc') - vsUndead) < 1e-9);
+});
+test('ตารางรายเผ่าอยู่ใน JSON ครบทุกเผ่า (ชื่อผู้สืบทอด สีกราฟ ตรา แท็กเผ่า นิสัย AI)', () => {
+  const A = fresh();
+  A.DATA.factions.forEach(f => {
+    assert.ok(f.successorNames.length >= 4 && f.chartStyle.color && f.emblemKey && f.traits.raceTags.length, f.id);
+  });
+  Object.values(A.DATA.neutralFactions).forEach(n => assert.ok(n.color && n.edge && n.emblemKey, n.id));
+  const tp = id => A.DATA.factions.find(f => f.id === id).aiProfile.tactics;
+  assert.strictEqual(tp('undead').seasonAttackMult.autumn.siege, 2.5);
+  assert.strictEqual(tp('dwarf').noWallStance, 'ambush');
+});
+test('ไม่มี id เผ่าเขียนตายในตรรกะ engine/ai อีก', () => {
+  const src = ['js/engine.js', 'js/ai.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n')
+    .split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  // เปรียบเทียบกับ id เผ่าตรง ๆ (=== 'dwarf' / F('elf') / FACTION.human) · ชื่อแท็กอย่าง raceHas(x, 'undead') ไม่นับ
+  const hit = src.match(/(?:[!=]==?\s*['"](?:human|orc|undead|dwarf|elf)['"])|(?:\b(?:F|R)\(['"](?:human|orc|undead|dwarf|elf)['"]\))|(?:FACTION\.(?:human|orc|undead|dwarf|elf)\b)/g);
+  assert.ok(!hit, `เจอ ${hit}`);
 });
 
 console.log('เงื่อนไขชนะ');

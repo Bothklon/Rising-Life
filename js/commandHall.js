@@ -142,8 +142,8 @@ Object.assign(UI, {
         <small>${SLOT_NAME[g.slot]} · ${statText(g.bonus.stat, g.bonus.value)}${g.faction !== p ? ` · ถ้วยรางวัลจาก${FACTION[g.faction].shortName}` : ''}</small>
         <select data-give="${gid}" aria-label="ให้ผู้บัญชาการสวม"><option value="">ให้สวม…</option>${live.map(h => `<option value="${h.id}">${esc(h.nameTh)}</option>`).join('')}</select></div></div>`;
     }).join('')}</div>` : '<p class="muted">คลังว่าง — ตีชุดประจำสาย หรือสังหารผู้บัญชาการศัตรูในสนามรบเพื่อยึดถ้วยรางวัล</p>';
-    const d = f.doctrine && DOCTRINE[f.doctrine];
-    const craft = d ? `<div class="armory-grid">${d.unlockGear.map(gid => {
+    const unlocked = (f.doctrines || []).map(id => DOCTRINE[id]);
+    const craft = unlocked.length ? `<div class="armory-grid">${unlocked.flatMap(d => d.unlockGear).map(gid => {
       const g = GEAR[gid], err = Cmd.checkCraft(p, gid);
       return `<button class="btn armory-item" type="button" data-craft="${gid}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">${HeroArt.renderGearIcon(gid, FACTION[p].palette, FACTION[p].bodyType)}
         <div><b>${esc(g.nameTh)}</b><small>${SLOT_NAME[g.slot]} · ${statText(g.bonus.stat, g.bonus.value)}</small><small>${err === 'มีชิ้นนี้อยู่แล้ว' ? 'มีแล้ว' : `ตี ${gearCraftCost(p, gid)} ทอง`}</small></div></button>`;
@@ -156,16 +156,17 @@ Object.assign(UI, {
   doctrineTab() {
     const p = G.player, f = F(p), fac = FACTION[p], cost = fac.doctrineUnlockCost;
     const cards = fac.doctrines.map(d => {
-      const on = f.doctrine === d.id, err = Cmd.checkDoctrine(p, d.id), u = UNIT[d.unlockUnit];
+      const on = (f.doctrines || []).includes(d.id), err = Cmd.checkDoctrine(p, d.id), u = UNIT[d.unlockUnit];
+      const cost = Cmd.doctrineCost(p, d.id), offer = !on && !((d.tier || 1) === 1 && f.doctrine);
       return `<div class="doctrine-card${on ? ' on' : ''}"><b>${d.nameTh}</b>${on ? ' <span class="tag gold">เลือกแล้ว</span>' : ''}
         <ul>${d.modifiers.map(m => `<li>${statText(m.stat, m.value)}</li>`).join('')}
           <li>ยูนิต: <b>${u.nameTh}</b> (บุก ${u.atk} · รับ ${u.def} · ${u.tags.map(t => TAG_NAME[t] || t).join('/')})</li>
           <li>Hero: <b>${d.unlockHero.nameTh}</b> — ${d.unlockHero.baseSkills.map(s => statText(s.stat, s.value)).join(' · ')}</li>
           ${d.ritual ? `<li>พิธีกรรม: ${ritualText(d.ritual)}</li>` : ''}
           <li>ชุดที่ตีได้: ${d.unlockGear.map(g => GEAR[g].nameTh).join(', ')}</li></ul>
-        ${f.doctrine ? '' : `<button class="btn btn-primary btn-block" type="button" data-doctrine="${d.id}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">เลือกสายนี้ (${cost.influence} อิทธิพล · ${cost.ap} แต้ม)</button>`}</div>`;
+        ${offer ? `<button class="btn btn-primary btn-block" type="button" data-doctrine="${d.id}" ${err || G.over ? 'disabled' : ''} title="${esc(err || '')}">${(d.tier || 1) > 1 ? 'ปลดล็อกขั้นนี้' : 'เลือกสายนี้'} (${cost.influence} อิทธิพล · ${cost.ap} แต้ม)</button>` : ''}</div>`;
     }).join('');
-    const rt = f.doctrine && DOCTRINE[f.doctrine].ritual;
+    const rt = Cmd.ritualOf(p);
     return `<p class="muted" style="font-size:13px">เลือกได้ <b>1 สายต่อเกม</b> · ปลดล็อกยูนิตพิเศษ ผู้บัญชาการคนที่สอง และชุดประจำสาย</p>
       ${rt ? `<div class="callout">${icon('flame')} พิธีกรรม: ${ritualText(rt)}${f.ritualCooldown ? ` · พร้อมอีก ${f.ritualCooldown} ฤดู` : ' · พร้อมใช้ (เลือกเมืองบนแผนที่แล้วกดปุ่มพิธีกรรม)'}</div>` : ''}${cards}`;
   },

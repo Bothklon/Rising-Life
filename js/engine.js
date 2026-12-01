@@ -110,22 +110,26 @@ const shortName = id => (FACTION[id] ? FACTION[id].shortName : NEUTRAL[id].nameT
 const factionColor = id => (FACTION[id] ? FACTION[id].color : NEUTRAL[id].color);
 const traitOf = (id, key, def = 0) => (FACTION[id] && FACTION[id].traits[key] != null ? FACTION[id].traits[key] : def);
 const maxAlliancesOf = id => traitOf(id, 'maxAlliances', META.maxAlliancesPerFaction);
+// แท็กเผ่าพันธุ์ (traits.raceTags เช่น undead, living, dwarf) — ใช้แทนการเช็ก id เผ่าตรง ๆ
+const raceHas = (id, tag) => (traitOf(id, 'raceTags', []) || []).includes(tag);
 
 // ---------------------------------------------------------------- สายพัฒนา (doctrine) และค่าปรับ (modifiers)
-function doctrineOf(id) { return !G || isNeutral(id) || !F(id).doctrine ? null : DOCTRINE[F(id).doctrine]; }
-// รวมค่า modifier ของเผ่า: op "add" บวกสะสม · op "set" ทับค่า (ใช้ค่าสุดท้าย)
+// F(id).doctrines = ทุกสาย/ทุกขั้นที่ปลดล็อก เรียงตามลำดับที่ได้ (ขั้น 1 → ขั้น 2 …) · F(id).doctrine = สายขั้น 1 ที่เลือก (รากของสาย)
+const unlockedDoctrines = id => (!G || isNeutral(id) ? [] : (F(id).doctrines || []).map(d => DOCTRINE[d]).filter(Boolean));
+// สายล่าสุดที่ปลดล็อก (ขั้นสูงสุด) — ใช้หาพิธีกรรมที่ใช้งานอยู่
+function doctrineOf(id) { const list = unlockedDoctrines(id); return list.length ? list[list.length - 1] : null; }
+// รวมค่า modifier จากทุกสายที่ปลดล็อก: op "add" บวกสะสมทุกขั้น · op "set" ทับค่า (ขั้นที่ปลดล็อกทีหลังชนะ)
 function mod(id, stat, def = 0) {
-  const d = doctrineOf(id);
-  if (!d) return def;
   let v = def, set;
-  d.modifiers.forEach(m => { if (m.stat === stat) { if (m.op === 'set') set = m.value; else v += m.value; } });
+  unlockedDoctrines(id).forEach(d => d.modifiers.forEach(m => { if (m.stat === stat) { if (m.op === 'set') set = m.value; else v += m.value; } }));
   return set !== undefined ? set : v;
 }
+const hasDoctrine = (id, did) => !isNeutral(id) && (F(id).doctrines || []).includes(did);
 function unitAvailable(id, unitType) {
   const u = UNIT[unitType];
   if (!u || isNeutral(id)) return false;
   if (u.isBase) return true;
-  return u.faction === id && F(id).doctrine === u.doctrine;
+  return u.faction === id && hasDoctrine(id, u.doctrine);
 }
 const availableUnits = id => UNIT_IDS.filter(k => unitAvailable(id, k));
 
@@ -449,7 +453,7 @@ function advFactionDefaults(id) {
 }
 // ฟิลด์ใหม่ของ v2 ต่อเผ่า
 function v2FactionDefaults() {
-  return { doctrine: null, doctrineTurn: 0, ritualCooldown: 0, attackedThisTurn: false, heroesLost: 0, armory: [] };
+  return { doctrine: null, doctrines: [], doctrineTurn: 0, ritualCooldown: 0, attackedThisTurn: false, heroesLost: 0, armory: [] };
 }
 
 // ---------------------------------------------------------------- ข่าวกรอง 3 ระดับ: 0 = หมอกทึบ, 1 = ข่าวชายแดน, 2 = ข่าวชัด
@@ -781,7 +785,7 @@ function attackMult(attacker, betrayal, defender = null) {
   if (defender && defender !== attacker && !isNeutral(defender) && F(defender).brandedTurns > 0) m += ADV.royalDecrees.list.brandTraitor.atkBonusAgainst;
   // ออร์ค: ชนะศึกแล้วฮึกเหิม บุกฤดูถัดไป +10%
   if (F(attacker).buffs.warcry > 0) m += traitOf(attacker, 'winAttackBuffNextTurn', 0);
-  if (defender === 'undead') m += mod(attacker, 'combat.vsUndead');
+  if (raceHas(defender, 'undead')) m += mod(attacker, 'combat.vsUndead');
   return m;
 }
 function effectiveWall(attacker, region) {
@@ -832,7 +836,7 @@ function defenseMult(region, attacker, betrayal, stance = null, opts = {}) {
     if (leaderDead(d)) m -= 0.1;
     if (betrayal && F(d).buffs.betrayalPrep > 0) m += 0.15;
     if (stance === 'hold' || stance === 'ambush') m *= 1 + mod(d, 'tactic.' + stance) + (stance === 'ambush' ? traitOf(d, 'tacticAmbushBonus', 0) : 0);
-    if (attacker === 'undead') m *= 1 + mod(d, 'combat.vsUndead');
+    if (raceHas(attacker, 'undead')) m *= 1 + mod(d, 'combat.vsUndead');
   }
   if (region.defBuff && region.defBuff.turns > 0) m *= 1 + region.defBuff.amount; // พิธีกรรม (ติดลบได้)
   return Math.max(0.3, m);
@@ -1381,7 +1385,7 @@ const Cmd = {
     const g = GEAR[gearId];
     if (!g) return 'ไม่มีชิ้นส่วนนี้';
     if (g.craftGold == null) return 'ชิ้นนี้ตีเองไม่ได้ (ได้จากถ้วยรางวัลเท่านั้น)';
-    if (g.faction !== id || g.doctrine !== F(id).doctrine) return 'ต้องเลือกสายพัฒนาของชิ้นนี้ก่อน';
+    if (g.faction !== id || !hasDoctrine(id, g.doctrine)) return 'ต้องเลือกสายพัฒนาของชิ้นนี้ก่อน';
     if (gearOwned(id, gearId)) return 'มีชิ้นนี้อยู่แล้ว';
     const cost = gearCraftCost(id, gearId);
     if (F(id).gold < cost) return `ต้องใช้ ${cost} ทอง`;
@@ -1549,21 +1553,27 @@ const Cmd = {
     return { ok: true };
   },
 
-  // ---------- สายพัฒนา: จ่ายอิทธิพล 25 (0 AP) เลือกได้ 1 สายต่อเกม · ได้ยูนิตพิเศษ + Hero ประจำสาย
+  // ---------- สายพัฒนา: ขั้น 1 เลือกได้ 1 สายต่อเกม · ขั้นถัดไปปลดได้เมื่ออยู่ใน nextTierIds ของสายที่ปลดแล้ว
+  //            ราคา = d.unlockCost (ถ้ามี) หรือ doctrineUnlockCost ของเผ่า · ได้ยูนิตพิเศษ + Hero ประจำสาย
+  doctrineCost(id, doctrineId) { const d = DOCTRINE[doctrineId]; return (d && d.unlockCost) || FACTION[id].doctrineUnlockCost; },
   checkDoctrine(id, doctrineId) {
     const d = DOCTRINE[doctrineId];
     if (!d || d.faction !== id) return 'ไม่มีสายพัฒนานี้ในเผ่าของคุณ';
-    if (F(id).doctrine) return `เลือก${DOCTRINE[F(id).doctrine].nameTh}ไปแล้ว (ได้ 1 สายต่อเกม)`;
-    const cost = FACTION[id].doctrineUnlockCost;
+    if (hasDoctrine(id, doctrineId)) return 'ปลดล็อกสายนี้แล้ว';
+    if ((d.tier || 1) === 1 && F(id).doctrine) return `เลือก${DOCTRINE[F(id).doctrine].nameTh}ไปแล้ว (ได้ 1 สายต่อเกม)`;
+    if ((d.tier || 1) > 1 && !unlockedDoctrines(id).some(p => (p.nextTierIds || []).includes(doctrineId))) return 'ต้องปลดล็อกสายขั้นก่อนหน้าก่อน';
+    const cost = this.doctrineCost(id, doctrineId);
     if (F(id).influence < cost.influence) return `ต้องใช้อิทธิพล ${cost.influence}`;
     return cost.ap ? needAP(id, cost.ap) : null;
   },
   unlockDoctrine(id, doctrineId) {
     const err = this.checkDoctrine(id, doctrineId); if (err) return { error: err };
-    const d = DOCTRINE[doctrineId], cost = FACTION[id].doctrineUnlockCost;
+    const d = DOCTRINE[doctrineId], cost = this.doctrineCost(id, doctrineId);
     if (cost.ap) spendAP(id, cost.ap);
     F(id).influence -= cost.influence;
-    F(id).doctrine = doctrineId; F(id).doctrineTurn = G.turn;
+    F(id).doctrines.push(doctrineId);
+    if ((d.tier || 1) === 1) F(id).doctrine = doctrineId;
+    F(id).doctrineTurn = G.turn;
     G.advStats.doctrines++;
     const home = heroHome(id);
     const hero = d.unlockHero && home ? spawnHero(id, d.unlockHero.id, home) : null;
@@ -1932,16 +1942,10 @@ function espionageTargetsOf(type, opts = {}) {
   if (type === 'spreadRumors') return opts.faction && opts.faction2 ? [opts.faction, opts.faction2] : [];
   return opts.faction ? [opts.faction] : [];
 }
-const SUCCESSOR_FIRST = {
-  human: ['ลอร์ดอัลริก', 'เลดี้อิซาเบล', 'เจ้าชายเอเดรียน', 'เลดี้เอเลนอร์'],
-  orc: ['ขุนศึกกรอมม์', 'นางพญาอูร์ซา', 'หัวหน้าโกรธาค', 'ขุนศึกมอร์กา'],
-  undead: ['ลอร์ดมอร์เทน', 'ราชินีศพเวสเปอร์', 'ขุนพลกรีฟ', 'ลิชอาซาเรล'],
-  dwarf: ['ราชาบรอมมิร์', 'นางพญาเฮลกา', 'ขุนค้อนทอริน', 'ราชาดูริน'],
-  elf: ['เจ้าชายแอเลียน', 'เลดี้ไซลิเอล', 'ผู้พิทักษ์เธลลอน', 'เลดี้นิมเรล'],
-};
+// ชื่อผู้สืบทอด: DATA.factions[].successorNames (ไม่ซ้ำกับผู้บัญชาการที่เผ่าเคยมี)
 function successorName(id) {
   const used = new Set(heroList(h => h.faction === id).map(h => h.nameTh));
-  const pool = (SUCCESSOR_FIRST[id] || ['ผู้นำคนใหม่']).map(n => `${n} แห่ง${FACTION[id].shortName}`);
+  const pool = ((FACTION[id] && FACTION[id].successorNames) || ['ผู้นำคนใหม่']).map(n => `${n} แห่ง${FACTION[id].shortName}`);
   const free = pool.filter(n => !used.has(n));
   return free.length ? pick(free) : `${pick(pool)} ที่ ${used.size + 1}`;
 }
@@ -2381,6 +2385,7 @@ function migrateSave(s) {
     Object.entries(advFactionDefaults(f.id)).forEach(([k, v]) => { if (f[k] === undefined) f[k] = v; });
     Object.entries(v2FactionDefaults()).forEach(([k, v]) => { if (f[k] === undefined) f[k] = v; });
     if (f.buffs.warcry === undefined) f.buffs.warcry = 0;
+    if (!Array.isArray(f.doctrines) || (f.doctrine && !f.doctrines.length)) f.doctrines = f.doctrine ? [f.doctrine] : [];
   });
   attachAllRegions(s);
   return s;

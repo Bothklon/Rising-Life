@@ -68,7 +68,8 @@ const ICON_PATHS = {
   leaf_star: 'M12 2c4.6 2.4 7 6.2 7 10.3 0 3.6-2.2 6.6-5.6 7.6L12 23l-1.4-3.1C7.2 18.9 5 15.9 5 12.3 5 8.2 7.4 4.4 12 2zm0 5.2-1.1 2.6-2.8.2 2.1 1.8-.7 2.7 2.5-1.5 2.5 1.5-.7-2.7 2.1-1.8-2.8-.2z',
 };
 
-const FACTION_ICON = { human: 'star', orc: 'fang', undead: 'skull', dwarf: 'anvil', elf: 'leaf_star', neutral_royal: 'tower', neutral_lord: 'banner' };
+// ตราเผ่า = DATA.factions[].emblemKey · ฝ่ายอิสระ = DATA.neutralFactions[].emblemKey
+const FACTION_ICON = Object.fromEntries([...DATA.factions, ...Object.values(DATA.neutralFactions)].map(f => [f.id, f.emblemKey || 'banner']));
 
 function icon(name, cls = '') {
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICON_PATHS[name]}"/></svg>`;

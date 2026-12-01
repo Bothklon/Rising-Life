@@ -89,9 +89,13 @@ function chooseAttackTactic(id, fromId, toId) {
   }
   const w = { ...FACTION[id].ai.tactics.attack };
   if ((info.wall || 0) >= 2) w.siege += 0.25;                               // ป้อมสูง → ล้อมตัดเสบียง
-  if (id === 'undead' && season().id === 'autumn') w.siege *= 2.5;           // ก่อนเข้าหน้าหนาว ล้อมหนักมาก (คนตายไม่หิว)
-  if (id === 'human') {                                                      // อ่านจำนวนทหารก่อนเลือก
-    if (aiRatio(id, toId, Math.floor(R(fromId).troops * 0.8), false) > 1.6) w.assault += 0.25; else w.flank += 0.2;
+  // นิสัยเฉพาะเผ่า (aiProfile.tactics ใน JSON): ตัวคูณแผนตามฤดู · อ่านอัตรากำลังก่อนเลือกแผน
+  const tp = FACTION[id].ai.tactics;
+  const seasonal = tp.seasonAttackMult && tp.seasonAttackMult[season().id];
+  if (seasonal) Object.entries(seasonal).forEach(([k, m]) => { w[k] = (w[k] || 0) * m; });
+  if (tp.readRatio) {
+    const above = aiRatio(id, toId, Math.floor(R(fromId).troops * 0.8), false) > tp.readRatio.threshold;
+    Object.entries(above ? tp.readRatio.above : tp.readRatio.below).forEach(([k, add]) => { w[k] = (w[k] || 0) + add; });
   }
   if (season().id === 'winter') w.assault *= 0.6;                           // หน้าหนาวโหมตีเสียทหารเพิ่ม
   if (toId === THRONE_ID) w.siege *= 0.4;                                    // อยากยึดบัลลังก์จริง ไม่ใช่แค่ล้อม
@@ -106,8 +110,10 @@ function aiUpdateStances(id) {
     if (!aiIsBorder(id, r)) return;
     const w = { ...base };
     if (!td.allowScorched) w.scorched = 0;
-    if (id === 'dwarf' && (r.wall === 0 || r.fortBrokenTurns > 0)) { w.ambush += w.hold; w.hold = 0; }
-    if (id === 'elf' && aiThreat(id, r) > r.troops * 2) w.scorched += 0.5;
+    // นิสัยเฉพาะเผ่า (aiProfile.tactics): ไม่มีกำแพง → ย้ายน้ำหนักปักหลักไปแผนอื่น · ถูกคุกคามหนัก → แผนสิ้นหวัง
+    const tp = FACTION[id].ai.tactics;
+    if (tp.noWallStance && (r.wall === 0 || r.fortBrokenTurns > 0)) { w[tp.noWallStance] = (w[tp.noWallStance] || 0) + w.hold; w.hold = 0; }
+    if (tp.desperateStance && aiThreat(id, r) > r.troops * tp.desperateStance.threatRatio) w[tp.desperateStance.stance] = (w[tp.desperateStance.stance] || 0) + tp.desperateStance.add;
     if (REGION[r.id].type === 'outpost') w.ambush += 0.6; // ค่ายซุ่ม = ซ่อนทัพจากข่าวชายแดน
     if (td.counterPlayerMemory && G.playerTactics.length && REGION[r.id].neighbors.some(n => R(n).owner === G.player)) {
       G.playerTactics.forEach((t, i) => { w[counterOf[t]] += i === G.playerTactics.length - 1 ? 1.5 : 0.75; });

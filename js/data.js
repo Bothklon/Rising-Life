@@ -31,7 +31,8 @@ const DATA = {
   },
   "introLore": "กษัตริย์โซลารัสที่ 4 สิ้นพระชนม์กลางฤดูหนาวโดยไร้รัชทายาท นครหลวงอัสดงว่างลง ห้าเผ่าพันธุ์ — มนุษย์ ออร์ค คนตาย คนแคระแห่งขุนเขา และเอลฟ์ — ต่างยกทัพมาชิงบัลลังก์ก่อนที่ฤดูหนาวครั้งใหม่จะมาเยือน",
   "gameVersion": "2.0.0",
-  "conquestCityGoal": 11
+  "conquestCityGoal": 11,
+  "mapLabelNote": "mapNodes[].label = { anchor: start|middle|end, dx, dy } เลื่อนป้ายชื่อ/รายได้ของโหนดที่ซ้อนกับโหนดข้างเคียง (หน่วยกระดาน) · ตรวจด้วย tools/test-map.js"
  },
  "palette": {
   "parchmentBg": "#F2E6D0",
@@ -256,7 +257,11 @@ const DATA = {
     "recruitGoldMult": 1,
     "recruitCountMult": 1,
     "foodUpkeepMult": 1,
-    "unrestDecayPerTurn": 5
+    "unrestDecayPerTurn": 5,
+    "raceTags": [
+     "living",
+     "human"
+    ]
    },
    "starterHero": {
     "id": "human_starter_heir",
@@ -450,7 +455,16 @@ const DATA = {
       "ambush": 0.35,
       "scorched": 0.1
      },
-     "note": "สมดุล ชอบปักหลักป้องกันเมืองหลวง"
+     "note": "สมดุล ชอบปักหลักป้องกันเมืองหลวง",
+     "readRatio": {
+      "threshold": 1.6,
+      "above": {
+       "assault": 0.25
+      },
+      "below": {
+       "flank": 0.2
+      }
+     }
     }
    },
    "shortName": "มนุษย์",
@@ -459,7 +473,17 @@ const DATA = {
    "motto": "โล่เดียวกัน ธงเดียวกัน",
    "lore": "ทายาทราชวงศ์เก่าที่รวมแคว้นมนุษย์ไว้ใต้ธงดาวทอง เชื่อว่าบัลลังก์อัสดงคือมรดกที่ต้องทวงคืน",
    "traitSummary": "พันธมิตรได้ 3 · โองการคูลดาวน์ 3 ฤดู",
-   "isPlayable": true
+   "isPlayable": true,
+   "chartStyle": {
+    "color": "#5B9BD5",
+    "dash": ""
+   },
+   "successorNames": [
+    "ลอร์ดอัลริก",
+    "เลดี้อิซาเบล",
+    "เจ้าชายเอเดรียน",
+    "เลดี้เอเลนอร์"
+   ]
   },
   {
    "id": "orc",
@@ -482,7 +506,11 @@ const DATA = {
     "idleDesertRate": 0.05,
     "recruitGoldMult": 1,
     "recruitCountMult": 1,
-    "foodUpkeepMult": 1
+    "foodUpkeepMult": 1,
+    "raceTags": [
+     "living",
+     "greenskin"
+    ]
    },
    "starterHero": {
     "id": "orc_starter_warlord",
@@ -676,7 +704,17 @@ const DATA = {
    "motto": "เลือดคือภาษี เขี้ยวคือกฎหมาย",
    "lore": "ฝูงชนเผ่าที่รวมกันได้เพราะขุนศึกผู้แข็งแกร่งที่สุด จะแตกฉานทันทีที่หยุดรบ",
    "traitSummary": "ปล้นทอง ×1.5 เสบียง +25 · ชนะแล้วบุก +10% ฤดูถัดไป · ไม่บุกเลย ทหารหนีทัพ 5%",
-   "isPlayable": true
+   "isPlayable": true,
+   "chartStyle": {
+    "color": "#E0503F",
+    "dash": ""
+   },
+   "successorNames": [
+    "ขุนศึกกรอมม์",
+    "นางพญาอูร์ซา",
+    "หัวหน้าโกรธาค",
+    "ขุนศึกมอร์กา"
+   ]
   },
   {
    "id": "undead",
@@ -699,7 +737,10 @@ const DATA = {
     "recruitGoldMult": 1.25,
     "recruitCountMult": 1,
     "unrestDecayPerTurn": 5,
-    "goldUpkeepMult": 1.5
+    "goldUpkeepMult": 1.5,
+    "raceTags": [
+     "undead"
+    ]
    },
    "starterHero": {
     "id": "undead_starter_fallen_lord",
@@ -883,7 +924,12 @@ const DATA = {
       "ambush": 0.3,
       "scorched": 0.1
      },
-     "note": "ล้อมช้า ๆ ให้ศพสะสม"
+     "note": "ล้อมช้า ๆ ให้ศพสะสม",
+     "seasonAttackMult": {
+      "autumn": {
+       "siege": 2.5
+      }
+     }
     }
    },
    "shortName": "คนตาย",
@@ -892,7 +938,17 @@ const DATA = {
    "motto": "ความตายคือการเกณฑ์ทหารครั้งสุดท้าย",
    "lore": "กองทัพไร้วิญญาณจากสุสานทมิฬ ไม่กิน ไม่หนี และลุกขึ้นใหม่จากซากของทุกสนามรบ",
    "traitSummary": "ไม่กินเสบียง ไม่หนีทัพ · ปลุกศพ 15% ของผู้ตายในศึก · เกณฑ์แพงขึ้น 25% · ค่าบำรุงทอง ×1.5",
-   "isPlayable": true
+   "isPlayable": true,
+   "chartStyle": {
+    "color": "#C9A8F2",
+    "dash": "2 3"
+   },
+   "successorNames": [
+    "ลอร์ดมอร์เทน",
+    "ราชินีศพเวสเปอร์",
+    "ขุนพลกรีฟ",
+    "ลิชอาซาเรล"
+   ]
   },
   {
    "id": "dwarf",
@@ -914,7 +970,11 @@ const DATA = {
     "recruitGoldMult": 1,
     "recruitCountMult": 0.8,
     "foodUpkeepMult": 1,
-    "unrestDecayPerTurn": 5
+    "unrestDecayPerTurn": 5,
+    "raceTags": [
+     "living",
+     "dwarf"
+    ]
    },
    "starterHero": {
     "id": "dwarf_starter_high_king",
@@ -1105,7 +1165,8 @@ const DATA = {
       "ambush": 0.2,
       "scorched": 0.05
      },
-     "note": "ปักหลักหลังกำแพงเกือบตลอด"
+     "note": "ปักหลักหลังกำแพงเกือบตลอด",
+     "noWallStance": "ambush"
     }
    },
    "shortName": "ขุนเขา",
@@ -1114,7 +1175,21 @@ const DATA = {
    "motto": "หินไม่เคยลืม",
    "lore": "ตระกูลช่างตีเหล็กใต้ภูผา ป้อมของพวกเขาไม่เคยแตก และไม่เคยลืมหนี้แค้น",
    "traitSummary": "กำแพงถูกลง 25% · เวทมนตร์ทำร้ายลดลง 20% · เกณฑ์ได้ทีละ 80%",
-   "isPlayable": true
+   "isPlayable": true,
+   "chartStyle": {
+    "color": "#E3A866",
+    "dash": "7 4"
+   },
+   "successorNames": [
+    "ราชาบรอมมิร์",
+    "นางพญาเฮลกา",
+    "ขุนค้อนทอริน",
+    "ราชาดูริน"
+   ],
+   "territory": {
+    "color": "#C8631A",
+    "op": 0.5
+   }
   },
   {
    "id": "elf",
@@ -1136,7 +1211,11 @@ const DATA = {
     "recruitGoldMult": 1.15,
     "recruitCountMult": 0.75,
     "foodUpkeepMult": 1,
-    "unrestDecayPerTurn": 5
+    "unrestDecayPerTurn": 5,
+    "raceTags": [
+     "living",
+     "elf"
+    ]
    },
    "starterHero": {
     "id": "elf_starter_warden",
@@ -1321,7 +1400,12 @@ const DATA = {
       "ambush": 0.6,
       "scorched": 0.15
      },
-     "note": "ชอบซุ่มตีสวนและตีโอบ"
+     "note": "ชอบซุ่มตีสวนและตีโอบ",
+     "desperateStance": {
+      "threatRatio": 2,
+      "stance": "scorched",
+      "add": 0.5
+     }
     }
    },
    "shortName": "เอลฟ์",
@@ -1330,19 +1414,37 @@ const DATA = {
    "motto": "ป่ามองเห็นทุกสิ่ง",
    "lore": "ภาคีเอลฟ์ชั้นสูงและพงไพรที่ซ่อนตัวในป่าหมอก มองเห็นศัตรูก่อนที่ศัตรูจะรู้ตัว",
    "traitSummary": "มองไกลขึ้น 1 ขั้น · สอดแนมนานขึ้น 1 ฤดู · ซุ่มตีสวน +15% · เกณฑ์ได้ทีละ 75%",
-   "isPlayable": true
+   "isPlayable": true,
+   "chartStyle": {
+    "color": "#4FBF8A",
+    "dash": ""
+   },
+   "successorNames": [
+    "เจ้าชายแอเลียน",
+    "เลดี้ไซลิเอล",
+    "ผู้พิทักษ์เธลลอน",
+    "เลดี้นิมเรล"
+   ]
   }
  ],
  "neutralFactions": {
   "neutral_royal": {
    "id": "neutral_royal",
    "nameTh": "องครักษ์หลวง",
-   "color": "#D4A017"
+   "color": "#D4A017",
+   "edge": "#7A5600",
+   "emblemKey": "tower"
   },
   "neutral_lord": {
    "id": "neutral_lord",
    "nameTh": "ลอร์ดอิสระ",
-   "color": "#847B6E"
+   "color": "#847B6E",
+   "edge": "#4A443C",
+   "emblemKey": "banner",
+   "territory": {
+    "color": "#8C877D",
+    "op": 0.3
+   }
   }
  },
  "neutralOwnerAlias": {
@@ -1857,6 +1959,11 @@ const DATA = {
     "vanguard": 100,
     "raider": 30,
     "ranged": 40
+   },
+   "label": {
+    "anchor": "end",
+    "dx": 22,
+    "dy": 0
    }
   },
   {
@@ -1881,6 +1988,11 @@ const DATA = {
     "vanguard": 180,
     "raider": 50,
     "ranged": 50
+   },
+   "label": {
+    "anchor": "middle",
+    "dx": 0,
+    "dy": -104
    }
   },
   {
@@ -2022,6 +2134,11 @@ const DATA = {
     "vanguard": 110,
     "raider": 40,
     "ranged": 50
+   },
+   "label": {
+    "anchor": "start",
+    "dx": -22,
+    "dy": 0
    }
   },
   {
@@ -2210,7 +2327,12 @@ const DATA = {
     "type": "visionRadiusBonus",
     "value": 1
    },
-   "initialUnits": {}
+   "initialUnits": {},
+   "label": {
+    "anchor": "middle",
+    "dx": 0,
+    "dy": -128
+   }
   },
   {
    "id": "LM_02",
