@@ -14,12 +14,14 @@ const tally = {}, reasons = {};
 const famineBy = {}, throneTakes = {}, maxHold = {}, finalScore = {};
 const tacTot = {}, stanceTot = {};
 const adv = { decrees: 0, advisorsKilled: 0, isolatedSeasons: 0 }, repTiers = { honor: 0, neutral: 0, dread: 0 };
+// สมดุลรายเผ่า (ไม่ขึ้นกับว่าเกมจบเพราะเผ่าที่สมมติเป็นผู้เล่นล่มสลาย): อันดับ 1 ตอนจบ · รอด · คะแนน · เมือง · ทหาร
+const per = {};
 const heroStat = { slain: 0, injured: 0, successors: 0, trophies: 0, overrun: 0, noEscape: 0, assassinated: 0 };
 let turns = 0, captures = 0, betrayals = 0, assassinations = 0, rebellions = 0, starve = 0;
 for (let i = 0; i < N; i++) {
   const ctx = { console, Math, JSON, Object, Array, Set, localStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } };
   vm.createContext(ctx);
-  vm.runInContext(src + '\n;this.api = { newGame, endSeason, aiTakeTurn, Cmd, resolveEvent, eventChoiceEnabled, get G() { return G; }, MAIN_IDS, REGION_IDS, THRONE_ID };', ctx);
+  vm.runInContext(src + '\n;this.api = { newGame, endSeason, aiTakeTurn, Cmd, resolveEvent, eventChoiceEnabled, get G() { return G; }, MAIN_IDS, REGION_IDS, THRONE_ID, ranking, score, citiesOf, troopsOf };', ctx);
   const A = ctx.api;
   const pid = A.MAIN_IDS[i % 5];
   A.newGame(pid, difficulty);
@@ -57,6 +59,13 @@ for (let i = 0; i < N; i++) {
   });
   heroStat.trophies += A.G.log.filter(l => /เป็นถ้วยรางวัล/.test(l.text)).length;
   heroStat.injured += A.G.log.filter(l => /บาดเจ็บ/.test(l.text)).length;
+  const lead = A.ranking()[0];
+  A.MAIN_IDS.forEach(id => {
+    const x = per[id] = per[id] || { first: 0, alive: 0, score: 0, cities: 0, troops: 0, asPlayerWin: 0, asPlayer: 0 };
+    if (id === lead) x.first++;
+    if (A.G.factions[id].alive) x.alive++;
+    x.score += A.score(id); x.cities += A.citiesOf(id).length; x.troops += A.troopsOf(id);
+  });
   const res = A.G.result;
   tally[res.winner || 'none'] = (tally[res.winner || 'none'] || 0) + 1;
   reasons[res.reason] = (reasons[res.reason] || 0) + 1;
@@ -69,6 +78,10 @@ for (let i = 0; i < N; i++) {
   starve += (log.match(/อดอยาก/g) || []).length;
 }
 const avg = v => (v / N).toFixed(1);
+{
+  const rows = Object.entries(per).map(([id, x]) => `${id.padEnd(7)} อันดับ1 ${String(Math.round(x.first / N * 100)).padStart(3)}% · รอด ${String(Math.round(x.alive / N * 100)).padStart(3)}% · คะแนน ${Math.round(x.score / N)} · เมือง ${(x.cities / N).toFixed(1)} · ทหาร ${Math.round(x.troops / N)}`);
+  console.log('สมดุลรายเผ่า (ตอนจบเกม):\n  ' + rows.join('\n  '));
+}
 console.log(`difficulty=${difficulty} games=${N}`);
 console.log('winners:', tally);
 console.log('how:', reasons);

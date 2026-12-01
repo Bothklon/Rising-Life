@@ -21,7 +21,7 @@ function fresh(player = 'human', difficulty = 'normal', opts = {}, storage = mem
       checkGameOver, score, Rng, DATA, F, R, REGION, rel, isAllied, alliesOf, battlePreview, aiTakeTurn, getIntelLevel, getVisibleRegionInfo,
       attackMult, troopsOf, regionsOf, citiesOf, mod, unitAvailable, recruitCost, takeProportional, lossPlan, frontlineWeight, counterModifier,
       wallPierceOf, synergyOf, armyStrength, unitBonus, heroesAt, heroesOf, spawnHero, maxAlliancesOf, saveGame, readSave, loadGame,
-      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, raceHas, migrateSave, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
+      consumeLegacySaveNotice, desertRegion, resolveEvent, unitSum, heroSlay, autoEquip, heroCombatBonus, raceHas, migrateSave, freeStrikeReady, chokepointBlock, isConcealed, attackTargets, updateSupplyLines, aiChooseDoctrine, aiPickUnit, suggestArmy, aiCampaign, aiRunawayLeader, gearCraftCost, GEAR, HERO_RULES, HeroArt, CITY_IDS, REGION_IDS, MAIN_IDS, THRONE_ID, UNIT, DOCTRINE, SAVE_KEY,
       get G() { return G; } };`, ctx);
   ctx.api.newGame(player, difficulty, opts);
   return ctx.api;
@@ -714,6 +714,23 @@ test('ไม่มี id เผ่าเขียนตายในตรรก�
   // เปรียบเทียบกับ id เผ่าตรง ๆ (=== 'dwarf' / F('elf') / FACTION.human) · ชื่อแท็กอย่าง raceHas(x, 'undead') ไม่นับ
   const hit = src.match(/(?:[!=]==?\s*['"](?:human|orc|undead|dwarf|elf)['"])|(?:\b(?:F|R)\(['"](?:human|orc|undead|dwarf|elf)['"]\))|(?:FACTION\.(?:human|orc|undead|dwarf|elf)\b)/g);
   assert.ok(!hit, `เจอ ${hit}`);
+});
+
+
+test('แผนยึดเมืองของ AI เปิดเฉพาะระดับโหด (ตั้งใน combatTactics.difficulty)', () => {
+  assert.strictEqual(fresh('human', 'normal').aiCampaign('dwarf'), null);
+  const H = fresh('human', 'hard');
+  const plan = H.aiCampaign('dwarf');
+  assert.ok(plan && ['D_CAP', 'D_SUB', 'OUT_02'].includes(plan.stage) && H.REGION[plan.stage].neighbors.includes(plan.target));
+});
+test('รุมผู้นำ: เผ่าที่มีเมืองนำอันดับ 2 ตั้งแต่ 2 เมือง ถูกนับเป็นผู้นำที่ทิ้งห่าง (ยกเว้นตัวเองและพันธมิตร)', () => {
+  const A = fresh();
+  assert.strictEqual(A.aiRunawayLeader('human'), null);
+  ['N03', 'N04'].forEach(r => { A.R(r).owner = 'orc'; });
+  assert.strictEqual(A.aiRunawayLeader('human'), 'orc');
+  assert.strictEqual(A.aiRunawayLeader('orc'), null);
+  A.G.alliances['human|orc'] = true;
+  assert.strictEqual(A.aiRunawayLeader('human'), null);
 });
 
 console.log('เงื่อนไขชนะ');

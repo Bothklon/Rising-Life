@@ -4,7 +4,7 @@
 /* global ADV, REP, COUNCIL_ROLES, repTier, isolationIfLost, advisorActive, getVisibleRegionInfo, attackMult, matchupOf, TAC, ATTACK_TACTICS, DEFENSE_STANCES, tacticDiff, effectiveWall, G, F, R, REGION, REGION_IDS, THRONE_ID, FACTION, ACT, META, Cmd, season, diff, regionsOf, troopsOf,
    aliveMain, rel, isAllied, alliesOf, isNeutral, attackTargets, battlePreview, wallCost, recruitGoldCost,
    espionageCost, incomeOf, chance, rand, pick, clamp, abilityOf, heroesAt, heroesOf, HERO_RULES, GEAR,
-   availableUnits, recruitCost, UNIT, unitSum, counterModifier, getIntelLevel, freeStrikeReady */
+   availableUnits, recruitCost, UNIT, unitSum, counterModifier, getIntelLevel, freeStrikeReady, troopsOf, citiesOf */
 
 // ---------------------------------------------------------------- สิ่งที่ AI มองเห็น (ผ่านหมอกเหมือนผู้เล่น)
 // AI อ่านข้อมูลเมืองของคนอื่นผ่าน getVisibleRegionInfo() เท่านั้น: ระดับ 1 ใช้ค่ากลางของช่วงทัพ ระดับ 0 ใช้ค่าเดาเฉลี่ย
@@ -226,6 +226,40 @@ function aiSkirmish(id) {
   return !!o && !Cmd.attack(id, o.from, o.to, o.n, 'siege').error;
 }
 
+const LEADER_GAP = 2, LEADER_BONUS = 45, LEADER_INFIGHT = 0.5;
+// ผู้นำที่ทิ้งห่าง: มีเมืองมากกว่าเผ่าอันดับ 2 ตั้งแต่ LEADER_GAP เมือง (ไม่ใช่ตัวเอง และไม่ใช่พันธมิตร)
+function aiRunawayLeader(id) {
+  const c = aliveMain().map(o => ({ o, n: citiesOf(o).length })).sort((a, b) => b.n - a.n);
+  if (c.length < 2 || c[0].n - c[1].n < LEADER_GAP || c[0].o === id || isAllied(id, c[0].o)) return null;
+  return c[0].o;
+}
+const AGGR_NEED_HI = 1.2, AGGR_NEED_SPAN = 0.25; // need = base × (1.2 − 0.25 × aggression)
+const CAMPAIGN_NEED = 1.2;        // อัตรากำลังที่ต้องถึงก่อนตีเป้าตามแผน (ทุกเผ่าเท่ากัน)
+const CAMPAIGN_SIEGE_FROM = 0.7;  // ต่ำกว่าเกณฑ์แต่ถึงค่านี้ → ล้อมทุบป้อมก่อน
+// ---------- แผนยึดเมือง (เก็บใน F(id).aiPlan = { target, stage, since }) — แก้ปัญหา AI ไม่กล้าตีเมืองอิสระเพราะกำลังในเมืองเดียวไม่พอ
+// เป้าหมาย: โหนดที่ไม่ใช่ของเรา/พันธมิตร ติดกับโหนดเรา · ให้คะแนนเมือง (นับชัยชนะแบบพิชิต) + ทอง − กำลังป้องกันที่ประเมินผ่านหมอก
+// นครหลวงเป็นเป้าได้เมื่อเผ่าเรามีทหารรวมมากพอ · แผนหมดอายุใน 8 ฤดู กันค้างเป้าที่แข็งเกิน
+// เปิดตามระดับความยาก (combatTactics.difficulty[x].aiCampaign) — ระดับโหด: AI ขยายดินแดนจริงจัง
+function aiCampaign(id) {
+  if (!tacticDiff().aiCampaign) return null;
+  const f = F(id), p = f.aiPlan;
+  const ok = p && R(p.target).owner !== id && !isAllied(id, R(p.target).owner) && R(p.stage).owner === id
+    && REGION[p.stage].neighbors.includes(p.target) && G.turn - p.since < 8;
+  if (ok) return p;
+  const total = troopsOf(id);
+  let best = null;
+  regionsOf(id).forEach(src => REGION[src.id].neighbors.forEach(t => {
+    const tr = R(t);
+    if (tr.owner === id || (!isNeutral(tr.owner) && isAllied(id, tr.owner))) return;
+    if (t === THRONE_ID && total < 900) return;
+    const est = aiDefenseEstimate(id, t);
+    const s = (REGION[t].type === 'city' ? 60 : 20) + tr.baseGold - est * 0.12 + src.troops * 0.05 + (t === THRONE_ID ? 60 : 0);
+    if (!best || s > best.s) best = { target: t, stage: src.id, s };
+  }));
+  f.aiPlan = best ? { target: best.target, stage: best.stage, since: G.turn } : null;
+  return f.aiPlan;
+}
+
 function aiTakeTurn(id) {
   const memo = { betrayRoll: {}, proposed: false };
   const d = diff();
@@ -260,6 +294,10 @@ function aiAttackOptions(id, memo, d, onlyFree = false) {
   let coScale = holder ? 1 : 0;
   if (holder && G.difficulty === 'easy' && holder === G.player) coScale *= CO.easyScale;
   if (holder && repTier(holder) === 'honor') coScale *= 1 - REP.honor.coalitionReduction;
+  // รุมผู้นำ (กัน snowball): เผ่าที่ครองเมืองนำเผ่าที่ 2 ตั้งแต่ LEADER_GAP เมือง → เผ่าอื่นให้ค่าการตีเผ่านั้นมากขึ้น ตีกันเองน้อยลง
+  const lead = aiRunawayLeader(id);
+  let leadScale = lead ? 1 : 0;
+  if (lead && G.difficulty === 'easy' && lead === G.player) leadScale *= CO.easyScale;
   const options = [];
   mine.forEach(src => {
     if (src.capturedThisTurn || src.troops < 40) return;
@@ -284,15 +322,26 @@ function aiAttackOptions(id, memo, d, onlyFree = false) {
       const send = clamp(Math.ceil(est * 2.2), Math.min(maxSend, 40), maxSend);
       const ratio = aiRatio(id, t.target, send, t.betrayal);
       const base = isNeutral(tr.owner) ? 1.25 : 1.40;
-      const need = base / (0.6 + 0.6 * aggr);
-      if (ratio < need) return;
+      // แผนยึดเมือง: เกณฑ์เดียวกันทุกเผ่า (นิสัยก้าวร้าวมีผลกับการบุกฉวยโอกาสเท่านั้น)
+      const plan = f.aiPlan, isPlan = !!plan && plan.target === t.target && plan.stage === src.id;
+      // นิสัยก้าวร้าวลดเกณฑ์ได้ไม่เกิน ~25% (เดิม base/(0.6+0.6·aggr) ทำให้ออร์คบุกที่ 1.10 เท่า ขณะคนแคระ 1.44 → ออร์คกลืนทั้งแผนที่)
+      const need = isPlan ? CAMPAIGN_NEED : base * (AGGR_NEED_HI - AGGR_NEED_SPAN * Math.min(aggr, 1));
+      if (ratio < need) {
+        // รวมพลแล้วยังไม่พอ: ล้อมตัดเสบียงทุบป้อมก่อน (ป้อมพัง 1 ฤดู + ปะทะแล้วได้ข่าวชัด) แล้วค่อยตีจริงฤดูหน้า
+        if (isPlan && ratio >= CAMPAIGN_SIEGE_FROM && tr.wall > 0 && !tr.fortBrokenTurns && !onlyFree) {
+          options.push({ from: src.id, to: t.target, send: Math.floor(src.troops * 0.6), s: 25 + tr.baseGold, ratio, tactic: 'siege' });
+        }
+        return;
+      }
       let s = Math.min(ratio, 3) * 40 + tr.baseGold;
       if (holder && tr.owner === holder) {
         s += CO.threatWeight * coScale;
         if (t.target === THRONE_ID) s += (CO.threatWeight + 30) * coScale;
         s += CO.supplyCutBonus * isolationIfLost(holder, t.target) * coScale; // ตัดสายเสบียงผู้ครองบัลลังก์
       } else if (holder && !isNeutral(tr.owner)) s *= 1 - CO.infightReduction * coScale;
+      if (lead) { if (tr.owner === lead) s += LEADER_BONUS * leadScale; else if (!isNeutral(tr.owner)) s *= 1 - LEADER_INFIGHT * leadScale; }
       if (t.target === THRONE_ID) s += 40;
+      if (isPlan) s += 40; // เป้าหมายตามแผนที่รวมพลมาแล้ว
       // Type B: ค่ายช่องเขาและแลนด์มาร์กเป็นฐานหน้า (บุกฟรี ปิดเส้นทาง) · หอคอยมองไกล · ท่าเรือได้ทอง
       const tst = REGION[t.target];
       if (tst.chokepoint) s += 25 + (aiIsBorder(id, tr) ? 10 : 0);
@@ -307,7 +356,7 @@ function aiAttackOptions(id, memo, d, onlyFree = false) {
 // ยิงคำสั่งบุก: เลือกยูนิตตามแผน และให้ Hero นำทัพเฉพาะศึกที่ได้เปรียบชัด (แพ้แล้วเสี่ยงบาดเจ็บ/ตายถาวร)
 function aiLaunch(id, o) {
   const leaders = o.ratio >= 1.7 ? heroesAt(o.from, id).map(h => h.id) : [];
-  return !Cmd.attack(id, o.from, o.to, o.send, chooseAttackTactic(id, o.from, o.to), { heroes: leaders }).error;
+  return !Cmd.attack(id, o.from, o.to, o.send, o.tactic || chooseAttackTactic(id, o.from, o.to), { heroes: o.tactic === 'siege' ? [] : leaders }).error;
 }
 
 function aiAct(id, memo, d) {
@@ -373,6 +422,14 @@ function aiAct(id, memo, d) {
     if (r && f.gold >= wallCost(id, r) + 40 && !Cmd.wall(id, r.id).error) return true;
   }
 
+  // 6.5) แผนยึดเมือง: รวมพลที่โหนดต้นทางของเป้าหมาย (ข้ามหลายฤดู) จนกำลังพอแล้วการบุกด้านบนจะเลือกเอง
+  const plan = aiCampaign(id);
+  if (plan) {
+    const donors = mine.filter(r => r.id !== plan.stage && !r.capturedThisTurn && REGION[r.id].neighbors.includes(plan.stage))
+      .map(r => ({ r, spare: r.troops - Math.max(40, Math.round(aiThreat(id, r) * 0.9)) })).filter(x => x.spare >= 60).sort((a, b) => b.spare - a.spare);
+    if (donors.length && !Cmd.move(id, donors[0].r.id, plan.stage, donors[0].spare).error) return true;
+  }
+
   // 7) ย้ายทหารจากด้านในไปชายแดน
   const dist = aiDistanceToBorder(id);
   const interior = mine.filter(r => dist[r.id] > 0 && !r.capturedThisTurn && r.troops - 20 >= 80).sort((a, b) => b.troops - a.troops);
@@ -397,7 +454,9 @@ function aiAct(id, memo, d) {
   if (foodOk && f.food >= ACT.recruit.foodCost + 10 && f.gold >= recruitGoldCost(id)) {
     const cities = mine.filter(r => REGION[r.id].type === 'city' && !r.isolated); // เกณฑ์ได้เฉพาะในเมือง
     const border = cities.filter(r => aiIsBorder(id, r));
-    const r = (border.length ? border : cities).slice().sort((a, b) => (aiThreat(id, b) - b.troops) - (aiThreat(id, a) - a.troops))[0];
+    // มีแผนยึดเมืองและโหนดรวมพลเป็นเมือง: เกณฑ์ที่นั่นก่อน
+    const stageCity = plan && cities.find(r => r.id === plan.stage);
+    const r = stageCity || (border.length ? border : cities).slice().sort((a, b) => (aiThreat(id, b) - b.troops) - (aiThreat(id, a) - a.troops))[0];
     if (r && (!Cmd.recruit(id, r.id, aiPickUnit(id, r)).error || !Cmd.recruit(id, r.id).error)) return true;
   }
 

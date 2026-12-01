@@ -3275,18 +3275,21 @@ const DATA = {
    "easy": {
     "aiBlunderChance": 0.35,
     "playerGraceSeasons": 4,
-    "allowScorched": false
+    "allowScorched": false,
+    "aiCampaign": false
    },
    "normal": {
     "aiBlunderChance": 0.1,
     "playerGraceSeasons": 0,
-    "allowScorched": true
+    "allowScorched": true,
+    "aiCampaign": false
    },
    "hard": {
     "aiBlunderChance": 0,
     "playerGraceSeasons": 0,
     "allowScorched": true,
-    "counterPlayerMemory": true
+    "counterPlayerMemory": true,
+    "aiCampaign": true
    }
   },
   "battleRoll": [
