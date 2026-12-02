@@ -45,6 +45,7 @@
 
 ## เอกสารออกแบบ
 - [`docs/RULES.md`](docs/RULES.md) — กติกา สูตร ลอจิก AI และงานภาพ
+- [`docs/DESIGNER_HANDOFF.md`](docs/DESIGNER_HANDOFF.md) — สรุปสั้นสำหรับ Game Designer: ปรับอะไรใน JSON ได้บ้าง สูตรหลัก สมดุล และงานค้าง
 - [`docs/TECH_HANDOFF.md`](docs/TECH_HANDOFF.md) — เอกสารส่งต่อทางเทคนิค: สถาปัตยกรรม schema สูตร จุดผูกตาย แผนที่/กล้อง สมดุล คู่มือต่อยอด และตารางอ้างอิงจาก JSON
 - [`docs/dusk_of_crowns_data.json`](docs/dusk_of_crowns_data.json) — ข้อมูลเกมทั้งหมด (เผ่า เมือง เหตุการณ์ ค่าสมดุล)
 
