@@ -205,7 +205,7 @@ const Guide = {
     if (r.reason === 'throne') return r.win
       ? `คุณยึดดัสก์คราวน์และป้องกันไว้ได้ครบ ${S} ฤดูติดกัน จึงได้ขึ้นครองราชย์ทันทีโดยไม่ต้องรอจบปีที่ ${META.maxYears}`
       : `${factionName(r.winner)} ครองดัสก์คราวน์ครบ ${S} ฤดูติดกันก่อน — ถ้ามีเผ่าไหนครองถึง 2–3 ฤดู ต้องรีบบุกยึดคืนหรือบ่อนทำลาย`;
-    if (r.reason === 'conquest') return r.win ? `คุณครองเมืองครบ ${META.conquestCityGoal} แห่ง พิชิตแผ่นดินอัสดง` : `${factionName(r.winner)} ครองเมืองครบ ${META.conquestCityGoal} แห่ง`;
+    if (r.reason === 'conquest') return r.win ? `คุณครองเมืองครบ ${META.conquestCityGoal} แห่ง พิชิตแผ่นดินดัสก์แลนด์` : `${factionName(r.winner)} ครองเมืองครบ ${META.conquestCityGoal} แห่ง`;
     if (r.reason === 'eliminated') return 'คุณเสียเมืองสุดท้าย — รักษาทหารไว้ที่ชายแดนและอย่าส่งทัพออกจนเมืองว่าง';
     // ตัดสินด้วยคะแนน
     const me = scoreParts(p), w = r.winner, ws = scoreParts(w);
@@ -230,7 +230,7 @@ const Guide = {
       iconName: 'help', title: 'ภาพรวมสงคราม', sub: `ปีที่ ${year()}/${META.maxYears} · เหลือ ${Guide.seasonsLeft()} ฤดู`, wide: true,
       html: `<div class="callout"><b>คุณคือ ${emblem(G.player, 22)} ${shortName(G.player)}</b> — ${FACTION[G.player].traitSummary}</div>
         ${G.over || G.tutorial ? '' : Guide.tipsBlock()}
-        <p><b>แผนที่</b> คืออาณาจักรอัสดง ${REGION_IDS.length} เมือง สีของเขตแดนบอกว่าใครเป็นเจ้าของ เมืองของคุณมีธง <span class="me-flag">คุณ</span>
+        <p><b>แผนที่</b> คือแผ่นดินดัสก์แลนด์ ${REGION_IDS.length} เมือง สีของเขตแดนบอกว่าใครเป็นเจ้าของ เมืองของคุณมีธง <span class="me-flag">คุณ</span>
         ยึดเมืองแล้วเมืองจะเปลี่ยนเป็นสีคุณ ได้ทอง เสบียง และคะแนนเพิ่ม <b>ไม่จำเป็นต้องยึดทั้งแผนที่</b> — ทางที่เร็วที่สุดคือยึดดัสก์คราวน์ (มงกุฎตรงกลาง) แล้วรักษาไว้ ${META.throneWinSeasons} ฤดู</p>
         <div class="h-sec">ชนะได้ 3 ทาง (ทางไหนก่อนก็ได้)</div>
         <ul class="news">

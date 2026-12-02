@@ -370,9 +370,9 @@ function terrainSVG() {
       <text y="-44" text-anchor="middle" font-size="14" font-family="Noto Serif Thai" font-weight="700" fill="${M.ink}">น</text>
     </g>
     <g fill="${M.inkMuted}" font-family="Noto Serif Thai">
-      <text x="80" y="100" font-size="24" font-weight="800" opacity=".8">อาณาจักรอัสดง</text>
+      <text x="80" y="100" font-size="24" font-weight="800" letter-spacing="4" opacity=".8">DUSKLAND</text>
       <text x="81" y="120" font-size="12" font-style="italic" opacity=".7">แผนที่ฉบับโต๊ะบัญชาการหลวง</text>
-      <text x="560" y="930" font-size="15" font-style="italic" fill="#F3E9D2">ทะเลอัสดง</text>
+      <text x="560" y="930" font-size="15" font-style="italic" letter-spacing="3" fill="#F3E9D2">DUSK SEA</text>
     </g>
     <g transform="translate(400 892) scale(1.15)" fill="#F3E9D2"><path d="${ICON_PATHS.ship}"/></g>`;
 }
@@ -2198,7 +2198,7 @@ ${own && r.mercTurns > 0 ? `<div class="reason">${icon('coin')} ทหารร�
     const reason = reasons.includes(r.reason) ? r.reason : (r.win ? 'score' : 'eliminated');
     const who = winner ? factionName(winner) : '';
     const fallback = r.win
-      ? { throne: `${factionName(G.player)}ขึ้นครองบัลลังก์แห่งอัสดง`, conquest: `${factionName(G.player)}พิชิตทั้งแผ่นดิน`, score: `${factionName(G.player)}ทรงอำนาจที่สุดเมื่อสงครามสิ้นสุด` }[reason]
+      ? { throne: `${factionName(G.player)}ขึ้นครองบัลลังก์แห่งดัสก์แลนด์`, conquest: `${factionName(G.player)}พิชิตทั้งแผ่นดิน`, score: `${factionName(G.player)}ทรงอำนาจที่สุดเมื่อสงครามสิ้นสุด` }[reason]
       : reason === 'eliminated' ? `${factionName(G.player)}ล่มสลาย`
       : `${who || 'เผ่าอื่น'}${{ throne: 'ขึ้นครองบัลลังก์', conquest: 'พิชิตทั้งแผ่นดิน', score: 'ได้รับเลือกจากสภาขุนนาง' }[reason]} คุณพ่ายแพ้`;
     G.result = { ...r, win: !!r.win, reason, winner, text: typeof r.text === 'string' && r.text.trim() ? r.text : fallback };

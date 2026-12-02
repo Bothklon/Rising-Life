@@ -2187,13 +2187,13 @@ function checkConquest() {
   const goal = META.conquestCityGoal;
   const w = aliveMain().find(id => citiesOf(id).length >= goal);
   if (w) {
-    if (w === G.player) return endGame(true, 'conquest', `${factionName(w)}ครองเมือง ${citiesOf(w).length}/${CITY_IDS.length} แห่ง พิชิตแผ่นดินอัสดงได้สำเร็จ`, w);
+    if (w === G.player) return endGame(true, 'conquest', `${factionName(w)}ครองเมือง ${citiesOf(w).length}/${CITY_IDS.length} แห่ง พิชิตแผ่นดินดัสก์แลนด์ได้สำเร็จ`, w);
     return endGame(false, 'conquest', `${factionName(w)}ครองเมือง ${citiesOf(w).length}/${CITY_IDS.length} แห่ง พิชิตทั้งแผ่นดิน`, w);
   }
   const alive = aliveMain();
   if (alive.length === 1) {
     const l = alive[0];
-    if (l === G.player) return endGame(true, 'conquest', `ทุกเผ่าล้วนล่มสลาย ${factionName(l)}คือผู้ปกครองเพียงหนึ่งเดียวแห่งอัสดง`, l);
+    if (l === G.player) return endGame(true, 'conquest', `ทุกเผ่าล้วนล่มสลาย ${factionName(l)}คือผู้ปกครองเพียงหนึ่งเดียวแห่งดัสก์แลนด์`, l);
     return endGame(false, 'conquest', `${factionName(l)} พิชิตทั้งแผ่นดิน`, l);
   }
   return false;
@@ -2202,7 +2202,7 @@ function checkGameOver() {
   if (G.over) return true;
   if (G.throneHolder && G.throneHoldSeasons >= META.throneWinSeasons) {
     const w = G.throneHolder;
-    if (w === G.player) return endGame(true, 'throne', `${F(w).leaderName} ขึ้นครองบัลลังก์อัสดง! ยุคใหม่ของ${factionName(w)}เริ่มต้นขึ้น`, w);
+    if (w === G.player) return endGame(true, 'throne', `${F(w).leaderName} ขึ้นครองบัลลังก์ดัสก์คราวน์! ยุคใหม่ของ${factionName(w)}เริ่มต้นขึ้น`, w);
     return endGame(false, 'throne', `${F(w).leaderName} แห่ง${factionName(w)} ขึ้นครองบัลลังก์ คุณต้องคุกเข่าหรือตาย`, w);
   }
   if (checkConquest()) return true;

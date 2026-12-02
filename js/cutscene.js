@@ -197,7 +197,7 @@ const Cutscene = (() => {
         svg: stage(`<g transform="translate(200 122) scale(1.1)"><g class="cs-rise"${at(0.7)}>${shield(p)}</g></g>
           <g transform="translate(200 236)">${prop}</g>
           <g class="cs-rise"${at(1.0)}>${heroFig(playerHero(), 92, 258, 128)}</g>`, { curtains: 'open', front: `<g pointer-events="none">${confetti}</g>` }),
-        title: 'ชัยชนะ!', sub: { throne: 'ขึ้นครองราชบัลลังก์แห่งอัสดง', conquest: `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length} พิชิตแผ่นดินอัสดง`, score: 'สภาขุนนางยกให้คุณทรงอำนาจที่สุด' }[reason] || '', tone: 'good',
+        title: 'ชัยชนะ!', sub: { throne: 'ขึ้นครองราชบัลลังก์แห่งดัสก์แลนด์', conquest: `ครองเมือง ${META.conquestCityGoal} จาก ${CITY_IDS.length} พิชิตแผ่นดินดัสก์แลนด์`, score: 'สภาขุนนางยกให้คุณทรงอำนาจที่สุด' }[reason] || '', tone: 'good',
       };
     },
     // 4) พ่ายแพ้: ธงผู้เล่นเอนล้ม → เศษกระดาษปลิว → ไฟเวทีหรี่
@@ -278,7 +278,7 @@ const Cutscene = (() => {
             <g class="cs-glyph-out"${at(1.1)}>${glyph(faction, 0, -4, 44)}</g>
             <path class="cs-crack" d="M-2 -48 L4 -6 L-40 -14 M4 -6 L40 -20 M4 -6 L16 30 M4 -6 L-14 32" fill="none" stroke="${P.cut}" stroke-width="2.4" pathLength="100"${at(0.45)}/>
           </g>`),
-        title: `${nameOf(faction)} ล่มสลาย`, sub: 'ธงของพวกเขาถูกถอนจากแผ่นดินอัสดง', tone: 'bad',
+        title: `${nameOf(faction)} ล่มสลาย`, sub: 'ธงของพวกเขาถูกถอนจากแผ่นดินดัสก์แลนด์', tone: 'bad',
       };
     },
   };
